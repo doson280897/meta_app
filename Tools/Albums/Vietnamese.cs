@@ -186,6 +186,8 @@ internal static class Vietnamese
         ["{0} is busy. Continuing with {1} at a time."] = "{0} đang bận. Tiếp tục với {1} mỗi lần.",
         [" of {0}"] = " trên {0}",
         ["{0}: {1} saved in the small size, because the site doesn't give the full one."] = "{0}: {1} được lưu ở cỡ nhỏ vì trang web không cung cấp cỡ đầy đủ.",
+        ["{0}: {1} had the same picture instead of the real ones. They moved to the Recycle Bin and are downloaded again."] = "{0}: {1} có cùng một ảnh thay vì ảnh thật. Chúng đã được chuyển vào Thùng rác và đang được tải lại.",
+        ["The site sent the same picture for different images."] = "Trang web gửi cùng một ảnh cho nhiều ảnh khác nhau.",
         ["{0}: {1} the same as another one. The site may show a stand-in for missing images."] = "{0}: {1} giống hệt ảnh khác. Có thể trang web hiện ảnh thay thế cho ảnh bị thiếu.",
         ["The album has too many pages."] = "Album có quá nhiều trang.",
         ["Missing: {0}{1}. {2}"] = "Còn thiếu: {0}{1}. {2}",

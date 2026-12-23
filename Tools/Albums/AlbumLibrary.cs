@@ -298,8 +298,8 @@ public static partial class AlbumLibrary
                 foreach (var image in Read<SavedPage>(PageFile(own[i]))?.Images ?? [])
                 {
                     DeletePreview(image.Thumbnail);
-                    TryDelete(Path.Combine(Previews, Hash(ImageKey(image) + "#sharp") + ".jpg"));
-                    TryDelete(Path.Combine(Viewed, Hash(ImageKey(image)) + ".img"));
+                    TryDelete(Path.Combine(Previews, CopyName(image) + "-sharp.jpg"));
+                    TryDelete(Path.Combine(Viewed, CopyName(image) + ".img"));
                 }
                 TryDelete(PageFile(own[i]));
                 if (Environment.TickCount64 - shown < 60) continue;
@@ -421,8 +421,24 @@ public static partial class AlbumLibrary
     public static async Task<int> RemoveExtrasAsync(SavedPage page, string folder, AlbumManifest manifest)
     {
         var wanted = page.Images.Select(ImageKey).ToHashSet();
+        return await RemoveAsync(folder, manifest, manifest.Numbers.Keys.Where(k => page.Extras.Contains(k) && !wanted.Contains(k)), withNumber: true);
+    }
+
+    /// <summary>Takes out a picture that was saved for three or more different images. The site gave it in place of the real ones.</summary>
+    /// <returns>The images that are missing now.</returns>
+    public static async Task<List<string>> RemoveStandInsAsync(string folder, AlbumManifest manifest)
+    {
+        // Several addresses can share one file, which is no copy.
+        List<string> wrong = [.. manifest.Checks.Where(c => manifest.Files.ContainsKey(c.Key)).GroupBy(c => c.Value)
+            .Where(g => g.Select(c => manifest.Files[c.Key]).Distinct().Count() >= 3).SelectMany(g => g.Select(c => c.Key))];
+        await RemoveAsync(folder, manifest, wrong, withNumber: false);
+        return [.. wrong.Where(k => !manifest.Files.ContainsKey(k))];
+    }
+
+    private static async Task<int> RemoveAsync(string folder, AlbumManifest manifest, IEnumerable<string> keys, bool withNumber)
+    {
         var moved = 0;
-        foreach (var key in manifest.Numbers.Keys.Where(k => page.Extras.Contains(k) && !wanted.Contains(k)).ToList())
+        foreach (var key in keys.ToList())
         {
             if (manifest.Files.TryGetValue(key, out var name) && Path.Combine(folder, name) is var file && File.Exists(file))
             {
@@ -435,7 +451,7 @@ public static partial class AlbumLibrary
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or OperationCanceledException) { continue; }
             }
             manifest.Files.Remove(key);
-            manifest.Numbers.Remove(key);
+            if (withNumber) manifest.Numbers.Remove(key);
             manifest.Checks.Remove(key);
             manifest.Small.Remove(key);
         }
@@ -448,6 +464,9 @@ public static partial class AlbumLibrary
         LocalFiles.TryGetValue(VideoKey(video), out var path) && File.Exists(path) ? path : null;
 
     public static string ImageKey(WebImage image) => (image.ViewPage ?? image.Sources[0]).AbsoluteUri;
+
+    /// <summary>The name for saved copies. Images with their own page got a new one, because earlier versions could save a wrong picture for them.</summary>
+    public static string CopyName(WebImage image) => Hash(ImageKey(image) + (image.ViewPage is null ? "" : "#2"));
 
     /// <summary>Lets the viewer use this album's downloaded files instead of the network.</summary>
     public static void UseLocalFiles(Uri album)

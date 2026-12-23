@@ -2,6 +2,18 @@
 
 The app shows the part of the newest version in its update window.
 
+## 0.2.4
+
+- **Albums: right images again** on sites where the page of each image is gone, such as anhgaixinh.ac. The app saved one and the same picture for all of them
+- Covers of related albums are no longer saved as images of the album, and the cover isn't saved twice
+- If a site sends the same picture for many images, the album shows as not complete instead of saving it. Albums downloaded before are repaired with **More > Check downloaded albums**
+
+### Tiếng Việt
+
+- **Album: tải đúng ảnh trở lại** với những trang web mà trang riêng của từng ảnh không còn, như anhgaixinh.ac. Trước đây ứng dụng lưu cùng một ảnh cho tất cả
+- Không còn lưu ảnh bìa của các album liên quan vào album, và ảnh bìa không bị lưu hai lần
+- Nếu trang web gửi cùng một ảnh cho nhiều ảnh khác nhau, album sẽ hiện là chưa đủ thay vì lưu ảnh đó. Album đã tải trước đây được sửa bằng **Thêm > Kiểm tra album đã tải**
+
 ## 0.2.3
 
 - **New tool: YouTube**, in the new group Social. Sign in with your Google account, or watch as a guest and nothing is remembered. Videos can fill the screen and keep playing while you use another tool

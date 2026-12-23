@@ -432,6 +432,12 @@ public static partial class AlbumDownloader
         AlbumLibrary.SaveAlbum(folder, manifest);
         if (await AlbumLibrary.RemoveExtrasAsync(page, folder, manifest) is > 0 and var extras)
             Message?.Invoke(F($"{job.Name}: {Count(extras, "picture")} that {(extras == 1 ? "isn't" : "aren't")} part of the album moved to the Recycle Bin."));
+        if (await AlbumLibrary.RemoveStandInsAsync(folder, manifest) is { Count: > 0 } wrong)
+        {
+            repaired += wrong.Count;
+            AlbumLibrary.SaveAlbum(folder, manifest);
+            Message?.Invoke(F($"{job.Name}: {Count(wrong.Count, "file")} had the same picture instead of the real ones. They moved to the Recycle Bin and are downloaded again."));
+        }
         await CheckFiles(job, folder, manifest, token);
 
         var missing = new Queue<WebImage>(page.Images.Where(m => !manifest.Files.ContainsKey(AlbumLibrary.ImageKey(m))));
@@ -545,6 +551,12 @@ public static partial class AlbumDownloader
         {
             await Task.WhenAll(Enumerable.Range(0, AppSettings.Current.DownloadsAtOnce).Select(_ => Worker()));
             token.ThrowIfCancellationRequested();
+            // Better a missing image that is reported than a wrong one.
+            foreach (var key in await AlbumLibrary.RemoveStandInsAsync(folder, manifest))
+            {
+                same = 0;
+                problems[manifest.Numbers[key]] = T("The site sent the same picture for different images.");
+            }
             foreach (var video in videos.Where(v => !manifest.Files.ContainsKey(AlbumLibrary.VideoKey(v))).ToList()) await SaveVideo(video);
         }
         finally

@@ -41,6 +41,8 @@ internal sealed partial class GalleryReader
     private static partial Regex SmallName();
     [GeneratedRegex(@"([?&/](page|p|pg|paged|offset|start)[=/-]?\d+)|[-_/]\d+(\.\w+)?/?$", RegexOptions.IgnoreCase)]
     private static partial Regex PageNumber();
+    [GeneratedRegex(@"-\d{2,4}x\d{2,4}(?=\.\w+(\?|$))")]
+    private static partial Regex WordPressSize();
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();
 
@@ -55,7 +57,8 @@ internal sealed partial class GalleryReader
     private static readonly string[] LazyNames =
         ["data-src", "data-lazy-src", "data-lazy", "data-original", "data-url", "data-echo", "data-thumb"];
 
-    private sealed record Picture(string Title, List<Uri> Sources, Uri Thumbnail);
+    /// <param name="Kind">The style of the picture, without numbers. Pictures of one gallery share it.</param>
+    private sealed record Picture(string Title, List<Uri> Sources, Uri Thumbnail, string Kind = "");
 
     private sealed class Link
     {
@@ -261,7 +264,7 @@ internal sealed partial class GalleryReader
         thumbnail ??= shown ?? sources[^1];
         if (shown is not null) AddSource(sources, shown.AbsoluteUri);
         if (sources.Count == 1 && width is > 0 and <= 150 && height is > 0 and <= 150) tiny.Add(sources[0].AbsoluteUri);
-        return new Picture(tag["alt"].Length > 0 ? tag["alt"] : tag["title"], sources, thumbnail);
+        return new Picture(tag["alt"].Length > 0 ? tag["alt"] : tag["title"], sources, thumbnail, Regex.Replace(tag["class"], @"\d+", "#"));
     }
 
     private Picture? FromBackground(HtmlPart tag)
@@ -283,7 +286,7 @@ internal sealed partial class GalleryReader
         string[] guesses =
         [
             Regex.Replace(text, @"/thumb/(.+?\.(?:" + ImageTypes + @"))/[^/]+$", "/$1", RegexOptions.IgnoreCase), // MediaWiki
-            Regex.Replace(text, @"-\d{2,4}x\d{2,4}(?=\.\w+(\?|$))", ""), // WordPress
+            WordPressSize().Replace(text, ""),
             Regex.Replace(text, @"/s\d{2,4}(-[a-z]+)*/", "/s0/"), // Blogger
         ];
         return guesses.Where(g => g != text).Distinct();
@@ -398,7 +401,12 @@ internal sealed partial class GalleryReader
         // Inside an album, thumbnails that each open a page usually are the album's images.
         if (insideAlbum && images.Count < 3 && albums.Count >= 3)
         {
-            foreach (var link in albumPictures) AddImage(link.Picture!.Title, link.Picture.Sources, link.Picture.Thumbnail, link.Address);
+            var others = OtherAlbums(albumPictures, pageLinks);
+            extras.UnionWith(others.Select(l => l.Address.AbsoluteUri));
+            foreach (var link in albumPictures.Except(others)) AddImage(link.Picture!.Title, link.Picture.Sources, link.Picture.Thumbnail, link.Address);
+            // The cover above the images is often one of them.
+            var shown = images.Where(m => m.ViewPage is not null).SelectMany(m => m.Sources).ToHashSet();
+            extras.UnionWith(images.Where(m => m.ViewPage is null && m.Sources.Any(shown.Contains)).Select(m => m.Sources[0].AbsoluteUri));
             albums.Clear();
         }
         if (images.Count < 3) AddScriptImages();
@@ -432,6 +440,22 @@ internal sealed partial class GalleryReader
             Albums = [.. albums.Values], Images = images, Videos = videos, OtherVideos = otherVideos, Main = main, Next = next, Extras = extras,
         };
     }
+
+    /// <summary>Finds the covers of other albums, such as "related" ones, between the images of this album.
+    /// They look different and have a title, while the images have none.</summary>
+    private static List<Link> OtherAlbums(List<Link> pictures, List<Link> all)
+    {
+        var titled = all.Where(l => Clean(l.Text.ToString()).Length >= 2).Select(l => WithoutFragment(l.Address)).ToHashSet();
+        var kinds = pictures.GroupBy(l => l.Picture!.Kind)
+            .Select(g => (Links: g.ToList(), Pages: g.Select(l => WithoutFragment(l.Address)).ToHashSet())).ToList();
+        var most = kinds.Where(k => !k.Pages.Overlaps(titled)).Select(k => k.Pages.Count).DefaultIfEmpty().Max();
+        return most < 3 ? [] : [.. kinds.Where(k => k.Pages.Count <= Math.Max(most, 12) && k.Pages.IsSubsetOf(titled)).SelectMany(k => k.Links)];
+    }
+
+    /// <summary>The address of the original when it is certain, because the page shows a size that WordPress made from it.</summary>
+    public static Uri? Original(WebImage image) =>
+        image.Sources.Skip(1).Append(image.Thumbnail).Any(s => s != image.Sources[0] && WordPressSize().Replace(s.AbsoluteUri, "") == image.Sources[0].AbsoluteUri)
+            ? image.Sources[0] : null;
 
     private void AddScriptImages()
     {

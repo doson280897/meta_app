@@ -5,7 +5,7 @@ public static class AlbumUpdater
 {
     private const int MostPages = 50;
     /// <summary>Goes up when pages are understood better, so saved ones are looked at again.</summary>
-    public const int ReaderVersion = 2;
+    public const int ReaderVersion = 3;
 
     private static readonly Dictionary<Uri, Task<SavedPage>> Reading = [];
 

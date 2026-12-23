@@ -99,7 +99,7 @@ public static class WebGallery
         await SharpSlots.WaitAsync(token);
         try
         {
-            var file = Path.Combine(AlbumLibrary.Previews, AlbumLibrary.Hash(key.AbsoluteUri + "#sharp") + ".jpg");
+            var file = Path.Combine(AlbumLibrary.Previews, AlbumLibrary.CopyName(image) + "-sharp.jpg");
             var picture = await Task.Run(() =>
             {
                 try { return File.Exists(file) ? Decode(File.ReadAllBytes(file), SharpWidth) : null; }
@@ -162,7 +162,7 @@ public static class WebGallery
     }
 
     private static string ViewedFile(WebImage image) =>
-        Path.Combine(AlbumLibrary.Viewed, AlbumLibrary.Hash(AlbumLibrary.ImageKey(image)) + ".img");
+        Path.Combine(AlbumLibrary.Viewed, AlbumLibrary.CopyName(image) + ".img");
 
     private static byte[]? ReadViewed(WebImage image)
     {
@@ -211,8 +211,8 @@ public static class WebGallery
                 if (type.StartsWith("text/")) throw new PageInsteadOfImageException();
                 var bitmap = await Task.Run(() => Decode(bytes, maxWidth), token);
                 // Don't keep a small version that was only used because the full one failed.
-                // For an image with its own page, only what that page shows is the full one.
-                if (!source.IsFile && (image.ViewPage is null ? source != image.Thumbnail || image.Sources[0] == image.Thumbnail : !image.Sources.Contains(source)))
+                // For an image with its own page, only the certain original or what that page shows is the full one.
+                if (!source.IsFile && (image.ViewPage is null ? source != image.Thumbnail || image.Sources[0] == image.Thumbnail : !image.Sources.Contains(source) || source == GalleryReader.Original(image)))
                     _ = Task.Run(() => KeepViewed(image, bytes), CancellationToken.None);
                 return bitmap;
             }
@@ -275,6 +275,13 @@ public static class WebGallery
         return null;
     }
 
+    /// <summary>Whether the site sent the reader to its home page or back to the album, because the asked page is gone. The picture there is another one.</summary>
+    private static bool IsElsewhere(Uri opened, Uri asked, Uri album)
+    {
+        static string Place(Uri address) => address.PathAndQuery.TrimEnd('/');
+        return Place(opened) != Place(asked) && (Place(opened).Length == 0 || Place(opened) == Place(album));
+    }
+
     /// <summary>Tries each address for the image until one works.</summary>
     /// <param name="withThumbnail">Also accept the small version. Downloads don't, so they never save it by mistake.</param>
     private static async Task<T> FirstWorking<T>(
@@ -283,9 +290,15 @@ public static class WebGallery
         IEnumerable<Uri> sources = image.Sources;
         if (image.ViewPage is { } viewPage)
         {
+            if (GalleryReader.Original(image) is { } original)
+            {
+                try { return await load(original, page); }
+                catch (GalleryException e) when (withThumbnail || !e.Temporary) { } // Look on its page.
+            }
             try
             {
-                if ((await OpenAsync(viewPage, false, token)).Main is { } main) sources = main.Sources.Concat(sources);
+                var opened = await OpenAsync(viewPage, false, token);
+                if (opened.Main is { } main && !IsElsewhere(opened.Address, viewPage, page)) sources = main.Sources.Concat(sources);
                 page = viewPage;
             }
             catch (GalleryException e) when (withThumbnail || !e.Temporary) { } // The thumbnail's own addresses may still work.
@@ -302,7 +315,8 @@ public static class WebGallery
                 openedPage = true;
                 try
                 {
-                    if ((await OpenAsync(source, false, token)).Main is { } main)
+                    var opened = await OpenAsync(source, false, token);
+                    if (opened.Main is { } main && !IsElsewhere(opened.Address, source, page))
                         remaining = new Queue<Uri>(main.Sources.Concat(remaining).Where(s => s != source).Distinct());
                 }
                 catch (GalleryException e) when (withThumbnail || !e.Temporary) { problem ??= e; }
