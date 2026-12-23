@@ -10,7 +10,7 @@ using Path = System.IO.Path;
 
 namespace MetaApp;
 
-/// <summary>The user's picture behind the sidebar. It fades into the app's colors and moves closer and back very slowly.</summary>
+/// <summary>The picture behind the sidebar: the app's own or one that the user chose. It fades into the app's colors and moves closer and back very slowly.</summary>
 public sealed class SidePicture : Grid
 {
     private const double Zoom = 0.07, Seconds = 16;
@@ -18,7 +18,10 @@ public sealed class SidePicture : Grid
     private static readonly Point Center = new(0.5, 0.32);
 
     private static string FilePath => Path.Combine(AppInfo.DataFolder, "sidebar.jpg");
-    public static bool Exists => File.Exists(FilePath);
+    /// <summary>The user chose a picture. Otherwise the one inside the app is used.</summary>
+    private static bool IsOwn => File.Exists(FilePath);
+    public static bool IsDefault => !IsOwn && Exists;
+    public static bool Exists => IsOwn || !AppSettings.Current.HideSidePicture;
     /// <summary>Raised when a picture was chosen or removed.</summary>
     public static event Action? Changed;
 
@@ -66,6 +69,7 @@ public sealed class SidePicture : Grid
             if (Exists) _ = Load();
             else image.Source = null;
         };
+        AppSettings.Replaced += () => Changed?.Invoke();
         Effects.Frame += Move;
     }
 
@@ -98,13 +102,37 @@ public sealed class SidePicture : Grid
             using (var output = File.Create(temp)) encoder.Save(output);
             File.Move(temp, FilePath, overwrite: true);
         });
-        Changed?.Invoke();
+        Hide(false);
     }
 
+    /// <summary>Goes back to the picture inside the app.</summary>
+    public static void UseDefault()
+    {
+        File.Delete(FilePath);
+        Hide(false);
+    }
+
+    /// <summary>Shows no picture at all.</summary>
     public static void Remove()
     {
         File.Delete(FilePath);
+        Hide(true);
+    }
+
+    private static void Hide(bool hide)
+    {
+        AppSettings.Current.HideSidePicture = hide;
+        AppSettings.Current.SaveSoon();
         Changed?.Invoke();
+    }
+
+    private static byte[] Read()
+    {
+        if (IsOwn) return File.ReadAllBytes(FilePath);
+        using var stream = Application.GetResourceStream(new Uri("pack://application:,,,/sidebar.jpg")).Stream;
+        using var memory = new MemoryStream();
+        stream.CopyTo(memory);
+        return memory.ToArray();
     }
 
     /// <summary>Cameras often save a picture lying on its side, with a note how to turn it.</summary>
@@ -126,7 +154,7 @@ public sealed class SidePicture : Grid
         {
             var loaded = await Task.Run(() =>
             {
-                var bytes = File.ReadAllBytes(FilePath);
+                var bytes = Read();
                 var size = BitmapFrame.Create(new MemoryStream(bytes), BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
                 var shown = Math.Max(height, width * size.PixelHeight / size.PixelWidth) * dpi * (1 + Zoom);
                 var picture = new BitmapImage();

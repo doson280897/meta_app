@@ -85,7 +85,7 @@ public partial class SettingsView : UserControl
 
     private void ShowPicture(Func<string>? problem = null)
     {
-        RemovePictureButton.IsEnabled = SidePicture.Exists;
+        (RemovePictureButton.IsEnabled, DefaultPictureButton.IsEnabled) = (SidePicture.Exists, !SidePicture.IsDefault);
         Set(PictureNote, TextBlock.TextProperty, () => problem?.Invoke() ?? T("Portraits fit best. A small copy is kept in the data folder of this app."));
     }
 
@@ -109,10 +109,14 @@ public partial class SettingsView : UserControl
         ShowPicture(problem);
     }
 
-    private void RemovePicture(object sender, RoutedEventArgs e)
+    private void RemovePicture(object sender, RoutedEventArgs e) => ChangePicture(SidePicture.Remove);
+
+    private void UseDefaultPicture(object sender, RoutedEventArgs e) => ChangePicture(SidePicture.UseDefault);
+
+    private void ChangePicture(Action change)
     {
         Func<string>? problem = null;
-        try { SidePicture.Remove(); }
+        try { change(); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { problem = () => F($"The picture couldn't be removed. {error.Message}"); }
         ShowPicture(problem);
     }

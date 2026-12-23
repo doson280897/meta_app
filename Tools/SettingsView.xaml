@@ -137,11 +137,12 @@
           <TextBlock Text="&#xE91B;" Style="{StaticResource Glyph}" />
         </Border>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="DefaultPictureButton" Content="{c:Tr 'Default'}" Width="104" Click="UseDefaultPicture" Margin="0,0,8,0" />
           <Button x:Name="RemovePictureButton" Content="{c:Tr 'Remove'}" Width="104" Click="RemovePicture" Margin="0,0,8,0" />
           <Button x:Name="PictureButton" Content="{c:Tr 'Choose…'}" Width="112" Click="ChoosePicture" Style="{StaticResource PrimaryButton}" />
         </StackPanel>
         <StackPanel Margin="14,0,16,0" VerticalAlignment="Center">
-          <TextBlock Text="{c:Tr 'Your own picture on the left side'}" Style="{StaticResource Body}" FontWeight="SemiBold" />
+          <TextBlock Text="{c:Tr 'Picture on the left side'}" Style="{StaticResource Body}" FontWeight="SemiBold" />
           <TextBlock x:Name="PictureNote" Style="{StaticResource Muted}" AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
       </DockPanel>

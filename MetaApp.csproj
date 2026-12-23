@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>MetaApp</AssemblyName>
     <RootNamespace>MetaApp</RootNamespace>
-    <Version>0.2.0</Version>
+    <Version>0.2.1</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Meta App</Product>
     <Authors>dos4hc</Authors>
@@ -38,5 +38,7 @@
   </ItemGroup>
   <ItemGroup>
     <Resource Include="app.ico" />
+    <!-- The default picture on the left side. -->
+    <Resource Include="sidebar.jpg" />
   </ItemGroup>
 </Project>

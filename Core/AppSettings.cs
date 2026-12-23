@@ -34,6 +34,8 @@ public sealed class AppSettings
     public string? Language { get; set; }
     /// <summary>Moving waves, charts and cards.</summary>
     public bool LiveEffects { get; set; } = true;
+    /// <summary>Show no picture on the left side, not even the default one.</summary>
+    public bool HideSidePicture { get; set; }
     public MonitorSettings Monitor { get; init; } = new();
     /// <summary>Titles of the tools at the top of the main page.</summary>
     public List<string> PinnedTools { get; set; } = [];
@@ -81,7 +83,7 @@ public sealed class AppSettings
     /// <summary>Takes the options from another PC, except places that only make sense there.</summary>
     public void Use(AppSettings other)
     {
-        (Theme, Accent, LiveEffects) = (other.Theme, other.Accent, other.LiveEffects);
+        (Theme, Accent, LiveEffects, HideSidePicture) = (other.Theme, other.Accent, other.LiveEffects, other.HideSidePicture);
         Language = other.Language ?? Language; // Older backups have none.
         (CheckAlbumsOnOpen, KeepLoadingAlbums, DownloadVideos) = (other.CheckAlbumsOnOpen, other.KeepLoadingAlbums, other.DownloadVideos);
         AlbumUpdateMinutes = other.AlbumUpdateMinutes;
