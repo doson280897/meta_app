@@ -17,10 +17,8 @@ Needs the .NET 10 SDK.
 
 | Command | What it does |
 |---|---|
-| `test.bat` | Checks the logic |
 | `build.bat` | Makes `dist\MetaApp.exe` |
 | `release.bat` | Publishes a new version on GitHub |
 
 - `Core`: settings, languages, backup, updates and other shared parts. Vietnamese texts are in `Core/Texts.Vietnamese.cs`.
 - `Tools`: one folder for each tool. New tools are added in `Core/ToolCatalog.cs`.
-- `tests`: use only invented invoices here, never real ones.
