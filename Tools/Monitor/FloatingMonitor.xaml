@@ -1,8 +1,8 @@
 <Window x:Class="MetaApp.Tools.Monitor.FloatingMonitor"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:c="clr-namespace:MetaApp.Core"
-        Title="{c:Tr 'Meta App monitor'}" Icon="/app.ico" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        xmlns:c="clr-namespace:MetaApp.Core;assembly=MetaApp.Core"
+        Title="{c:Tr 'Meta App monitor'}" Icon="pack://application:,,,/app.ico" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" SizeToContent="WidthAndHeight" ShowInTaskbar="False" ShowActivated="False">
   <Window.Resources>
     <Style x:Key="SmallButton" TargetType="ButtonBase">

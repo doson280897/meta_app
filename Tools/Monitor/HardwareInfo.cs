@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
+using MetaApp.Core;
 using static MetaApp.Core.Texts;
 
 namespace MetaApp.Tools.Monitor;

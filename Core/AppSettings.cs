@@ -36,6 +36,8 @@ public sealed class AppSettings
     public bool LiveEffects { get; set; } = true;
     /// <summary>Show no picture on the left side, not even the default one.</summary>
     public bool HideSidePicture { get; set; }
+    /// <summary>Look for a newer version of the app every few hours.</summary>
+    public bool CheckForUpdates { get; set; } = true;
     public MonitorSettings Monitor { get; init; } = new();
     /// <summary>Titles of the tools at the top of the main page.</summary>
     public List<string> PinnedTools { get; set; } = [];
@@ -84,6 +86,7 @@ public sealed class AppSettings
     public void Use(AppSettings other)
     {
         (Theme, Accent, LiveEffects, HideSidePicture) = (other.Theme, other.Accent, other.LiveEffects, other.HideSidePicture);
+        CheckForUpdates = other.CheckForUpdates;
         Language = other.Language ?? Language; // Older backups have none.
         (CheckAlbumsOnOpen, KeepLoadingAlbums, DownloadVideos) = (other.CheckAlbumsOnOpen, other.KeepLoadingAlbums, other.DownloadVideos);
         AlbumUpdateMinutes = other.AlbumUpdateMinutes;

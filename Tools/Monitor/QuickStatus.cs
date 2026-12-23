@@ -1,3 +1,4 @@
+using MetaApp.Core;
 using static MetaApp.Core.Texts;
 namespace MetaApp.Tools.Monitor;
 

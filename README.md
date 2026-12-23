@@ -19,7 +19,14 @@ Needs the .NET 10 SDK.
 |---|---|
 | `build.bat` | Makes `dist\MetaApp.exe` |
 
-To publish a new version, raise `<Version>` in `MetaApp.csproj` and push to `main`. GitHub builds the app and creates the release.
+To publish a new version:
 
-- `Core`: settings, languages, backup, updates and other shared parts. Vietnamese texts are in `Core/Texts.Vietnamese.cs`.
-- `Tools`: one folder for each tool. New tools are added in `Core/ToolCatalog.cs`.
+1. Raise `<Version>` in `App/MetaApp.csproj`.
+2. Write what's new in `CHANGELOG.md`, under a heading with the same number. The app shows it in the update window.
+3. Push to `main`. GitHub builds the app and creates the release.
+
+- `App`: the window with the main page, Settings, Help and updates. `ToolCatalog.cs` lists the tools.
+- `Core`: settings, languages, backup, updates and other parts that all tools share.
+- `Tools`: one project for each tool, which becomes a DLL of its own. All DLLs are packed into the one exe.
+
+To add a tool, make a project in `Tools` with a class that extends `ToolModule`, and add it to `App/MetaApp.csproj` and `App/ToolCatalog.cs`. Its Vietnamese texts are in its own `Vietnamese.cs`.

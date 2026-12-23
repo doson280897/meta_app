@@ -4,7 +4,6 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using MetaApp.Core;
-using MetaApp.Tools.Monitor;
 
 namespace MetaApp;
 
@@ -15,7 +14,7 @@ public partial class AppStatus : UserControl
     private readonly DispatcherTimer timer = new(DispatcherPriority.Background);
     private readonly TextBlock cpu, memory, down, up;
     private readonly TranslateTransform downArrow, upArrow;
-    private readonly Queue<double> history = new(Enumerable.Repeat(0.0, SystemSampler.HistoryLength));
+    private readonly Queue<double> history = new(Enumerable.Repeat(0.0, Sparkline.HistoryLength));
     private bool first = true;
     private double updated;
 
@@ -68,7 +67,7 @@ public partial class AppStatus : UserControl
 
     /// <summary>The new reading slides in during the next second, so the chart never stops.</summary>
     private void Slide() => ((TranslateTransform)Chart.RenderTransform).X =
-        Effects.Running ? Chart.ActualWidth / (SystemSampler.HistoryLength - 1) * Math.Max(0, 1 - (Effects.Time - updated)) : 0;
+        Effects.Running ? Chart.ActualWidth / (Sparkline.HistoryLength - 1) * Math.Max(0, 1 - (Effects.Time - updated)) : 0;
 
     /// <summary>Moves an arrow in its direction, twice in a second.</summary>
     private static void Nudge(TranslateTransform arrow, double distance) =>

@@ -10,7 +10,8 @@ public static class AppInfo
     public const string ContactEmail = "doson280897@gmail.com";
 
     public static string Version { get; } =
-        Assembly.GetExecutingAssembly()
+        // The exe has the version of the app. The DLLs have none, so they stay the same as long as nothing in them changes.
+        Assembly.GetEntryAssembly()?
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
 
     /// <summary>The "data" folder beside the exe, or the user profile when that is read-only.</summary>

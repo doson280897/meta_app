@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Raise this and push to publish a new version. -->
+    <Version>0.2.2</Version>
+    <OutputType>WinExe</OutputType>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Faster start and less work while running. -->
+    <TieredPGO>false</TieredPGO>
+    <!-- Compiles each DLL by itself. All in one block would start 0.05 seconds faster, but every change would then change half of the exe. -->
+    <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core/MetaApp.Core.csproj" />
+    <!-- One DLL for each tool. They are listed in ToolCatalog.cs. -->
+    <ProjectReference Include="../Tools/Monitor/MetaApp.Monitor.csproj" />
+    <ProjectReference Include="../Tools/Albums/MetaApp.Albums.csproj" />
+    <ProjectReference Include="../Tools/Invoices/MetaApp.Invoices.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Only used for scanned invoices. Left out of the compiling, which makes the exe smaller. -->
+    <PublishReadyToRunExclude Include="Microsoft.Windows.SDK.NET.dll;WinRT.Runtime.dll" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="app.ico" />
+    <!-- The default picture on the left side. -->
+    <Resource Include="sidebar.jpg" />
+  </ItemGroup>
+</Project>

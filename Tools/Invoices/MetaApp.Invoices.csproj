@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../Core/MetaApp.Core.csproj" />
+    <!-- Reads the text of PDF invoices. Pure .NET, so it becomes part of the exe. -->
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+    <InternalsVisibleTo Include="MetaApp.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,11 +1,14 @@
 using System.Windows;
 using System.Windows.Media;
 
-namespace MetaApp.Tools.Monitor;
+namespace MetaApp.Core;
 
 /// <summary>A small line chart. The newest reading is at the right edge.</summary>
 public sealed class Sparkline : FrameworkElement
 {
+    /// <summary>The number of readings that fill the chart.</summary>
+    public const int HistoryLength = 60;
+
     private static DependencyProperty Brush(string name) => DependencyProperty.Register(name, typeof(Brush),
         typeof(Sparkline), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
 
@@ -51,7 +54,7 @@ public sealed class Sparkline : FrameworkElement
 
     private StreamGeometry Shape(double[] data, bool closed)
     {
-        var step = ActualWidth / (SystemSampler.HistoryLength - 1);
+        var step = ActualWidth / (HistoryLength - 1);
         Point At(int i) => new(
             ActualWidth - (data.Length - 1 - i) * step,
             1 + (ActualHeight - 2) * (1 - Math.Clamp(data[i] / max, 0, 1)));

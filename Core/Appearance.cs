@@ -62,6 +62,7 @@ public static class Appearance
         var banner = new LinearGradientBrush(Parse(accent.Deep), Parse(accent.Vivid), 20);
         banner.Freeze();
         app.Resources["BannerBrush"] = banner;
+        app.Resources["BannerTextBrush"] = Solid(Parse(accent.Deep));
     }
 
     public static SolidColorBrush Solid(Color color)

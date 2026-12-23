@@ -1,0 +1,56 @@
+namespace MetaApp.Tools.Monitor;
+
+/// <summary>The Vietnamese texts of this tool. The key is the English text exactly as the code or page has it.</summary>
+internal static class Vietnamese
+{
+    public static readonly Dictionary<string, string> Texts = new()
+    {
+        // ---- System monitor
+        ["Memory"] = "Bộ nhớ",
+        ["Network"] = "Mạng",
+        ["Floating monitor"] = "Cửa sổ nổi",
+        ["Meta App monitor"] = "Meta App – theo dõi",
+        ["Always on top"] = "Luôn ở trên cùng",
+        ["Background opacity"] = "Độ đậm của nền",
+        ["Update speed"] = "Tốc độ cập nhật",
+        ["Every second"] = "Mỗi giây",
+        ["Every 2 seconds"] = "Mỗi 2 giây",
+        ["Every 5 seconds"] = "Mỗi 5 giây",
+        ["This PC"] = "Máy tính này",
+        ["Name"] = "Tên máy",
+        ["Motherboard"] = "Bo mạch chủ",
+        ["Running for"] = "Đã chạy",
+        ["Close"] = "Đóng",
+        ["Close pop-out"] = "Đóng cửa sổ nổi",
+        ["Pop out"] = "Mở cửa sổ nổi",
+        ["Close the floating monitor"] = "Đóng cửa sổ theo dõi nổi",
+        ["Show a small floating monitor on the desktop"] = "Hiện một cửa sổ theo dõi nhỏ trên màn hình",
+        ["↓ Down"] = "↓ Xuống",
+        ["↑ Up"] = "↑ Lên",
+        ["{0}. Also: {1}"] = "{0}. Còn có: {1}",
+        ["Now {0:0.00} GHz, "] = "Hiện tại {0:0.00} GHz, ",
+        ["{0} processes, {1} threads running"] = "{0} tiến trình, {1} luồng đang chạy",
+        ["{0} in use, {1} available, {2} cached"] = "Đang dùng {0}, còn {1}, bộ nhớ đệm {2}",
+        ["{0} of {1} video memory in use"] = "Đang dùng {0} trên {1} bộ nhớ đồ họa",
+        ["{0} video memory in use"] = "Đang dùng {0} bộ nhớ đồ họa",
+        ["Not connected"] = "Chưa kết nối",
+        ["Download {0}, upload {1}"] = "Tải xuống {0}, tải lên {1}",
+        ["{0} free"] = "còn trống {0}",
+        ["Read {0}, write {1}"] = "Đọc {0}, ghi {1}",
+        ["{0} space used"] = "Dung lượng đã dùng của {0}",
+        ["Disk {0}"] = "Ổ đĩa {0}",
+        ["Disk {0} ({1})"] = "Ổ đĩa {0} ({1})",
+        ["Memory {0}"] = "Bộ nhớ {0}",
+        ["{0} d {1} h {2} min"] = "{0} ngày {1} giờ {2} phút",
+        ["{0} h {1} min"] = "{0} giờ {1} phút",
+        ["{0} min"] = "{0} phút",
+        ["Unknown processor"] = "Bộ xử lý không rõ tên",
+        ["{0} cores"] = "{0} nhân",
+        ["{0} threads"] = "{0} luồng",
+        ["{0:0.0} GHz base"] = "xung cơ bản {0:0.0} GHz",
+        ["{0} MB L3 cache"] = "{0} MB bộ nhớ đệm L3",
+        ["{0} of {1} slots used"] = "dùng {0} trên {1} khe",
+        ["{0} video memory"] = "{0} bộ nhớ đồ họa",
+        ["driver {0}"] = "trình điều khiển {0}",
+    };
+}

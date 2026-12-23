@@ -8,7 +8,7 @@ using MetaApp.Tools.Invoices;
 using Microsoft.Win32;
 using static MetaApp.Core.Texts;
 
-namespace MetaApp.Tools;
+namespace MetaApp;
 
 public partial class SettingsView : UserControl
 {

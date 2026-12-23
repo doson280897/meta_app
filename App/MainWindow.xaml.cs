@@ -1,10 +1,10 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using MetaApp.Core;
-using MetaApp.Tools;
 
 namespace MetaApp;
 
@@ -29,6 +29,9 @@ public partial class MainWindow : Window
         EnglishButton.Checked += (_, _) => UseLanguage(Texts.English);
         VietnameseButton.Checked += (_, _) => UseLanguage(Texts.Vietnamese);
         Texts.Changed += ShowLanguage; // A backup can change it as well.
+        VersionText.Text = $"Meta App {AppInfo.Version}";
+        UpdateWatch.Changed += ShowUpdate;
+        ShowUpdate();
         Effects.Follow(this);
         // The picture begins below the usage panel, and the waves stay below the picture's middle.
         Status.SizeChanged += (_, e) => Picture.Margin = new Thickness(0, e.NewSize.Height, 0, 0);
@@ -85,6 +88,16 @@ public partial class MainWindow : Window
         AppSettings.Current.SaveSoon();
         Texts.Use(language);
     }
+
+    /// <summary>The red dot says that there is a newer version.</summary>
+    private void ShowUpdate()
+    {
+        UpdateDot.Visibility = UpdateWatch.Found is null ? Visibility.Collapsed : Visibility.Visible;
+        Texts.Set(UpdateLabel, TextBlock.TextProperty, () => UpdateWatch.Found is { } found ? Texts.F($"Update to {found.Version}") : Texts.T("Check for updates"));
+        Texts.Set(UpdateButton, AutomationProperties.NameProperty, () => UpdateWatch.Found is { } found ? Texts.F($"Update available: {found.Version}") : Texts.T("Check for updates"));
+    }
+
+    private void OpenUpdate(object sender, RoutedEventArgs e) => AppUpdateWindow.Open(this);
 
     private void GoHome(object sender, RoutedEventArgs e) => OpenTool(ToolCatalog.Home);
 

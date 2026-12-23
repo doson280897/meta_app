@@ -50,7 +50,7 @@ public sealed record Snapshot
 /// <summary>Samples the PC in the background, only while something is listening. Use from the UI thread.</summary>
 public static class SystemSampler
 {
-    public const int HistoryLength = 60;
+    public const int HistoryLength = Sparkline.HistoryLength;
     /// <summary>The same figure as in Task Manager.</summary>
     public const string CpuCounter = @"\Processor Information(_Total)\% Processor Utility";
     private static Action<Snapshot>? listeners;

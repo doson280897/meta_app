@@ -1,7 +1,7 @@
 <UserControl x:Class="MetaApp.Tools.Invoices.RenameView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:c="clr-namespace:MetaApp.Core"
+        xmlns:c="clr-namespace:MetaApp.Core;assembly=MetaApp.Core"
              xmlns:i="clr-namespace:MetaApp.Tools.Invoices">
   <UserControl.Resources>
     <Style x:Key="PlainRow" TargetType="ListBoxItem">

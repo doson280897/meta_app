@@ -11,7 +11,7 @@ using System.Windows.Threading;
 using MetaApp.Core;
 using static MetaApp.Core.Texts;
 
-namespace MetaApp.Tools;
+namespace MetaApp;
 
 /// <summary>The main page: every tool, by group, with a search and a filter.</summary>
 public partial class HomeView : UserControl

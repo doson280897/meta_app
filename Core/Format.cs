@@ -1,9 +1,9 @@
 using System.Globalization;
 using static MetaApp.Core.Texts;
 
-namespace MetaApp.Tools.Monitor;
+namespace MetaApp.Core;
 
-internal static class Format
+public static class Format
 {
     private static readonly string[] Units = ["B", "KB", "MB", "GB", "TB", "PB"];
 

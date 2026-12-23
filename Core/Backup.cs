@@ -1,8 +1,6 @@
 using System.IO;
 using System.IO.Compression;
 using System.Text.Json;
-using MetaApp.Tools.Albums;
-using MetaApp.Tools.Invoices;
 using static MetaApp.Core.Texts;
 
 namespace MetaApp.Core;
@@ -25,12 +23,12 @@ public sealed class Backup
     public static async Task SaveAsync(string path)
     {
         AppSettings.Current.Save();
-        var info = new BackupInfo(AppId, AppInfo.Version, Environment.MachineName, DateTime.Now, AlbumLibrary.Recent.Count);
+        var info = new BackupInfo(AppId, AppInfo.Version, Environment.MachineName, DateTime.Now, ToolModules.All.Sum(m => m.BackupCount));
         await Task.Run(() =>
         {
-            var files = AlbumLibrary.BackupFiles();
+            var files = new SortedDictionary<string, byte[]>(StringComparer.Ordinal);
+            foreach (var module in ToolModules.All) module.AddToBackup(files);
             files[SettingsName] = File.ReadAllBytes(Path.Combine(AppInfo.DataFolder, SettingsName));
-            InvoiceMemory.AddTo(files);
             files[InfoName] = JsonSerializer.SerializeToUtf8Bytes(info);
             // An older backup with this name is replaced only when the new one is complete.
             var temp = path + ".tmp";
@@ -88,8 +86,8 @@ public sealed class Backup
         AppSettings settings;
         try { settings = JsonSerializer.Deserialize<AppSettings>(files[SettingsName]) ?? new(); }
         catch (JsonException) { throw new InvalidDataException(T("Its settings can't be read.")); }
-        var count = await AlbumLibrary.MergeAsync(files, CancellationToken.None);
-        await InvoiceMemory.MergeAsync(files);
+        var count = 0;
+        foreach (var module in ToolModules.All) count += await module.RestoreAsync(files);
         AppSettings.Current.Use(settings);
         return count;
     }

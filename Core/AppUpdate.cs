@@ -9,12 +9,14 @@ using static MetaApp.Core.Texts;
 
 namespace MetaApp.Core;
 
-public sealed record NewVersion(Version Version, string Page, Uri File, long Size, string Sha256);
+/// <param name="Pieces">The list for downloading only what changed. Null when the version has none.</param>
+/// <param name="Notes">What's new, as written on GitHub.</param>
+public sealed record NewVersion(Version Version, string Page, Uri File, long Size, string Sha256, Uri? Pieces, string Notes, DateTime? Published);
 
-/// <summary>Finds newer versions on GitHub and replaces the running exe. Only when the user asks for it.</summary>
+/// <summary>Finds newer versions on GitHub and replaces the running exe. Installs only when the user asks for it.</summary>
 public static class AppUpdate
 {
-    private const string Repository = "doson280897/meta_app", FileName = "MetaApp.exe";
+    private const string Repository = "doson280897/meta_app", FileName = "MetaApp.exe", ListName = "MetaApp.pieces";
 #if UPDATE_TEST
     private static readonly string Address = Environment.GetEnvironmentVariable("METAAPP_UPDATE_TEST")!;
 #else
@@ -56,7 +58,11 @@ public static class AppUpdate
             if (file.ValueKind != JsonValueKind.Object) throw new InvalidDataException(T("The new version has no file to download yet."));
             var digest = file.TryGetProperty("digest", out var value) ? value.GetString() ?? "" : "";
             if (!digest.StartsWith("sha256:")) throw new InvalidDataException(T("The new version has no checksum, so it can't be checked."));
-            return new(version, release.GetProperty("html_url").GetString()!, new(file.GetProperty("browser_download_url").GetString()!), file.GetProperty("size").GetInt64(), digest[7..]);
+            var list = release.GetProperty("assets").EnumerateArray().FirstOrDefault(a => a.GetProperty("name").GetString() == ListName);
+            return new(version, release.GetProperty("html_url").GetString()!, new(file.GetProperty("browser_download_url").GetString()!), file.GetProperty("size").GetInt64(), digest[7..],
+                list.ValueKind == JsonValueKind.Object ? new(list.GetProperty("browser_download_url").GetString()!) : null,
+                release.TryGetProperty("body", out var body) ? body.GetString() ?? "" : "",
+                release.TryGetProperty("published_at", out var time) && time.TryGetDateTime(out var published) ? published.ToLocalTime() : null);
         }
         catch (Exception e) when (e is JsonException or KeyNotFoundException or InvalidOperationException or UriFormatException)
         {
@@ -64,8 +70,107 @@ public static class AppUpdate
         }
     }
 
-    /// <summary>Downloads the new version beside this one and checks that it arrived whole.</summary>
-    public static async Task DownloadAsync(NewVersion version, IProgress<double> progress, CancellationToken stop)
+    /// <summary>Finds out which parts of the new version this exe doesn't have.</summary>
+    /// <returns>Null when the whole file has to be downloaded.</returns>
+    public static async Task<Pieces.Difference?> CompareAsync(NewVersion version, CancellationToken stop)
+    {
+        if (version.Pieces is null || !IsPossible) return null;
+        try
+        {
+            var list = Pieces.ReadList(await Client.GetByteArrayAsync(version.Pieces, stop), version.Size);
+            var difference = await Task.Run(() =>
+            {
+                using var own = File.OpenRead(Exe);
+                return Pieces.Compare(Pieces.Split(own), list);
+            }, stop);
+            // Many separate parts take longer than one large file.
+            return difference.Download < version.Size / 2 ? difference : null;
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException || e is TaskCanceledException && !stop.IsCancellationRequested) { return null; }
+    }
+
+    /// <summary>Makes the new version beside this one, from this one and the parts that changed. Downloads everything if that doesn't work.</summary>
+    /// <param name="progress">Bytes so far and in all.</param>
+    public static async Task DownloadAsync(NewVersion version, Pieces.Difference? difference, IProgress<(long Done, long All)> progress, CancellationToken stop)
+    {
+        if (difference is not null)
+        {
+            try
+            {
+                await DownloadPartsAsync(version, difference, progress, stop);
+                return;
+            }
+            catch (Exception e) when (e is HttpRequestException or IOException or InvalidDataException || e is OperationCanceledException && !stop.IsCancellationRequested) { ErrorLog.Write(e, "a small update didn't work, so the whole file is downloaded"); }
+        }
+        await DownloadAllAsync(version, progress, stop);
+    }
+
+    private static async Task DownloadPartsAsync(NewVersion version, Pieces.Difference difference, IProgress<(long Done, long All)> progress, CancellationToken stop)
+    {
+        try
+        {
+            using (var target = File.OpenHandle(Part, FileMode.Create, FileAccess.ReadWrite, FileShare.None, FileOptions.Asynchronous, version.Size))
+            {
+                await Task.Run(() =>
+                {
+                    using var own = File.OpenHandle(Exe);
+                    var buffer = new byte[1 << 16];
+                    foreach (var (piece, from) in difference.Known)
+                    {
+                        stop.ThrowIfCancellationRequested();
+                        var bytes = buffer.AsSpan(0, piece.Length);
+                        for (var done = 0; done < bytes.Length;)
+                        {
+                            var read = RandomAccess.Read(own, bytes[done..], from + done);
+                            if (read == 0) throw new InvalidDataException("This exe has changed.");
+                            done += read;
+                        }
+                        RandomAccess.Write(target, bytes, piece.Start);
+                    }
+                }, stop);
+                long loaded = 0, shown = 0;
+                // GitHub sends each request on to its storage. Going there directly saves a detour for every part.
+                Uri? place = null;
+                async Task LoadAsync(Pieces.Missing part, CancellationToken token)
+                {
+                    using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    limit.CancelAfter(TimeSpan.FromMinutes(5));
+                    using var request = new HttpRequestMessage(HttpMethod.Get, place ?? version.File) { Headers = { Range = new(part.Start, part.Start + part.Length - 1) } };
+                    using var answer = await Client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, limit.Token);
+                    answer.EnsureSuccessStatusCode();
+                    if (answer.StatusCode != HttpStatusCode.PartialContent || answer.Content.Headers.ContentRange?.From != part.Start) throw new InvalidDataException("The server doesn't send parts of a file.");
+                    place = answer.RequestMessage?.RequestUri;
+                    await using var source = await answer.Content.ReadAsStreamAsync(limit.Token);
+                    var buffer = new byte[1 << 16];
+                    long done = 0;
+                    while (done < part.Length)
+                    {
+                        limit.CancelAfter(TimeSpan.FromSeconds(30));
+                        var read = await source.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, part.Length - done)), limit.Token);
+                        if (read == 0) throw new InvalidDataException("A part isn't complete.");
+                        await RandomAccess.WriteAsync(target, buffer.AsMemory(0, read), part.Start + done, limit.Token);
+                        done += read;
+                        var now = Interlocked.Add(ref loaded, read);
+                        if (Environment.TickCount64 - Interlocked.Read(ref shown) < 60) continue;
+                        Interlocked.Exchange(ref shown, Environment.TickCount64);
+                        progress.Report((now, difference.Download));
+                    }
+                }
+                if (difference.Missing.Count > 0) await LoadAsync(difference.Missing[0], stop);
+                await Parallel.ForEachAsync(difference.Missing.Skip(1), new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = stop }, async (part, token) => await LoadAsync(part, token));
+                progress.Report((difference.Download, difference.Download));
+            }
+            await using var made = File.OpenRead(Part);
+            if (made.Length != version.Size || !Convert.ToHexString(await SHA256.HashDataAsync(made, stop)).Equals(version.Sha256, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException("The parts don't make the right file.");
+        }
+        catch
+        {
+            Delete(Part);
+            throw;
+        }
+    }
+
+    private static async Task DownloadAllAsync(NewVersion version, IProgress<(long Done, long All)> progress, CancellationToken stop)
     {
         try
         {
@@ -91,7 +196,7 @@ public static class AppUpdate
                     if ((done += read) > version.Size) break;
                     if (Environment.TickCount64 - shown < 60) continue;
                     shown = Environment.TickCount64;
-                    progress.Report((double)done / version.Size);
+                    progress.Report((done, version.Size));
                 }
                 if (done != version.Size) throw new InvalidDataException(T("The download isn't complete."));
             }

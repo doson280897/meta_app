@@ -24,6 +24,12 @@ public static partial class Texts
     /// <summary>Raised after the language changed. Texts from <see cref="Set"/> and from pages are already up to date.</summary>
     public static event Action? Changed;
 
+    /// <summary>Adds the Vietnamese texts of a tool. The first text for a key stays.</summary>
+    public static void Add(IReadOnlyDictionary<string, string> vietnamese)
+    {
+        foreach (var (english, text) in vietnamese) Translations.TryAdd(english, text);
+    }
+
     public static void Use(string? language)
     {
         var vietnamese = language == Vietnamese;

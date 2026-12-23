@@ -1,0 +1,23 @@
+<Project>
+  <!-- What all parts of the app have in common. The version of the app is in App/MetaApp.csproj. -->
+  <PropertyGroup>
+    <!-- The Windows version in the name gives access to the PDF drawing and text recognition that are part of Windows 10 and 11. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Product>Meta App</Product>
+    <Authors>dos4hc</Authors>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Application.ThemeMode is still marked experimental. -->
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <!-- Everything that a build makes goes into one folder. -->
+    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
+    <!-- WPF builds with temporary projects that have a new name each time. -->
+    <ArtifactsProjectName>$([System.Text.RegularExpressions.Regex]::Replace($(MSBuildProjectName), '_[a-z0-9]+_wpftmp$', ''))</ArtifactsProjectName>
+    <!-- The same code gives the same bytes in every build, so an update downloads only the parts that really changed. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <PathMap Condition="'$(MSBuildProjectName)' != 'MetaApp.Tests'">$(MSBuildThisFileDirectory)=/_/</PathMap>
+  </PropertyGroup>
+</Project>

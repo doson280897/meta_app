@@ -1,8 +1,8 @@
 <Window x:Class="MetaApp.Tools.Albums.ViewerWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:c="clr-namespace:MetaApp.Core"
-        Title="{c:Tr 'Image viewer'}" Icon="/app.ico" WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized"
+        xmlns:c="clr-namespace:MetaApp.Core;assembly=MetaApp.Core"
+        Title="{c:Tr 'Image viewer'}" Icon="pack://application:,,,/app.ico" WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized"
         Background="#0D0F10" ShowInTaskbar="False">
   <Window.Resources>
     <Style x:Key="ViewerButton" TargetType="ButtonBase">

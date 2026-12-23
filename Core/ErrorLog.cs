@@ -44,7 +44,7 @@ public static class ErrorLog
                 try
                 {
                     AppSettings.Current.FlushSave();
-                    Tools.Albums.AlbumLibrary.FlushSaves();
+                    ToolModules.Save();
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             }
