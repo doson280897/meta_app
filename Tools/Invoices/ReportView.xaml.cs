@@ -86,7 +86,10 @@ public partial class ReportView : UserControl
         if (report is { Earlier: > 0 } made) EarlierText.Text = F($"{made.Earlier:N0} of {made.All:N0} invoices are already in an earlier Excel file");
     }
 
-    private void LeaveOutClicked(object sender, RoutedEventArgs e) => _ = Build();
+    private void LeaveOutChanged(object sender, RoutedEventArgs e)
+    {
+        if (InvoiceSession.Files.Count > 0) _ = Build();
+    }
 
     private static ComboBoxItem AutomaticItem(bool found)
     {

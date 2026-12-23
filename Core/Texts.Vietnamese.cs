@@ -597,6 +597,7 @@ public static partial class Texts
 
         // Updates of the app
         ["Updates"] = "Cập nhật",
+        ["Keep Meta App up to date"] = "Luôn dùng phiên bản mới nhất",
         ["What's new"] = "Có gì mới",
         ["Looks on GitHub for a newer version. Your settings and files stay."] = "Tìm phiên bản mới trên GitHub. Cài đặt và file của bạn được giữ nguyên.",
         ["You have the newest version"] = "Bạn đang dùng phiên bản mới nhất",

@@ -15,7 +15,7 @@ public partial class HelpView : UserControl
     {
         InitializeComponent();
         Set(VersionText, TextBlock.TextProperty, () => F($"Version {AppInfo.Version}"));
-        ShowUpdate(() => F($"Version {AppInfo.Version}"), () => T("Looks on GitHub for a newer version. Your settings and files stay."), () => T("Check for updates"));
+        ShowUpdate(() => T("Keep Meta App up to date"), () => T("Looks on GitHub for a newer version. Your settings and files stay."), () => T("Check for updates"));
     }
 
     // ---- Updates
