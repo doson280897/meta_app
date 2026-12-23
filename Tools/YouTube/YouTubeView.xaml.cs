@@ -45,10 +45,7 @@ public partial class YouTubeView : UserControl
     private void ShowStart(Func<string>? problem = null, bool missing = false)
     {
         var known = AppSettings.Current.YouTubeSignedIn;
-        Set(AccountTitle, TextBlock.TextProperty, () => known ? T("Your account") : T("Sign in"));
-        Set(AccountText, TextBlock.TextProperty, () => known ? T("You are signed in on this PC. Your subscriptions, playlists and history are ready.")
-            : T("Your subscriptions, playlists and history. You sign in on Google's own page and stay signed in on this PC."));
-        Set(AccountButton, ContentProperty, () => known ? T("Continue") : T("Sign in with Google"));
+        Set(AccountText, TextBlock.TextProperty, () => known ? T("Your account") : T("Sign in"));
         if (problem is not null) Set(ProblemText, TextBlock.TextProperty, problem);
         ProblemPanel.Visibility = problem is null ? Visibility.Collapsed : Visibility.Visible;
         GetButton.Visibility = missing ? Visibility.Visible : Visibility.Collapsed;

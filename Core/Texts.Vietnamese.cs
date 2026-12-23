@@ -57,6 +57,7 @@ public static partial class Texts
         ["System"] = "Hệ thống",
         ["Accounting"] = "Kế toán",
         ["Images and video"] = "Hình ảnh và video",
+        ["Social"] = "Mạng xã hội",
         ["System Monitor"] = "Theo dõi hệ thống",
         ["CPU, memory, GPU, disk and network"] = "CPU, bộ nhớ, GPU, ổ đĩa và mạng",
         ["Albums"] = "Album ảnh",

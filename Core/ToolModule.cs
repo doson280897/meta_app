@@ -8,6 +8,7 @@ public sealed record ToolGroup(string Title, string Icon)
     public static readonly ToolGroup System = new("System", "\uE977");
     public static readonly ToolGroup Accounting = new("Accounting", "\uE8EF");
     public static readonly ToolGroup Media = new("Images and video", "\uE8B9");
+    public static readonly ToolGroup Social = new("Social", "\uE716");
 }
 
 /// <param name="Icon">A Segoe Fluent Icons / Segoe MDL2 Assets character.</param>
