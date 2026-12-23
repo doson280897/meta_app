@@ -1,5 +1,5 @@
 # Publishes a release when <Version> in MetaApp.csproj is higher than the newest release.
-# Other pushes end after the version check. Started by hand, it only tries the build and publishes nothing.
+# Other pushes end after the version check. Started by hand, it only tries the build. The exe is then kept on the page of the run for 3 days.
 name: Release
 
 on:
@@ -57,6 +57,13 @@ jobs:
           "MetaApp.exe: version $made, $($exe.Length) bytes" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
           if ($made -ne $env:VERSION) { throw "The exe has version $made instead of $env:VERSION" }
           if ($exe.Length -lt 100MB) { throw "The exe is too small to have .NET inside" }
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: MetaApp
+          path: dist/MetaApp.exe
+          retention-days: 3
 
       - name: Publish
         if: steps.version.outputs.new == 'true' && github.event_name == 'push'
