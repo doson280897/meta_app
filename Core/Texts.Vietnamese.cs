@@ -145,7 +145,7 @@ public static partial class Texts
 
         // Updates of the app
         ["Updates"] = "Cập nhật",
-        ["What's new"] = "Có gì mới",
+        ["What's new in version {0}"] = "Có gì mới trong phiên bản {0}",
         ["You have the newest version"] = "Bạn đang dùng phiên bản mới nhất",
         ["Version {0} is available"] = "Đã có phiên bản {0}",
         ["Try again"] = "Thử lại",

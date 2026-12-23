@@ -2,13 +2,14 @@ using MetaApp.Core;
 using MetaApp.Tools.Albums;
 using MetaApp.Tools.Invoices;
 using MetaApp.Tools.Monitor;
+using MetaApp.Tools.YouTube;
 
 namespace MetaApp;
 
 public static class ToolCatalog
 {
     // To add a tool: make a project in Tools with a ToolModule, add it to MetaApp.csproj and here. For a new type, add a group in ToolModule.cs.
-    private static readonly ToolModule[] Modules = [new MonitorModule(), new AlbumsModule(), new InvoicesModule()];
+    private static readonly ToolModule[] Modules = [new MonitorModule(), new AlbumsModule(), new YouTubeModule(), new InvoicesModule()];
 
     public static void Load() => ToolModules.Use(Modules);
 

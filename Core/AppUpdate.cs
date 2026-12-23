@@ -11,7 +11,11 @@ namespace MetaApp.Core;
 
 /// <param name="Pieces">The list for downloading only what changed. Null when the version has none.</param>
 /// <param name="Notes">What's new, as written on GitHub.</param>
-public sealed record NewVersion(Version Version, string Page, Uri File, long Size, string Sha256, Uri? Pieces, string Notes, DateTime? Published);
+public sealed record NewVersion(Version Version, string Page, Uri File, long Size, string Sha256, Uri? Pieces, string Notes, DateTime? Published)
+{
+    /// <summary>False when this is the version in use.</summary>
+    public bool IsNewer => System.Version.TryParse(AppInfo.Version, out var own) && Version > own;
+}
 
 /// <summary>Finds newer versions on GitHub and replaces the running exe. Installs only when the user asks for it.</summary>
 public static class AppUpdate
@@ -39,7 +43,7 @@ public static class AppUpdate
     [System.Diagnostics.CodeAnalysis.SuppressMessage("SingleFile", "IL3000", Justification = "Empty is what tells a single file.")]
     public static bool IsPossible => typeof(AppUpdate).Assembly.Location.Length == 0;
 
-    /// <returns>Null when this is the newest version.</returns>
+    /// <returns>The newest version, which can be the one in use. Null when nothing newer than a development version was published.</returns>
     /// <exception cref="InvalidDataException">The answer can't be used.</exception>
     public static async Task<NewVersion?> FindAsync()
     {
@@ -53,7 +57,7 @@ public static class AppUpdate
             var release = json.RootElement;
             if (!System.Version.TryParse(release.GetProperty("tag_name").GetString()!.TrimStart('v'), out var version)
                 || !System.Version.TryParse(AppInfo.Version, out var own)) throw new InvalidDataException(T("The version number can't be read."));
-            if (version <= own) return null;
+            if (version < own) return null;
             var file = release.GetProperty("assets").EnumerateArray().FirstOrDefault(a => a.GetProperty("name").GetString() == FileName);
             if (file.ValueKind != JsonValueKind.Object) throw new InvalidDataException(T("The new version has no file to download yet."));
             var digest = file.TryGetProperty("digest", out var value) ? value.GetString() ?? "" : "";

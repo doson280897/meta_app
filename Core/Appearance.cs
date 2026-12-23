@@ -22,6 +22,11 @@ public static class Appearance
         new("Graphite", "#44515E", "#A9B8C6", "#262E36", "#50606D"),
     ];
 
+    /// <summary>Whether the app is dark right now.</summary>
+    public static bool IsDark { get; private set; }
+    /// <summary>Raised after the theme or color was applied.</summary>
+    public static event Action? Changed;
+
     public static void Start()
     {
         Apply();
@@ -44,7 +49,7 @@ public static class Appearance
         };
         if (app.ThemeMode != mode) app.ThemeMode = mode;
 
-        var dark = settings.Theme == AppTheme.Dark
+        var dark = IsDark = settings.Theme == AppTheme.Dark
             || (settings.Theme == AppTheme.System && WindowsUsesDarkApps());
         var accent = Accents.FirstOrDefault(a => a.Name == settings.Accent) ?? Accents[0];
         var main = Parse(dark ? accent.Dark : accent.Light);
@@ -63,6 +68,7 @@ public static class Appearance
         banner.Freeze();
         app.Resources["BannerBrush"] = banner;
         app.Resources["BannerTextBrush"] = Solid(Parse(accent.Deep));
+        Changed?.Invoke();
     }
 
     public static SolidColorBrush Solid(Color color)

@@ -38,7 +38,7 @@ public partial class AppUpdateWindow : Window
         AutomaticSwitch.IsChecked = AppSettings.Current.CheckForUpdates;
         AutomaticSwitch.Checked += (_, _) => UpdateWatch.SetAutomatic(true);
         AutomaticSwitch.Unchecked += (_, _) => UpdateWatch.SetAutomatic(false);
-        Texts.Changed += ShowNews;
+        Texts.Changed += FillNews;
         Loaded += async (_, _) =>
         {
             if (UpdateWatch.Found is { } found) Offer(found);
@@ -47,7 +47,7 @@ public partial class AppUpdateWindow : Window
         Closed += (_, _) =>
         {
             shown = null;
-            Texts.Changed -= ShowNews;
+            Texts.Changed -= FillNews;
             closed.Cancel();
             loading?.Cancel();
         };
@@ -85,6 +85,9 @@ public partial class AppUpdateWindow : Window
             {
                 var time = DateTime.Now;
                 Show(Done, () => T("You have the newest version"), () => F($"Version {AppInfo.Version}  ·  checked at {time:t}"), () => T("Close"), () => T("Check again"), Check);
+                // The notes of the version in use, for everyone who missed them.
+                (version, comparing) = (UpdateWatch.Latest, null);
+                if (version is not null) ShowNews(install: false);
             }
         }
         catch (Exception error) when (UpdateWatch.IsExpected(error))
@@ -99,8 +102,7 @@ public partial class AppUpdateWindow : Window
         Show(New, () => F($"Version {found.Version} is available"),
             note ?? (() => found.Published is { } day ? F($"You have version {AppInfo.Version}  ·  published on {day.ToString("d", Texts.Culture)}") : F($"Version {AppInfo.Version}")),
             () => T("Later"), () => T("Update now"), () => Install(found));
-        ShowNews();
-        NewsPanel.Visibility = Visibility.Visible;
+        ShowNews(install: true);
         _ = ShowSize(found);
     }
 
@@ -123,8 +125,17 @@ public partial class AppUpdateWindow : Window
 
     // ---- What's new
 
+    private void ShowNews(bool install)
+    {
+        var number = version!.Version;
+        Set(NewsHeading, TextBlock.TextProperty, () => F($"What's new in version {number}"));
+        InstallNotes.Visibility = install ? Visibility.Visible : Visibility.Collapsed;
+        NewsPanel.Visibility = Visibility.Visible;
+        FillNews();
+    }
+
     /// <summary>Shows the notes from GitHub as plain text. They may have a second part in Vietnamese.</summary>
-    private void ShowNews()
+    private void FillNews()
     {
         News.Children.Clear();
         if (version is null) return;

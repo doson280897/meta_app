@@ -16,10 +16,11 @@ public sealed record ToolGroup(string Title, string Icon)
 /// <param name="FillsWindow">The view uses the whole page area and scrolls by itself.</param>
 /// <param name="Keywords">More words that find the tool in the search.</param>
 /// <param name="PageWidth">The most width the view uses, unless it fills the window.</param>
+/// <param name="NarrowMargin">Leaves only a little space around the view, such as for videos.</param>
 /// <param name="Status">Gives a live line for its card. Asked every few seconds while the main page is visible.</param>
 public sealed record Tool(
     string Title, string Description, string Icon, Func<UserControl> Create, ToolGroup? Group = null, bool FillsWindow = false, string Keywords = "",
-    double PageWidth = 860, Func<Task<string>>? Status = null);
+    double PageWidth = 860, Func<Task<string>>? Status = null, bool NarrowMargin = false);
 
 /// <summary>What a tool DLL offers to the app. Each DLL has one, and everything except the tools is optional.</summary>
 public abstract class ToolModule

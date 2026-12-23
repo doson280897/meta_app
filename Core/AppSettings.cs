@@ -75,6 +75,8 @@ public sealed class AppSettings
     /// <summary>Columns of the item list in Excel. Null means the default ones.</summary>
     public List<string>? InvoiceColumns { get; set; }
     public bool SheetPerInvoice { get; set; }
+    /// <summary>The browser of the YouTube tool has an account. The account itself is only in the browser's own storage.</summary>
+    public bool YouTubeSignedIn { get; set; }
     /// <summary>The user's company in invoices. Empty finds it from the invoices.</summary>
     public string OwnTaxCode { get; set; } = "";
     private DispatcherTimer? saveTimer;

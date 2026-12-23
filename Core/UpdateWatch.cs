@@ -12,6 +12,8 @@ public static class UpdateWatch
 
     /// <summary>The newer version, or null when none is known.</summary>
     public static NewVersion? Found { get; private set; }
+    /// <summary>The newest version, also when it is the one in use.</summary>
+    public static NewVersion? Latest { get; private set; }
     /// <summary>When the last answer came.</summary>
     public static DateTime? Checked { get; private set; }
     /// <summary>Raised after each check that got an answer, and when automatic checks are turned on or off.</summary>
@@ -43,11 +45,11 @@ public static class UpdateWatch
 
     public static async Task<NewVersion?> CheckAsync()
     {
-        var found = await AppUpdate.FindAsync();
-        (Found, Checked) = (found, DateTime.Now);
+        Latest = await AppUpdate.FindAsync();
+        (Found, Checked) = (Latest is { IsNewer: true } ? Latest : null, DateTime.Now);
         Timer.Interval = Pause;
         Changed?.Invoke();
-        return found;
+        return Found;
     }
 
     /// <summary>Problems of the connection, the site or the disk, which are told to the user.</summary>

@@ -40,12 +40,14 @@ public partial class MainWindow : Window
         FitWaves();
         Status.Measured += Waves.SetActivity;
         PreviewKeyDown += OpenByShortcut;
+        FullScreen.Changed += ShowFullScreen;
         OpenTool(ToolCatalog.Home);
     }
 
     public void OpenTool(Tool tool)
     {
         if (tool == current) return;
+        FullScreen.Set(false);
         current = tool;
         if (tool.Group is not null)
         {
@@ -66,7 +68,7 @@ public partial class MainWindow : Window
         var home = tool == ToolCatalog.Home;
         BackButton.Visibility = home ? Visibility.Collapsed : Visibility.Visible;
         Scroller.VerticalScrollBarVisibility = tool.FillsWindow ? ScrollBarVisibility.Disabled : ScrollBarVisibility.Auto;
-        Host.Margin = new Thickness(36, home ? 30 : 10, 36, 4);
+        Host.Margin = PageMargin(tool);
         Host.MaxWidth = tool.FillsWindow ? double.PositiveInfinity : tool.PageWidth;
         Host.Content = view;
         Scroller.ScrollToTop();
@@ -77,6 +79,39 @@ public partial class MainWindow : Window
         Host.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration));
         Host.RenderTransform.BeginAnimation(TranslateTransform.YProperty,
             new DoubleAnimation(14, 0, duration) { EasingFunction = ease });
+    }
+
+    private static Thickness PageMargin(Tool tool) => tool.NarrowMargin ? new(14, 4, 14, 10) : new(36, tool == ToolCatalog.Home ? 30 : 10, 36, 4);
+
+    private WindowState stateBefore;
+
+    /// <summary>Only the page stays, without the frame of the window and over the taskbar.</summary>
+    private void ShowFullScreen()
+    {
+        var on = FullScreen.On;
+        var others = on ? Visibility.Collapsed : Visibility.Visible;
+        Side.Visibility = Waves.Visibility = BottomBar.Visibility = BackButton.Visibility = others;
+        Picture.Visibility = !on && SidePicture.Exists ? Visibility.Visible : Visibility.Collapsed;
+        SideColumn.Width = new GridLength(on ? 0 : 232);
+        PageArea.BorderThickness = on ? new(0) : new(1, 1, 0, 0);
+        PageArea.CornerRadius = on ? new(0) : new(12, 0, 0, 0);
+        Host.Margin = on ? new(0) : PageMargin(current!);
+        if (on)
+        {
+            stateBefore = WindowState;
+            // Windows leaves the taskbar visible unless the frame is gone before the window grows.
+            WindowState = WindowState.Normal;
+            WindowStyle = WindowStyle.None;
+            ResizeMode = ResizeMode.NoResize;
+            WindowState = WindowState.Maximized;
+        }
+        else
+        {
+            WindowState = WindowState.Normal;
+            WindowStyle = WindowStyle.SingleBorderWindow;
+            ResizeMode = ResizeMode.CanResize;
+            WindowState = stateBefore;
+        }
     }
 
     private void ShowLanguage() => (Texts.IsVietnamese ? VietnameseButton : EnglishButton).IsChecked = true;
