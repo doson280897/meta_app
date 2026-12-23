@@ -10,5 +10,7 @@ public sealed class YouTubeModule : ToolModule
             Status: () => Task.FromResult(YouTubeView.IsPlaying ? Texts.T("Playing now") : ""), NarrowMargin: true),
     ];
 
+    public override IEnumerable<int> Processes => YouTubeView.Processes;
+
     public override IReadOnlyDictionary<string, string> Vietnamese => YouTube.Vietnamese.Texts;
 }

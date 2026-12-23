@@ -6,11 +6,13 @@ The app shows the part of the newest version in its update window.
 
 - **New tool: YouTube**, in the new group Social. Sign in with your Google account, or watch as a guest and nothing is remembered. Videos can fill the screen and keep playing while you use another tool
 - **What's new** is now also shown in the update window when you already have the newest version
+- CPU, RAM and network on the left also count YouTube
 
 ### Tiếng Việt
 
 - **Công cụ mới: YouTube**, trong nhóm mới Mạng xã hội. Đăng nhập bằng tài khoản Google, hoặc xem với tư cách khách và không lưu lại gì. Video xem được toàn màn hình và vẫn phát khi bạn dùng công cụ khác
 - **Có gì mới** nay cũng hiện trong cửa sổ cập nhật khi bạn đang dùng phiên bản mới nhất
+- CPU, RAM và mạng ở bên trái tính cả YouTube
 
 ## 0.2.2
 

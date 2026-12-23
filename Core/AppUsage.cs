@@ -1,39 +1,100 @@
 using System.Diagnostics;
 using System.Diagnostics.Tracing;
 using System.Runtime.InteropServices;
+using Microsoft.Win32.SafeHandles;
 
 namespace MetaApp.Core;
 
-/// <summary>Measures what this app itself uses.</summary>
+/// <summary>Measures what this app uses, together with the other processes that its tools run.</summary>
 public sealed class AppUsage : IDisposable
 {
+    private static long toolsReceived, toolsSent;
+
     private readonly NetworkCounter network = new();
-    private long lastTime = Stopwatch.GetTimestamp();
+    private readonly Dictionary<int, Helper> helpers = [];
+    private long lastTime = Stopwatch.GetTimestamp(), lastNetworkTime = Stopwatch.GetTimestamp();
+    private long lastReceived = Interlocked.Read(ref toolsReceived), lastSent = Interlocked.Read(ref toolsSent);
     private TimeSpan lastCpu = Environment.CpuUsage.TotalTime;
 
-    /// <summary>Percent of the whole processor since the last call, as in Task Manager.</summary>
-    public double ReadCpu()
+    /// <summary>For a tool whose traffic goes through another process, such as a browser.</summary>
+    public static void CountNetwork(long received, long sent)
+    {
+        Interlocked.Add(ref toolsReceived, received);
+        Interlocked.Add(ref toolsSent, sent);
+    }
+
+    /// <summary>Reads both figures. CPU is the percent of the whole processor since the last call and memory is what only this app uses, as in Task Manager.</summary>
+    /// <param name="processes">The other processes that belong to the app now.</param>
+    public (double Cpu, long Memory) Read(IEnumerable<int> processes)
     {
         var (time, cpu) = (Stopwatch.GetTimestamp(), Environment.CpuUsage.TotalTime);
         var passed = Stopwatch.GetElapsedTime(lastTime, time);
         var used = cpu - lastCpu;
         (lastTime, lastCpu) = (time, cpu);
-        return passed <= TimeSpan.Zero ? 0 : Math.Clamp(100 * (used / passed) / Environment.ProcessorCount, 0, 100);
+        var memory = PrivateMemory(GetCurrentProcess());
+
+        var now = processes.Where(id => id != Environment.ProcessId).ToHashSet();
+        foreach (var id in helpers.Keys.Except(now).ToList())
+        {
+            helpers[id].Handle.Dispose();
+            helpers.Remove(id);
+        }
+        foreach (var id in now)
+        {
+            if (!helpers.TryGetValue(id, out var helper))
+            {
+                // An open handle also keeps Windows from giving the number to another program.
+                var handle = OpenProcess(QueryLimitedInformation, false, id);
+                if (handle.IsInvalid) { handle.Dispose(); continue; }
+                helpers[id] = helper = new Helper(handle);
+            }
+            used += helper.CpuSinceLast();
+            memory += PrivateMemory(helper.Handle.DangerousGetHandle());
+        }
+        return (passed <= TimeSpan.Zero ? 0 : Math.Clamp(100 * (used / passed) / Environment.ProcessorCount, 0, 100), memory);
     }
 
-    /// <summary>Bytes of memory that only this app uses, as in Task Manager.</summary>
-    public static long ReadMemory()
+    private static long PrivateMemory(nint process)
     {
         var counters = new MemoryCounters { Size = (uint)Marshal.SizeOf<MemoryCounters>() };
-        // Older versions of Windows 10 don't know this figure.
-        return GetProcessMemoryInfo(GetCurrentProcess(), ref counters, counters.Size) && counters.PrivateWorkingSet > 0
-            ? (long)counters.PrivateWorkingSet : Environment.WorkingSet;
+        if (GetProcessMemoryInfo(process, ref counters, counters.Size) && counters.PrivateWorkingSet > 0) return (long)counters.PrivateWorkingSet;
+        // Older versions of Windows 10 don't know that figure.
+        counters.Size = (uint)Marshal.OffsetOf<MemoryCounters>(nameof(MemoryCounters.PrivateWorkingSet));
+        return GetProcessMemoryInfo(process, ref counters, counters.Size) ? (long)Math.Min(counters.WorkingSet, counters.Private) : 0;
     }
 
     /// <summary>Bytes per second.</summary>
-    public (double Down, double Up) ReadNetwork() => (network.Down, network.Up);
+    public (double Down, double Up) ReadNetwork()
+    {
+        var (time, received, sent) = (Stopwatch.GetTimestamp(), Interlocked.Read(ref toolsReceived), Interlocked.Read(ref toolsSent));
+        var seconds = Math.Max(0.1, Stopwatch.GetElapsedTime(lastNetworkTime, time).TotalSeconds);
+        var rates = (network.Down + (received - lastReceived) / seconds, network.Up + (sent - lastSent) / seconds);
+        (lastNetworkTime, lastReceived, lastSent) = (time, received, sent);
+        return rates;
+    }
 
-    public void Dispose() => network.Dispose();
+    public void Dispose()
+    {
+        network.Dispose();
+        foreach (var helper in helpers.Values) helper.Handle.Dispose();
+        helpers.Clear();
+    }
+
+    /// <summary>Another process that belongs to the app.</summary>
+    private sealed class Helper(SafeProcessHandle handle)
+    {
+        private long last;
+
+        public SafeProcessHandle Handle => handle;
+
+        public TimeSpan CpuSinceLast()
+        {
+            if (!GetProcessTimes(handle, out _, out _, out var kernel, out var user)) return TimeSpan.Zero;
+            var used = kernel + user - last;
+            last = kernel + user;
+            return TimeSpan.FromTicks(used);
+        }
+    }
 
     /// <summary>Listens to .NET's own count of the bytes that this app receives and sends.</summary>
     private sealed class NetworkCounter : EventListener
@@ -80,8 +141,14 @@ public sealed class AppUsage : IDisposable
         public ulong SharedCommit;
     }
 
+    private const uint QueryLimitedInformation = 0x1000;
+
     [DllImport("kernel32.dll")]
     private static extern nint GetCurrentProcess();
+    [DllImport("kernel32.dll")]
+    private static extern SafeProcessHandle OpenProcess(uint access, bool inherit, int id);
+    [DllImport("kernel32.dll")]
+    private static extern bool GetProcessTimes(SafeProcessHandle process, out long created, out long exited, out long kernel, out long user);
     [DllImport("kernel32.dll", EntryPoint = "K32GetProcessMemoryInfo")]
     private static extern bool GetProcessMemoryInfo(nint process, ref MemoryCounters counters, uint size);
 }

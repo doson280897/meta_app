@@ -35,6 +35,9 @@ public abstract class ToolModule
     /// <summary>Why the app shouldn't restart now, or null when nothing is running.</summary>
     public virtual string? Busy => null;
 
+    /// <summary>The numbers of other processes that this tool runs now. The sidebar counts them as part of the app. Called on the UI thread.</summary>
+    public virtual IEnumerable<int> Processes => [];
+
     /// <summary>Writes what isn't saved yet, because the app closes.</summary>
     public virtual void Save() { }
 

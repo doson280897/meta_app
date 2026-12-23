@@ -43,9 +43,9 @@ public partial class AppStatus : UserControl
         var now = DateTime.Now;
         Time.Text = now.ToString("T");
         Date.Text = Texts.IsVietnamese ? now.ToString("ddd, d/M", Texts.Culture) : now.ToString("ddd d MMM");
-        var used = usage.ReadCpu();
+        var (used, bytes) = usage.Read(ToolModules.All.SelectMany(m => m.Processes));
         cpu.Text = used is > 0 and < 10 ? $"{used:0.0}%" : $"{used:0}%";
-        memory.Text = Format.Bytes(AppUsage.ReadMemory());
+        memory.Text = Format.Bytes(bytes);
         var (received, sent) = usage.ReadNetwork();
         down.Text = Format.Rate(received);
         up.Text = Format.Rate(sent);

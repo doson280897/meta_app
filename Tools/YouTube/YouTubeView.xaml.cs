@@ -1,5 +1,6 @@
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using MetaApp.Core;
@@ -23,6 +24,17 @@ public partial class YouTubeView : UserControl
 
     /// <summary>Whether something can be heard. For the card on the main page.</summary>
     public static bool IsPlaying => current?.browser?.CoreWebView2 is { IsDocumentPlayingAudio: true };
+
+    /// <summary>The browser's processes, which do nearly all of the work.</summary>
+    public static IReadOnlyList<int> Processes
+    {
+        get
+        {
+            if (current?.browser?.CoreWebView2 is null || environment is null) return [];
+            try { return [.. environment.GetProcessInfos().Select(p => p.ProcessId)]; }
+            catch (Exception error) when (error is COMException or InvalidOperationException) { return []; } // It just ended.
+        }
+    }
 
     public YouTubeView()
     {
@@ -78,6 +90,8 @@ public partial class YouTubeView : UserControl
             await made.EnsureCoreWebView2Async(environment, options);
             if (browser != made) return;
             Prepare(made.CoreWebView2);
+            await CountNetwork(made.CoreWebView2);
+            if (browser != made) return;
             made.CoreWebView2.Navigate(asGuest || AppSettings.Current.YouTubeSignedIn ? Sites.Home : Sites.SignIn);
         }
         catch (WebView2RuntimeNotFoundException) { Close(() => T("YouTube needs Microsoft Edge WebView2, a free part of Windows that is missing on this PC."), missing: true); }
@@ -132,6 +146,28 @@ public partial class YouTubeView : UserControl
             if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) environment = null;
             Dispatcher.BeginInvoke(() => Close(() => T("YouTube stopped unexpectedly. Please open it again.")));
         };
+    }
+
+    /// <summary>Adds the page's traffic to what the app uses. Windows itself tells it only to administrators.</summary>
+    private static async Task CountNetwork(CoreWebView2 page)
+    {
+        page.GetDevToolsProtocolEventReceiver("Network.dataReceived").DevToolsProtocolEventReceived += (_, e) =>
+        {
+            using var data = JsonDocument.Parse(e.ParameterObjectAsJson);
+            AppUsage.CountNetwork(data.RootElement.GetProperty("encodedDataLength").GetInt64(), 0);
+        };
+        page.GetDevToolsProtocolEventReceiver("Network.requestWillBeSent").DevToolsProtocolEventReceived += (_, e) =>
+        {
+            using var data = JsonDocument.Parse(e.ParameterObjectAsJson);
+            var request = data.RootElement.GetProperty("request");
+            var address = request.GetProperty("url").GetString()!;
+            if (!address.StartsWith("http", StringComparison.Ordinal)) return; // Pictures inside the page itself.
+            var size = address.Length + request.GetProperty("headers").GetRawText().Length;
+            if (request.TryGetProperty("postData", out var body)) size += body.GetString()!.Length;
+            AppUsage.CountNetwork(0, size);
+        };
+        // Without the buffers the browser would keep a copy of what it loads.
+        await page.CallDevToolsProtocolMethodAsync("Network.enable", """{"maxTotalBufferSize":0,"maxResourceBufferSize":0}""");
     }
 
     private static void OpenOutside(string address)
