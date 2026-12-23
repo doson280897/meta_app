@@ -1,0 +1,65 @@
+# Publishes a release when <Version> in MetaApp.csproj is higher than the newest release.
+# Other pushes end after the version check. Started by hand, it only tries the build and publishes nothing.
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Compare versions
+        id: version
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = "$(([xml](Get-Content MetaApp.csproj -Raw)).Project.PropertyGroup.Version)".Trim()
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "The version '$version' must look like 1.2.3" }
+          $json = gh release list --limit 100 --json tagName
+          if ($LASTEXITCODE) { throw "The releases can't be read" }
+          $newest = $json | ConvertFrom-Json | ForEach-Object { $_.tagName.TrimStart('v') } |
+            Where-Object { $_ -match '^\d+\.\d+\.\d+$' } | Sort-Object { [version]$_ } | Select-Object -Last 1
+          $new = !$newest -or [version]$version -gt [version]$newest
+          "Version in the code: $version, newest release: $newest, publish: $new" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "new=$("$new".ToLower())" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/setup-dotnet@v6
+        if: steps.version.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build
+        if: steps.version.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
+        run: ./build.bat
+
+      - name: Check the exe
+        if: steps.version.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $exe = Get-Item dist/MetaApp.exe -ErrorAction Stop
+          $made = $exe.VersionInfo.ProductVersion
+          "MetaApp.exe: version $made, $($exe.Length) bytes" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+          if ($made -ne $env:VERSION) { throw "The exe has version $made instead of $env:VERSION" }
+          if ($exe.Length -lt 100MB) { throw "The exe is too small to have .NET inside" }
+
+      - name: Publish
+        if: steps.version.outputs.new == 'true' && github.event_name == 'push'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: gh release create "v$env:VERSION" dist/MetaApp.exe --target $env:GITHUB_SHA --title "Meta App $env:VERSION" --generate-notes

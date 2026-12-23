@@ -18,7 +18,8 @@ Needs the .NET 10 SDK.
 | Command | What it does |
 |---|---|
 | `build.bat` | Makes `dist\MetaApp.exe` |
-| `release.bat` | Publishes a new version on GitHub |
+
+To publish a new version, raise `<Version>` in `MetaApp.csproj` and push to `main`. GitHub builds the app and creates the release.
 
 - `Core`: settings, languages, backup, updates and other shared parts. Vietnamese texts are in `Core/Texts.Vietnamese.cs`.
 - `Tools`: one folder for each tool. New tools are added in `Core/ToolCatalog.cs`.
