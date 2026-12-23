@@ -1,0 +1,25 @@
+<UserControl x:Class="MetaApp.Tools.Invoices.InvoiceSource"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:MetaApp.Core">
+  <Border Style="{StaticResource Card}" Padding="16,12">
+    <StackPanel>
+      <DockPanel>
+        <Border x:Name="Tile" Style="{StaticResource IconTile}">
+          <TextBlock Text="&#xE8B7;" Style="{StaticResource Glyph}" />
+        </Border>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="ClearButton" Content="{c:Tr 'Clear'}" Style="{StaticResource QuietButton}" Margin="0,0,8,0" Click="ClearFiles" ToolTip="{c:Tr 'Empty the list. Your files stay where they are.'}" />
+          <Button x:Name="FilesButton" Content="{c:Tr 'Files…'}" Margin="0,0,8,0" Click="ChooseFiles" />
+          <Button x:Name="FolderButton" Content="{c:Tr 'Folder…'}" Style="{StaticResource PrimaryButton}" Click="ChooseFolder" />
+          <Button x:Name="StopButton" Content="{c:Tr 'Stop'}" Visibility="Collapsed" Click="StopLoading" />
+        </StackPanel>
+        <StackPanel Margin="14,0,16,0" VerticalAlignment="Center">
+          <TextBlock x:Name="Headline" Style="{StaticResource Body}" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
+          <TextBlock x:Name="Remark" Style="{StaticResource Muted}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+      </DockPanel>
+      <ProgressBar x:Name="Bar" Style="{StaticResource Meter}" Margin="0,12,0,0" Visibility="Collapsed" AutomationProperties.Name="{c:Tr 'Reading files'}" />
+    </StackPanel>
+  </Border>
+</UserControl>

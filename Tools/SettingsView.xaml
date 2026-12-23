@@ -1,0 +1,194 @@
+<UserControl x:Class="MetaApp.Tools.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:MetaApp.Core"
+             xmlns:core="clr-namespace:MetaApp.Core">
+  <UserControl.Resources>
+    <!-- Background: window. BorderBrush: page. Foreground: lines of text. -->
+    <ControlTemplate x:Key="MiniWindow" TargetType="Control">
+      <Border Background="{TemplateBinding Background}" CornerRadius="7">
+        <Grid>
+          <StackPanel Width="30" HorizontalAlignment="Left" Margin="10,16,0,0">
+            <Rectangle Height="6" RadiusX="3" RadiusY="3" Fill="{DynamicResource AccentBrush}" />
+            <Rectangle Height="6" RadiusX="3" RadiusY="3" Margin="0,7,0,0" Fill="{TemplateBinding Foreground}" />
+            <Rectangle Height="6" RadiusX="3" RadiusY="3" Margin="0,7,0,0" Fill="{TemplateBinding Foreground}" />
+          </StackPanel>
+          <Border Margin="50,12,0,0" CornerRadius="6,0,7,0" Background="{TemplateBinding BorderBrush}">
+            <StackPanel Margin="12,12,16,0">
+              <Rectangle Height="24" RadiusX="4" RadiusY="4" Fill="{DynamicResource BannerBrush}" />
+              <Rectangle Height="6" RadiusX="3" RadiusY="3" Margin="0,9,0,0" Fill="{TemplateBinding Foreground}" />
+              <Rectangle Height="6" RadiusX="3" RadiusY="3" Margin="0,7,30,0" Fill="{TemplateBinding Foreground}" />
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Border>
+    </ControlTemplate>
+    <Style x:Key="LightWindow" TargetType="Control">
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Template" Value="{StaticResource MiniWindow}" />
+      <Setter Property="Background" Value="#E6EAEA" />
+      <Setter Property="BorderBrush" Value="#FBFCFC" />
+      <Setter Property="Foreground" Value="#C6CDCE" />
+    </Style>
+    <Style x:Key="DarkWindow" TargetType="Control" BasedOn="{StaticResource LightWindow}">
+      <Setter Property="Background" Value="#17191B" />
+      <Setter Property="BorderBrush" Value="#282C2F" />
+      <Setter Property="Foreground" Value="#4B5257" />
+    </Style>
+
+    <Style x:Key="ThemeOption" TargetType="RadioButton">
+      <Setter Property="GroupName" Value="Theme" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <StackPanel Background="Transparent">
+              <Border x:Name="Ring" Height="116" CornerRadius="11" Padding="3" BorderThickness="2"
+                      BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+                <ContentPresenter />
+              </Border>
+              <TextBlock x:Name="Label" Text="{TemplateBinding AutomationProperties.Name}" FontSize="14"
+                         HorizontalAlignment="Center" Margin="0,8,0,0" />
+            </StackPanel>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                <Setter TargetName="Label" Property="FontWeight" Value="SemiBold" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Swatch" TargetType="RadioButton">
+      <Setter Property="GroupName" Value="Accent" />
+      <Setter Property="Margin" Value="0,0,14,0" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Grid Width="40" Height="40" Background="Transparent">
+              <Ellipse x:Name="Ring" StrokeThickness="2" Stroke="{TemplateBinding Background}" Opacity="0" />
+              <Ellipse Margin="5" Fill="{TemplateBinding Background}" />
+              <TextBlock x:Name="Check" Text="&#xE73E;" FontSize="13" Style="{StaticResource Glyph}"
+                         Foreground="White" Opacity="0" />
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Ring" Property="Opacity" Value="0.5" />
+              </Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Ring" Property="Opacity" Value="1" />
+                <Setter TargetName="Check" Property="Opacity" Value="1" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
+  <StackPanel>
+    <TextBlock Text="{c:Tr 'Settings'}" Style="{StaticResource PageTitle}" />
+
+    <TextBlock Text="{c:Tr 'Theme'}" Style="{StaticResource SectionTitle}" Margin="0,0,0,12" />
+    <UniformGrid x:Name="Themes" Columns="3" Margin="-8,0">
+      <RadioButton Style="{StaticResource ThemeOption}" Margin="8,0" AutomationProperties.Name="{c:Tr 'Match Windows'}"
+                   Tag="{x:Static core:AppTheme.System}">
+        <Grid>
+          <Control Style="{StaticResource LightWindow}" />
+          <Control Style="{StaticResource DarkWindow}">
+            <Control.OpacityMask>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                <GradientStop Offset="0.5" Color="Transparent" />
+                <GradientStop Offset="0.5" Color="Black" />
+              </LinearGradientBrush>
+            </Control.OpacityMask>
+          </Control>
+        </Grid>
+      </RadioButton>
+      <RadioButton Style="{StaticResource ThemeOption}" Margin="8,0" AutomationProperties.Name="{c:Tr 'Light'}"
+                   Tag="{x:Static core:AppTheme.Light}">
+        <Control Style="{StaticResource LightWindow}" />
+      </RadioButton>
+      <RadioButton Style="{StaticResource ThemeOption}" Margin="8,0" AutomationProperties.Name="{c:Tr 'Dark'}"
+                   Tag="{x:Static core:AppTheme.Dark}">
+        <Control Style="{StaticResource DarkWindow}" />
+      </RadioButton>
+    </UniformGrid>
+
+    <TextBlock Text="{c:Tr 'Accent color'}" Style="{StaticResource SectionTitle}" />
+    <Border Style="{StaticResource Card}">
+      <DockPanel>
+        <TextBlock x:Name="AccentName" DockPanel.Dock="Right" Style="{StaticResource Body}"
+                   VerticalAlignment="Center" />
+        <StackPanel x:Name="Swatches" Orientation="Horizontal" />
+      </DockPanel>
+    </Border>
+
+    <TextBlock Text="{c:Tr 'Sidebar picture'}" Style="{StaticResource SectionTitle}" />
+    <Border Style="{StaticResource Card}">
+      <DockPanel>
+        <Border Style="{StaticResource IconTile}">
+          <TextBlock Text="&#xE91B;" Style="{StaticResource Glyph}" />
+        </Border>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="RemovePictureButton" Content="{c:Tr 'Remove'}" Width="104" Click="RemovePicture" Margin="0,0,8,0" />
+          <Button x:Name="PictureButton" Content="{c:Tr 'Choose…'}" Width="112" Click="ChoosePicture" Style="{StaticResource PrimaryButton}" />
+        </StackPanel>
+        <StackPanel Margin="14,0,16,0" VerticalAlignment="Center">
+          <TextBlock Text="{c:Tr 'Your own picture on the left side'}" Style="{StaticResource Body}" FontWeight="SemiBold" />
+          <TextBlock x:Name="PictureNote" Style="{StaticResource Muted}" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <TextBlock Text="{c:Tr 'Motion'}" Style="{StaticResource SectionTitle}" />
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <CheckBox x:Name="EffectsSwitch" Style="{StaticResource Switch}" Content="{c:Tr 'Live effects'}" />
+        <TextBlock x:Name="EffectsNote" Style="{StaticResource Muted}" Margin="0,4,60,0"
+                   Text="{c:Tr 'Waves that rise when the app is busy, and moving charts and cards. They pause when you use another window.'}" />
+      </StackPanel>
+    </Border>
+
+    <TextBlock Text="{c:Tr 'Backup'}" Style="{StaticResource SectionTitle}" />
+    <Border Style="{StaticResource Card}">
+      <DockPanel>
+        <Border Style="{StaticResource IconTile}">
+          <TextBlock Text="&#xE74E;" Style="{StaticResource Glyph}" />
+        </Border>
+        <StackPanel x:Name="BackupButtons" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button Content="{c:Tr 'Restore…'}" Width="112" Click="RestoreBackup" Margin="0,0,8,0" />
+          <Button Content="{c:Tr 'Back up…'}" Width="112" Click="SaveBackup" Style="{StaticResource PrimaryButton}" />
+        </StackPanel>
+        <StackPanel Margin="14,0" VerticalAlignment="Center">
+          <TextBlock Text="{c:Tr 'Settings and saved pages in one file'}" Style="{StaticResource Body}" FontWeight="SemiBold" />
+          <TextBlock x:Name="BackupText" Style="{StaticResource Muted}" AutomationProperties.LiveSetting="Polite"
+                     Text="{c:Tr 'Keep it safe or use it on another PC. Pictures and downloads aren\'t included.'}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <TextBlock Text="{c:Tr 'Data folder'}" Style="{StaticResource SectionTitle}" />
+    <Border Style="{StaticResource Card}">
+      <DockPanel>
+        <Border Style="{StaticResource IconTile}">
+          <TextBlock Text="&#xE8B7;" Style="{StaticResource Glyph}" />
+        </Border>
+        <Button DockPanel.Dock="Right" Content="{c:Tr 'Open folder'}" Tag="&#xE838;" Width="152" Click="OpenFolder" />
+        <StackPanel Margin="14,0" VerticalAlignment="Center">
+          <TextBox Style="{StaticResource Value}" AutomationProperties.Name="{c:Tr 'Data folder'}"
+                   Text="{Binding Source={x:Static core:AppInfo.DataFolder}, Mode=OneTime}" />
+          <TextBlock Text="{c:Tr 'Your settings, saved pages and downloads are stored here.'}" Style="{StaticResource Muted}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <TextBlock x:Name="Status" Style="{StaticResource Muted}" Margin="0,12,0,0"
+               AutomationProperties.LiveSetting="Polite" />
+  </StackPanel>
+</UserControl>

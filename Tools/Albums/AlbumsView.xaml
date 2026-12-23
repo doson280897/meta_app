@@ -1,0 +1,348 @@
+<UserControl x:Class="MetaApp.Tools.Albums.AlbumsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:MetaApp.Core"
+             xmlns:a="clr-namespace:MetaApp.Tools.Albums"
+             xmlns:core="clr-namespace:MetaApp.Core">
+  <UserControl.Resources>
+    <Style x:Key="TileButton" TargetType="Button">
+      <Setter Property="Margin" Value="6" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Ring" BorderThickness="2" BorderBrush="Transparent" CornerRadius="13" Padding="2"
+                    Background="Transparent">
+              <ContentPresenter />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Ring" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- Albums and recent pages: a card with a cover and text. -->
+    <Style x:Key="TileCard" TargetType="Button" BasedOn="{StaticResource TileButton}">
+      <Setter Property="Margin" Value="6,6,6,8" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Back" BorderThickness="1" CornerRadius="14" Padding="6,6,6,8"
+                    Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+              <ContentPresenter />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                <Setter TargetName="Back" Property="Background" Value="{DynamicResource CardBackgroundFillColorSecondaryBrush}" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Back" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- One line of the details layout. -->
+    <Style x:Key="TileLine" TargetType="Button" BasedOn="{StaticResource TileCard}">
+      <Setter Property="Margin" Value="6,3" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style x:Key="PageButton" TargetType="Button">
+      <Setter Property="Width" Value="36" />
+      <Setter Property="Height" Value="36" />
+      <Setter Property="Margin" Value="2,0" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid>
+              <Border x:Name="Hover" CornerRadius="8" Background="{DynamicResource SubtleFillColorSecondaryBrush}" Opacity="0" />
+              <Border CornerRadius="8" Background="{TemplateBinding Background}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Hover" Property="Opacity" Value="1" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.4" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- One half of a button with an arrow beside it. -->
+    <Style x:Key="SplitPart" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Back" CornerRadius="7" Background="Transparent">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Back" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Back" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="TileTool" TargetType="Button">
+      <Setter Property="Width" Value="28" />
+      <Setter Property="Height" Value="28" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Back" CornerRadius="14" Background="#B01C2022">
+              <TextBlock Text="{TemplateBinding Content}" FontFamily="{StaticResource IconFont}" FontSize="12"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Back" Property="Background" Value="#F0454C50" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Choice" TargetType="RadioButton">
+      <Setter Property="GroupName" Value="AlbumsOrImages" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Margin" Value="0,0,6,0" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Back" CornerRadius="8" Padding="14,0" Height="36" MinWidth="112" Background="Transparent" BorderThickness="1"
+                    BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Back" Property="Background" Value="{DynamicResource AccentBrush}" />
+                <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource OnAccentBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </UserControl.Resources>
+  <DockPanel>
+    <DockPanel DockPanel.Dock="Top">
+      <TextBlock DockPanel.Dock="Left" Text="{c:Tr 'Albums'}" Style="{StaticResource PageTitle}" FontSize="26" Margin="0,0,24,0"
+                 VerticalAlignment="Center" />
+      <Button x:Name="MoreButton" DockPanel.Dock="Right" Margin="8,0,0,0" Click="ShowMore" ToolTip="{c:Tr 'More'}" Style="{StaticResource IconButton}"
+              AutomationProperties.Name="{c:Tr 'More'}">
+        <Button.ContextMenu>
+          <ContextMenu FontWeight="Normal">
+            <MenuItem x:Name="OpenFileItem" Header="{c:Tr 'Open a web page file…'}" Click="OpenFile" />
+            <Separator />
+            <MenuItem Header="{c:Tr 'Open download folder'}" Click="OpenDownloads" />
+            <MenuItem Header="{c:Tr 'Change download folder…'}" Click="ChangeDownloads" />
+            <MenuItem x:Name="SpeedItem" AutomationProperties.Name="{c:Tr 'Images to download at the same time'}">
+              <MenuItem.Header>
+                <!-- The theme leaves no room for a check mark in items with a submenu. This lines the text up with the others. -->
+                <TextBlock Text="{c:Tr 'Images to download at the same time'}" Margin="26,0,0,0" />
+              </MenuItem.Header>
+            </MenuItem>
+            <MenuItem Header="{c:Tr 'Check downloaded albums'}" Click="CheckDownloads"
+                      ToolTip="{c:Tr 'Compares the open page, or every downloaded album, with the site and your files'}" />
+            <Separator />
+            <MenuItem x:Name="CheckOnOpen" Header="{c:Tr 'Update saved pages automatically'}" IsCheckable="True" Click="CheckOnOpenClicked"
+                      ToolTip="{c:Tr 'While the app is open, loads the rest of unfinished lists and looks for new albums'}" />
+            <MenuItem x:Name="VideosItem" Header="{c:Tr 'Download videos too'}" IsCheckable="True" Click="VideosClicked" />
+            <MenuItem x:Name="ShortNamesItem" Header="{c:Tr 'Short album names'}" IsCheckable="True" Click="ShortNamesClicked" />
+            <MenuItem x:Name="KeepLoadingItem" Header="{c:Tr 'Keep loading albums while a page is open'}" IsCheckable="True" Click="KeepLoadingClicked" />
+            <Separator />
+            <MenuItem Header="{c:Tr 'Status of this page, or remove it…'}" Click="ShowStatus" />
+            <MenuItem Header="{c:Tr 'Clear recent pages and saved images…'}" Click="ClearSaved" />
+          </ContextMenu>
+        </Button.ContextMenu>
+        <TextBlock Text="&#xE712;" FontFamily="{StaticResource IconFont}" FontSize="14" />
+      </Button>
+      <Button x:Name="OpenButton" DockPanel.Dock="Right" Content="{c:Tr 'Open'}" Click="OpenAddress" Margin="8,0,0,0"
+              Style="{StaticResource PrimaryButton}" />
+      <!-- Shown while a page is open. The address can be copied, but only the start page opens another one. -->
+      <DockPanel x:Name="OpenedPanel" Visibility="Collapsed" MinHeight="36">
+        <TextBlock Text="&#xE71B;" FontFamily="{StaticResource IconFont}" FontSize="14" Margin="0,0,10,0"
+                   Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+        <TextBox x:Name="OpenedAddress" Style="{StaticResource Value}" FontSize="13" TextWrapping="NoWrap" VerticalAlignment="Center"
+                 Foreground="{DynamicResource MutedBrush}" AutomationProperties.Name="{c:Tr 'Opened address'}" />
+      </DockPanel>
+      <Grid x:Name="AddressPanel">
+        <TextBox x:Name="Address" FontSize="14" MinHeight="36" Padding="36,6,8,6" VerticalContentAlignment="Center" KeyDown="AddressKeyDown"
+                 AutomationProperties.Name="{c:Tr 'Page address'}" />
+        <TextBlock x:Name="AddressHint" Text="{c:Tr 'Paste the address of a page with albums or images'}"
+                   Style="{StaticResource Muted}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                   Margin="38,0,12,0" VerticalAlignment="Center" IsHitTestVisible="False" />
+        <TextBlock Text="&#xE71B;" FontFamily="{StaticResource IconFont}" FontSize="14" Margin="13,0,0,0"
+                   Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" HorizontalAlignment="Left" IsHitTestVisible="False" />
+      </Grid>
+    </DockPanel>
+    <TextBlock x:Name="Notice" DockPanel.Dock="Top" Style="{StaticResource Body}" FontSize="13" Margin="0,12,0,0" Visibility="Collapsed"
+               AutomationProperties.LiveSetting="Assertive" />
+    <DockPanel x:Name="PageBar" DockPanel.Dock="Top" Margin="0,22,0,12" Visibility="Collapsed">
+      <Button x:Name="BackButton" Style="{StaticResource IconButton}" Click="GoBack" Margin="0,0,12,0" AutomationProperties.Name="{c:Tr 'Back'}" ToolTip="{c:Tr 'Back'}">
+        <TextBlock Text="&#xE72B;" FontFamily="{StaticResource IconFont}" FontSize="13" />
+      </Button>
+      <Button x:Name="DownloadButton" Width="152" DockPanel.Dock="Right" Click="Download" Margin="8,0,0,0"
+              Style="{StaticResource PrimaryButton}" ContextMenuService.IsEnabled="False">
+        <Button.ContextMenu>
+          <ContextMenu FontWeight="Normal">
+            <MenuItem x:Name="AllNow" Header="{c:Tr 'Download all: start now, while the albums load'}" Click="DownloadWhileLoading" />
+            <MenuItem x:Name="AllLater" Header="{c:Tr 'Download all: load every album first, then download'}" Click="DownloadAfterLoading" />
+            <MenuItem x:Name="AllLoaded" Click="DownloadLoaded" />
+            <Separator />
+            <MenuItem x:Name="ThisPage" Click="DownloadThisPage" />
+          </ContextMenu>
+        </Button.ContextMenu>
+      </Button>
+      <Button x:Name="UpdateButton" Style="{StaticResource IconButton}" DockPanel.Dock="Right" Click="CheckForUpdates" Margin="8,0,0,0"
+              ToolTip="{c:Tr 'Check for new albums and images'}" AutomationProperties.Name="{c:Tr 'Check for new albums and images'}">
+        <TextBlock x:Name="UpdateIcon" Text="&#xE72C;" FontFamily="{StaticResource IconFont}" FontSize="14" />
+      </Button>
+      <!-- Pressing the picture changes to the next view, and the arrow lists all of them. -->
+      <Border x:Name="LayoutSplit" DockPanel.Dock="Right" Height="36" Margin="8,0,0,0" CornerRadius="8" BorderThickness="1" VerticalAlignment="Center"
+              Background="{DynamicResource ControlFillColorDefaultBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+        <Border.ContextMenu>
+          <ContextMenu x:Name="LayoutMenu" FontWeight="Normal">
+            <MenuItem Header="{c:Tr 'Cards'}" IsCheckable="True" Click="LayoutClicked" Tag="{x:Static core:AlbumLayout.Cards}" />
+            <MenuItem Header="{c:Tr 'Grid'}" IsCheckable="True" Click="LayoutClicked" Tag="{x:Static core:AlbumLayout.Grid}" />
+            <MenuItem Header="{c:Tr 'Details'}" IsCheckable="True" Click="LayoutClicked" Tag="{x:Static core:AlbumLayout.Details}" />
+          </ContextMenu>
+        </Border.ContextMenu>
+        <StackPanel Orientation="Horizontal">
+          <Button x:Name="LayoutButton" Style="{StaticResource SplitPart}" Width="36" Click="NextLayout">
+            <TextBlock x:Name="LayoutIcon" FontFamily="{StaticResource IconFont}" FontSize="14" />
+          </Button>
+          <Border Width="1" Margin="0,8" Background="{DynamicResource ControlStrongStrokeColorDefaultBrush}" Opacity="0.4" />
+          <Button Style="{StaticResource SplitPart}" Width="24" Click="ShowLayouts" ToolTip="{c:Tr 'Choose a view'}" AutomationProperties.Name="{c:Tr 'Choose a view'}">
+            <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="9" />
+          </Button>
+        </StackPanel>
+      </Border>
+      <StackPanel x:Name="Choices" DockPanel.Dock="Right" Orientation="Horizontal" Margin="12,0,0,0">
+        <RadioButton x:Name="AlbumsChoice" Style="{StaticResource Choice}" />
+        <RadioButton x:Name="ImagesChoice" Style="{StaticResource Choice}" Margin="0" />
+      </StackPanel>
+      <StackPanel VerticalAlignment="Center">
+        <TextBlock x:Name="PageTitle" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+        <TextBlock x:Name="PageInfo" Style="{StaticResource Muted}" FontSize="12.5" Margin="0,1,0,0" TextWrapping="NoWrap"
+                   TextTrimming="CharacterEllipsis" />
+      </StackPanel>
+    </DockPanel>
+    <Border x:Name="DownloadBar" DockPanel.Dock="Bottom" Style="{StaticResource Card}" Padding="16,10" Margin="0,16,0,0"
+            Visibility="Collapsed">
+      <DockPanel>
+        <Button x:Name="DownloadBarButton" Width="152" DockPanel.Dock="Right" Click="DownloadBarClicked" Margin="16,0,0,0"
+                VerticalAlignment="Center" />
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock x:Name="DownloadText" Style="{StaticResource Body}" FontSize="13" TextWrapping="NoWrap"
+                     TextTrimming="CharacterEllipsis" />
+          <ProgressBar x:Name="DownloadProgress" Style="{StaticResource Meter}" Height="4" Margin="0,7,0,0"
+                       AutomationProperties.Name="{c:Tr 'Download progress'}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <!-- The latest log line. Clicking it opens the whole log above. -->
+    <ToggleButton x:Name="LogLine" DockPanel.Dock="Bottom" HorizontalAlignment="Stretch" Margin="-8,6,-8,0" ToolTip="{c:Tr 'Show or hide the log'}"
+                  AutomationProperties.Name="{c:Tr 'Log'}" FocusVisualStyle="{StaticResource FocusRing}">
+      <ToggleButton.Template>
+        <ControlTemplate TargetType="ToggleButton">
+          <Border x:Name="Back" CornerRadius="6" Padding="8,5" Background="Transparent">
+            <DockPanel>
+              <TextBlock x:Name="Arrow" DockPanel.Dock="Right" Text="&#xE70E;" FontSize="10" Margin="12,0,0,0"
+                         FontFamily="{StaticResource IconFont}" VerticalAlignment="Center"
+                         Foreground="{DynamicResource MutedBrush}" />
+              <ContentPresenter />
+            </DockPanel>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Back" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+            </Trigger>
+            <Trigger Property="IsChecked" Value="True">
+              <Setter TargetName="Arrow" Property="Text" Value="&#xE70D;" />
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </ToggleButton.Template>
+      <TextBlock x:Name="Footer" Style="{StaticResource Muted}" Text="{c:Tr 'Ready'}" TextWrapping="NoWrap"
+                 TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
+    </ToggleButton>
+    <Border x:Name="LogPanel" DockPanel.Dock="Bottom" Style="{StaticResource Card}" Padding="14,8" Margin="0,8,0,0"
+            Height="150" Visibility="Collapsed">
+      <TextBox x:Name="LogText" Style="{StaticResource Value}" FontSize="12" AutomationProperties.Name="{c:Tr 'Log'}"
+               VerticalScrollBarVisibility="Auto" />
+    </Border>
+    <DockPanel x:Name="Pager" DockPanel.Dock="Bottom" Margin="0,10,0,2" Visibility="Collapsed">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+        <TextBlock x:Name="PageSizeLabel" Text="{c:Tr 'Per page'}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,8,0" />
+        <ComboBox x:Name="PageSize" Width="80" Height="36" VerticalContentAlignment="Center" SelectionChanged="PageSizeChanged" AutomationProperties.Name="{c:Tr 'Albums per page'}" />
+      </StackPanel>
+      <TextBlock x:Name="PagerInfo" DockPanel.Dock="Left" Style="{StaticResource Muted}" VerticalAlignment="Center" MinWidth="150" />
+      <StackPanel x:Name="PageButtons" Orientation="Horizontal" HorizontalAlignment="Center" />
+    </DockPanel>
+    <Grid>
+      <ListBox x:Name="Grid" Focusable="False" Background="Transparent" BorderThickness="0" Padding="0" Margin="-6,0,-18,0"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.ScrollChanged="GridScrolled"
+               VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+               VirtualizingPanel.VirtualizationMode="Standard" VirtualizingPanel.CacheLength="1,2"
+               VirtualizingPanel.CacheLengthUnit="Page" AutomationProperties.Name="{c:Tr 'Albums and images'}">
+        <ListBox.ItemContainerStyle>
+          <Style TargetType="ListBoxItem">
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+              <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem"><ContentPresenter /></ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </ListBox.ItemContainerStyle>
+        <ListBox.ItemTemplate>
+          <DataTemplate><a:TileRow Items="{Binding}" Margin="0,0,12,0" /></DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <StackPanel x:Name="Message" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440">
+        <Border Style="{StaticResource IconTile}" Width="64" Height="64" CornerRadius="16">
+          <TextBlock x:Name="MessageIcon" Text="&#xE8B9;" Style="{StaticResource Glyph}" FontSize="28" />
+        </Border>
+        <TextBlock x:Name="MessageTitle" Text="{c:Tr 'Open an album page'}" FontSize="18" FontWeight="SemiBold"
+                   HorizontalAlignment="Center" Margin="0,16,0,4" />
+        <TextBlock x:Name="MessageText" Style="{StaticResource Muted}" TextAlignment="Center"
+                   Text="{c:Tr 'Pages you open are listed here, so they open quickly next time and can be checked for new albums.'}" />
+      </StackPanel>
+      <ProgressBar x:Name="Busy" IsIndeterminate="True" Width="220" VerticalAlignment="Center" Visibility="Collapsed"
+                   AutomationProperties.Name="{c:Tr 'Loading'}" />
+    </Grid>
+  </DockPanel>
+</UserControl>

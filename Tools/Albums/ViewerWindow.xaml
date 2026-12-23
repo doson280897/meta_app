@@ -1,0 +1,63 @@
+<Window x:Class="MetaApp.Tools.Albums.ViewerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:MetaApp.Core"
+        Title="{c:Tr 'Image viewer'}" Icon="/app.ico" WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized"
+        Background="#0D0F10" ShowInTaskbar="False">
+  <Window.Resources>
+    <Style x:Key="ViewerButton" TargetType="ButtonBase">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ButtonBase">
+            <Border x:Name="Back" CornerRadius="22" Background="#B01C2022">
+              <TextBlock Text="{TemplateBinding Content}" FontFamily="{StaticResource IconFont}" FontSize="16"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Back" Property="Background" Value="#E0454C50" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.3" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+  <Grid x:Name="Stage" Background="#0D0F10" ClipToBounds="True">
+    <Image x:Name="Photo" Stretch="Uniform" StretchDirection="DownOnly" RenderOptions.BitmapScalingMode="HighQuality">
+      <Image.RenderTransform>
+        <TransformGroup>
+          <ScaleTransform x:Name="Zoom" />
+          <TranslateTransform x:Name="Pan" />
+        </TransformGroup>
+      </Image.RenderTransform>
+    </Image>
+    <TextBlock x:Name="Problem" Foreground="White" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"
+               TextWrapping="Wrap" MaxWidth="500" TextAlignment="Center" />
+    <ProgressBar x:Name="Busy" IsIndeterminate="True" Width="180" VerticalAlignment="Center" Visibility="Collapsed" />
+
+    <Button x:Name="PreviousButton" Style="{StaticResource ViewerButton}" Content="&#xE76B;" Click="PreviousClicked"
+            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20" ToolTip="{c:Tr 'Previous (Left arrow)'}"
+            AutomationProperties.Name="{c:Tr 'Previous'}" />
+    <Button x:Name="NextButton" Style="{StaticResource ViewerButton}" Content="&#xE76C;" Click="NextClicked"
+            HorizontalAlignment="Right" VerticalAlignment="Center" Margin="20" ToolTip="{c:Tr 'Next (Right arrow)'}"
+            AutomationProperties.Name="{c:Tr 'Next'}" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="20">
+      <Button x:Name="PlayButton" Style="{StaticResource ViewerButton}" Content="&#xE768;" Click="PlayClicked"
+              ToolTip="{c:Tr 'Slideshow (Space)'}" AutomationProperties.Name="{c:Tr 'Slideshow'}" />
+      <Button Style="{StaticResource ViewerButton}" Content="&#xE711;" Click="CloseClicked" Margin="10,0,0,0"
+              ToolTip="{c:Tr 'Close (Esc)'}" AutomationProperties.Name="{c:Tr 'Close viewer'}" />
+    </StackPanel>
+    <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="80,0,80,20" CornerRadius="16"
+            Padding="16,6" Background="#B01C2022">
+      <TextBlock x:Name="Caption" Foreground="White" FontSize="13" TextTrimming="CharacterEllipsis" />
+    </Border>
+  </Grid>
+</Window>

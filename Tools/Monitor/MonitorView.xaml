@@ -1,0 +1,68 @@
+<UserControl x:Class="MetaApp.Tools.Monitor.MonitorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:MetaApp.Core"
+             xmlns:m="clr-namespace:MetaApp.Tools.Monitor">
+  <StackPanel>
+    <DockPanel Margin="0,0,0,18">
+      <Button x:Name="FloatButton" Width="156" Tag="&#xE8A7;" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" Click="ToggleFloating"
+              Style="{StaticResource PrimaryButton}" />
+      <TextBlock Text="{c:Tr 'System Monitor'}" Style="{StaticResource PageTitle}" Margin="0"
+                 TextTrimming="CharacterEllipsis" />
+    </DockPanel>
+
+    <UniformGrid x:Name="Devices" Columns="2" Margin="-6">
+      <m:DeviceRow x:Name="Cpu" Title="CPU" Icon="&#xE950;" />
+      <m:DeviceRow x:Name="Memory" Title="{c:Tr 'Memory'}" Icon="&#xE964;" />
+      <m:DeviceRow x:Name="Gpu" Title="GPU" Icon="&#xE7F4;" />
+      <m:DeviceRow x:Name="Network" Title="{c:Tr 'Network'}" Icon="&#xE968;" />
+    </UniformGrid>
+
+    <TextBlock Text="{c:Tr 'Floating monitor'}" Style="{StaticResource SectionTitle}" />
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <CheckBox x:Name="TopSwitch" Style="{StaticResource Switch}" Content="{c:Tr 'Always on top'}" />
+        <DockPanel Margin="0,18,0,0">
+          <Slider x:Name="OpacitySlider" DockPanel.Dock="Right" Width="180" Minimum="20" Maximum="100"
+                  AutomationProperties.Name="{c:Tr 'Background opacity'}" VerticalAlignment="Center" />
+          <TextBlock Text="{c:Tr 'Background opacity'}" Style="{StaticResource Body}" VerticalAlignment="Center" />
+        </DockPanel>
+        <DockPanel Margin="0,14,0,0">
+          <ComboBox x:Name="Speed" DockPanel.Dock="Right" Width="180" Height="36" VerticalContentAlignment="Center" AutomationProperties.Name="{c:Tr 'Update speed'}">
+            <ComboBoxItem Content="{c:Tr 'Every second'}" Tag="1" />
+            <ComboBoxItem Content="{c:Tr 'Every 2 seconds'}" Tag="2" />
+            <ComboBoxItem Content="{c:Tr 'Every 5 seconds'}" Tag="5" />
+          </ComboBox>
+          <TextBlock Text="{c:Tr 'Update speed'}" Style="{StaticResource Body}" VerticalAlignment="Center" />
+        </DockPanel>
+      </StackPanel>
+    </Border>
+
+    <TextBlock Text="{c:Tr 'This PC'}" Style="{StaticResource SectionTitle}" />
+    <Border Style="{StaticResource Card}">
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition /></Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="{c:Tr 'Name'}" Style="{StaticResource Muted}" Height="26" />
+          <TextBlock Text="{c:Tr 'Motherboard'}" Style="{StaticResource Muted}" Height="26" />
+          <TextBlock Text="BIOS" Style="{StaticResource Muted}" Height="26" />
+          <TextBlock Text="Windows" Style="{StaticResource Muted}" Height="26" />
+          <TextBlock Text="{c:Tr 'Running for'}" Style="{StaticResource Muted}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1">
+          <StackPanel.Resources>
+            <Style TargetType="TextBlock" BasedOn="{StaticResource Body}">
+              <Setter Property="TextWrapping" Value="NoWrap" />
+              <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            </Style>
+          </StackPanel.Resources>
+          <TextBlock x:Name="PcName" Height="26" />
+          <TextBlock x:Name="Motherboard" Height="26" />
+          <TextBlock x:Name="Bios" Height="26" />
+          <TextBlock x:Name="WindowsVersion" Height="26" />
+          <TextBlock x:Name="Uptime" />
+        </StackPanel>
+      </Grid>
+    </Border>
+  </StackPanel>
+</UserControl>

@@ -1,0 +1,95 @@
+<UserControl x:Class="MetaApp.Tools.HelpView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="clr-namespace:MetaApp.Core"
+             xmlns:core="clr-namespace:MetaApp.Core">
+  <UserControl.Resources>
+    <Style x:Key="Key" TargetType="Border">
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="9,3" />
+      <Setter Property="BorderThickness" Value="1,1,1,2" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ControlStrongStrokeColorDefaultBrush}" />
+    </Style>
+  </UserControl.Resources>
+  <StackPanel>
+    <TextBlock Text="{c:Tr 'Help'}" Style="{StaticResource PageTitle}" />
+
+    <Border Style="{StaticResource Card}" Padding="28">
+      <StackPanel>
+        <StackPanel Orientation="Horizontal">
+          <Control Template="{StaticResource Logo}" Width="72" Height="72" Focusable="False" />
+          <StackPanel Margin="20,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="Meta App" FontSize="24" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" />
+            <TextBlock Style="{StaticResource Muted}" FontSize="14"
+                       x:Name="VersionText" />
+          </StackPanel>
+        </StackPanel>
+
+        <Grid Margin="0,26,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition />
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition />
+            <RowDefinition Height="14" />
+            <RowDefinition />
+          </Grid.RowDefinitions>
+          <Border Style="{StaticResource IconTile}">
+            <TextBlock Text="&#xE77B;" Style="{StaticResource Glyph}" />
+          </Border>
+          <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="{c:Tr 'Author'}" Style="{StaticResource Muted}" />
+            <TextBox Style="{StaticResource Value}" AutomationProperties.Name="{c:Tr 'Author'}"
+                     Text="{x:Static core:AppInfo.Author}" />
+          </StackPanel>
+          <Border Grid.Row="2" Style="{StaticResource IconTile}">
+            <TextBlock Text="&#xE715;" Style="{StaticResource Glyph}" />
+          </Border>
+          <StackPanel Grid.Row="2" Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="{c:Tr 'Contact'}" Style="{StaticResource Muted}" />
+            <TextBox Style="{StaticResource Value}" AutomationProperties.Name="{c:Tr 'Contact'}"
+                     Text="{x:Static core:AppInfo.ContactEmail}" />
+          </StackPanel>
+        </Grid>
+
+        <StackPanel Orientation="Horizontal" Margin="0,24,0,0">
+          <Button Content="{c:Tr 'Send email'}" Width="136" Click="SendEmail" Style="{StaticResource PrimaryButton}" />
+          <Button Content="{c:Tr 'Copy address'}" Width="136" Click="CopyAddress" Margin="8,0,0,0" />
+          <TextBlock x:Name="Status" Style="{StaticResource Muted}" Margin="16,0,0,0" MaxWidth="300"
+                     VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <TextBlock Text="{c:Tr 'Shortcuts'}" Style="{StaticResource SectionTitle}" />
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <DockPanel Margin="0,0,0,14">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <Border Style="{StaticResource Key}"><TextBlock Text="Alt" FontSize="13" /></Border>
+            <TextBlock Text="+" Style="{StaticResource Muted}" Margin="8,0" VerticalAlignment="Center" />
+            <Border Style="{StaticResource Key}"><TextBlock Text="Home" FontSize="13" /></Border>
+          </StackPanel>
+          <TextBlock Text="{c:Tr 'Go to all tools'}" Style="{StaticResource Body}" VerticalAlignment="Center" />
+        </DockPanel>
+        <DockPanel Margin="0,0,0,14">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <Border Style="{StaticResource Key}"><TextBlock Text="Ctrl" FontSize="13" /></Border>
+            <TextBlock Text="+" Style="{StaticResource Muted}" Margin="8,0" VerticalAlignment="Center" />
+            <Border Style="{StaticResource Key}"><TextBlock Text="K" FontSize="13" /></Border>
+          </StackPanel>
+          <TextBlock Text="{c:Tr 'Search for a tool'}" Style="{StaticResource Body}" VerticalAlignment="Center" />
+        </DockPanel>
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <Border Style="{StaticResource Key}"><TextBlock Text="Ctrl" FontSize="13" /></Border>
+            <TextBlock Text="+" Style="{StaticResource Muted}" Margin="8,0" VerticalAlignment="Center" />
+            <Border Style="{StaticResource Key}"><TextBlock Text="1 – 9" FontSize="13" /></Border>
+          </StackPanel>
+          <TextBlock Text="{c:Tr 'Open a tool by its position in the list'}" Style="{StaticResource Body}" VerticalAlignment="Center" />
+        </DockPanel>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>
