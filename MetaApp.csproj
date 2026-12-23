@@ -9,7 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>MetaApp</AssemblyName>
     <RootNamespace>MetaApp</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>Meta App</Product>
     <Authors>dos4hc</Authors>
@@ -29,6 +29,12 @@
     <!-- Only used for scanned invoices. Kept apart from the rest, which makes the exe 10 MB smaller. -->
     <PublishReadyToRunExclude Include="Microsoft.Windows.SDK.NET.dll;WinRT.Runtime.dll" />
     <PublishReadyToRunCompositeExclusions Include="Microsoft.Windows.SDK.NET.dll;WinRT.Runtime.dll" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- A project of its own. -->
+    <Compile Remove="tests/**" />
+    <None Remove="tests/**" />
+    <InternalsVisibleTo Include="MetaApp.Tests" />
   </ItemGroup>
   <ItemGroup>
     <Resource Include="app.ico" />

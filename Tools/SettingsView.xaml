@@ -167,9 +167,23 @@
           <Button Content="{c:Tr 'Back up…'}" Width="112" Click="SaveBackup" Style="{StaticResource PrimaryButton}" />
         </StackPanel>
         <StackPanel Margin="14,0" VerticalAlignment="Center">
-          <TextBlock Text="{c:Tr 'Settings and saved pages in one file'}" Style="{StaticResource Body}" FontWeight="SemiBold" />
+          <TextBlock Text="{c:Tr 'Settings, saved pages and remembered invoices in one file'}" Style="{StaticResource Body}" FontWeight="SemiBold" />
           <TextBlock x:Name="BackupText" Style="{StaticResource Muted}" AutomationProperties.LiveSetting="Polite"
                      Text="{c:Tr 'Keep it safe or use it on another PC. Pictures and downloads aren\'t included.'}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <TextBlock Text="{c:Tr 'Remembered invoices'}" Style="{StaticResource SectionTitle}" />
+    <Border Style="{StaticResource Card}">
+      <DockPanel>
+        <Border Style="{StaticResource IconTile}">
+          <TextBlock Text="&#xE81C;" Style="{StaticResource Glyph}" />
+        </Border>
+        <Button x:Name="ForgetButton" DockPanel.Dock="Right" Content="{c:Tr 'Forget all…'}" Width="152" Click="ForgetInvoices" />
+        <StackPanel Margin="14,0" VerticalAlignment="Center">
+          <TextBlock x:Name="MemoryText" Style="{StaticResource Body}" FontWeight="SemiBold" />
+          <TextBlock Text="{c:Tr 'You are told when an invoice was already renamed or saved to Excel. Only on this PC and in your backups.'}" Style="{StaticResource Muted}" />
         </StackPanel>
       </DockPanel>
     </Border>

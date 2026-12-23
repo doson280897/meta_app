@@ -57,7 +57,7 @@ public static partial class Texts
 
     private static readonly Dictionary<Regex, string> Kept = new[]
     {
-        "Read from a picture, please check: {0}", "Can't be opened: {0}", "Same as {0}", "Details from {0}", "Date and symbol are from different years ({0} and {1})",
+        "Read from a picture, please check: {0}", "Can't be opened: {0}", "Same as {0}", "Already renamed on {0}", "Details from {0}", "Date and symbol are from different years ({0} and {1})",
         "Number could also be {0}", "Date could also be {0}", "Could also be {0}",
     }.ToDictionary(k => new Regex("^" + Regex.Replace(Regex.Escape(k), @"\\\{\d}", "(.+)") + "$", RegexOptions.Singleline));
 

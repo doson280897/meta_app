@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Media.Animation;
 using static MetaApp.Core.Texts;
 
 namespace MetaApp.Tools.Albums;
@@ -10,6 +12,7 @@ public partial class RemoveWindow : Window
 {
     private readonly CancellationTokenSource stop = new();
     private bool finished;
+    private double reached;
 
     /// <summary>What happened. Set once the window is closed.</summary>
     public RemovalResult Result { get; private set; } = new();
@@ -27,7 +30,9 @@ public partial class RemoveWindow : Window
             finally { finished = true; }
             Heading.Text = Result.Stopped ? T("Deleting stopped") : T("Deleting finished");
             Summary.Text = summary(Result);
-            if (!Result.Stopped) (Bar.Value, Percent.Text) = (1, "100%");
+            Bar.BeginAnimation(RangeBase.ValueProperty, null);
+            Bar.Value = Result.Stopped ? reached : 1;
+            if (!Result.Stopped) Percent.Text = "100%";
             Item.Visibility = Hint.Visibility = StopButton.Visibility = Visibility.Collapsed;
             CloseButton.Visibility = Visibility.Visible;
             CloseButton.Focus();
@@ -36,10 +41,12 @@ public partial class RemoveWindow : Window
 
     private void Show(RemovalStep step)
     {
-        Bar.Value = step.Part;
+        reached = step.Part;
+        // Albums are deleted one by one, so the bar glides from one to the next.
+        Bar.BeginAnimation(RangeBase.ValueProperty, new DoubleAnimation(step.Part, TimeSpan.FromMilliseconds(300)));
         Percent.Text = $"{Math.Floor(step.Part * 100):N0}%";
         Summary.Text = step.Albums > 0
-            ? F($"{step.Done:N0} of {AlbumDownloader.Count(step.Albums, "album")} deleted, {AlbumDownloader.Count(step.Files, "file")}")
+            ? F($"{step.Files:N0} of {AlbumDownloader.Count(step.AllFiles, "file")} deleted  ·  album {step.Album:N0} of {step.Albums:N0}")
             : T("Deleting saved lists and previews…");
         Item.Text = step.Name;
     }

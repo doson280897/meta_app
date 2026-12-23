@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
 using MetaApp.Core;
@@ -84,6 +85,10 @@ public sealed class RenameRow(InvoiceFile file) : System.ComponentModel.INotifyP
             else if (before.Length == 0) Include = true;
         }
     }
+    /// <summary>The name the file has now, once it was renamed or copied.</summary>
+    public string? SavedAs { get; set; }
+    /// <summary>When a file of this invoice was renamed before.</summary>
+    public DateTime? Earlier { get; set; }
     /// <summary>The user typed this name, so a new pattern keeps it.</summary>
     public bool IsTyped { get; set; }
     public string State
@@ -124,7 +129,8 @@ public static class InvoiceRenamer
         {
             if (!row.IsTyped) row.NewName = row.File.Problem.Length > 0 || row.File.Invoice is null ? "" : InvoiceNames.Create(pattern, row.File.Invoice, row.File.Kind);
             row.IsProblem = row.File.Problem.Length > 0;
-            row.State = row.File.Problem.Length > 0 ? row.File.Problem : row.File.CopyOf is { } original ? $"Same as {original.Name}" : row.File.Note;
+            row.State = row.File.Problem.Length > 0 ? row.File.Problem : row.File.CopyOf is { } original ? $"Same as {original.Name}"
+                : string.Join(". ", new[] { row.File.Note, row.Earlier is { } day ? $"Already renamed on {day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}" : "" }.Where(t => t.Length > 0));
             row.Include = row.NewName.Length > 0 && row.File.CopyOf is null;
         }
         // Two sellers can use the same number on the same day. The tax code tells them apart better than (2).
@@ -175,7 +181,7 @@ public static class InvoiceRenamer
                     var path = Path.Combine(target, Free(named ? row.NewName : row.Name, n => !File.Exists(Path.Combine(target, n))));
                     if (row.File.Entry is null) File.Copy(row.File.Path, path);
                     else File.WriteAllBytes(path, InvoiceSession.Bytes(row.File));
-                    if (named) done++;
+                    if (named) (done, row.SavedAs) = (done + 1, Path.GetFileName(path));
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { failed.Add((row, e.Message)); }
             }
@@ -203,6 +209,7 @@ public static class InvoiceRenamer
                     var path = Path.Combine(folder, Free(row.NewName, n => n.Equals(row.Name, StringComparison.OrdinalIgnoreCase) || !File.Exists(Path.Combine(folder, n))));
                     File.Move(row.File.Path, path);
                     moved.Add((row.File.Path, path));
+                    row.SavedAs = Path.GetFileName(path);
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { failed.Add((row, e.Message)); }
             }

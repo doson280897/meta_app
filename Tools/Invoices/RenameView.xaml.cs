@@ -77,6 +77,7 @@ public partial class RenameView : UserControl
         rows = [.. InvoiceSession.Files.Select(f => new RenameRow(f)).OrderBy(r => r.File.Problem.Length > 0 ? 0 : r.File.IsDoubtful ? 1 : 2)];
         foreach (var row in rows)
         {
+            row.Earlier = InvoiceMemory.WasRenamed(row.File)?.Time;
             if (typed.TryGetValue(row.File, out var name)) (row.IsTyped, row.NewName) = (true, name);
         }
         InvoiceRenamer.Name(rows, AppSettings.Current.InvoiceNamePattern);
@@ -96,7 +97,8 @@ public partial class RenameView : UserControl
         int chosen = rows.Count(r => r.Include), problems = rows.Count(r => r.NewName.Length == 0), copies = rows.Count(r => r.File.CopyOf is not null), doubtful = rows.Count(r => r.IsDoubtful);
         ShowStartButton(chosen);
         StartButton.IsEnabled = chosen > 0 && working is null;
-        Say(() => Join(doubtful, problems, copies));
+        var earlier = rows.Count(r => r.Earlier is not null && r.File.CopyOf is null);
+        Say(() => Join(doubtful, problems, copies, earlier));
     }
 
     private Func<string> message = () => "";
@@ -106,12 +108,13 @@ public partial class RenameView : UserControl
 
     private void ShowStartButton(int chosen) => StartButton.Content = chosen == 0 ? T("Rename") : F($"Rename {chosen:N0} file{(chosen == 1 ? "" : "s")}");
 
-    private static string Join(int doubtful, int problems, int copies) =>
+    private static string Join(int doubtful, int problems, int copies, int earlier) =>
         string.Join("  ·  ", new[]
         {
             doubtful == 0 ? "" : F($"{doubtful:N0} to check, in yellow"),
             problems == 0 ? "" : F($"{problems:N0} without a name: type one, or they stay as they are"),
             copies == 0 ? "" : F($"{copies:N0} exact cop{(copies == 1 ? "y" : "ies")} switched off"),
+            earlier == 0 ? "" : F($"{earlier:N0} already renamed before"),
         }.Where(t => t.Length > 0));
 
     private void NameEdited(object sender, RoutedEventArgs e)
@@ -144,6 +147,7 @@ public partial class RenameView : UserControl
         var stop = working!.Token;
         var progress = new Progress<int>(done => { if (working is not null) Say(() => F($"{done:N0} of {(here ? count : rows.Count):N0}")); });
         var work = rows.ToList();
+        foreach (var row in work) row.SavedAs = null;
         var first = work[0].File.Path;
         Func<string> message;
         try
@@ -170,6 +174,7 @@ public partial class RenameView : UserControl
         }
         catch (OperationCanceledException) { var place = result; message = () => F($"Stopped. The files so far are in {place}"); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { (message, result) = (() => F($"Nothing was saved. {error.Message}"), ""); }
+        await InvoiceMemory.RenamedAsync(work.Where(r => r.SavedAs is not null).Select(r => (r.File, r.SavedAs!)));
         SetWorking(false);
         if (moved.Count > 0) await Reload(moved);
         ShowResult(message);
@@ -220,6 +225,8 @@ public partial class RenameView : UserControl
         UndoButton.IsEnabled = false;
         var left = await Task.Run(() => InvoiceRenamer.Undo(changes));
         moved = left;
+        var back = changes.Except(left).Select(m => m.New).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        await InvoiceMemory.NotRenamedAsync(InvoiceSession.Files.Where(f => back.Contains(f.Path)));
         await Reload([.. changes.Except(left).Select(m => (m.New, m.Old))]);
         UndoButton.IsEnabled = true;
         ShowResult(() => left.Count == 0 ? T("The old names are back") : F($"{left.Count:N0} files couldn't get their old name back, such as {Path.GetFileName(left[0].New)}"));

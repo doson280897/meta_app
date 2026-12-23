@@ -82,8 +82,9 @@ public sealed record DownloadedAlbum(string Folder, int Saved, int Total, bool V
 }
 
 /// <param name="Part">How much is done, from 0 to 1.</param>
-/// <param name="Done">Albums that are done, of <paramref name="Albums"/>. Without albums, only lists and previews are left.</param>
-public readonly record struct RemovalStep(double Part, int Done, int Albums, int Files, string Name = "");
+/// <param name="Album">Number of the album being deleted, of <paramref name="Albums"/>. Without albums, only lists and previews are left.</param>
+/// <param name="Files">Files that are done, of <paramref name="AllFiles"/>.</param>
+public readonly record struct RemovalStep(double Part, int Album = 0, int Albums = 0, int Files = 0, int AllFiles = 0, string Name = "");
 
 public sealed class RemovalResult
 {
@@ -250,21 +251,25 @@ public static partial class AlbumLibrary
         var own = await OwnAlbums(page);
         var folders = withDownloads ? own.Select(a => (Album: a, Download: FindDownload(a))).Where(f => f.Download is not null).ToList() : [];
         // The files take most of the time. The lists are one small step for each album.
-        double size = folders.Sum(f => f.Download!.Saved + 1) + own.Count, done = 0;
+        var files = folders.Sum(f => f.Download!.Saved);
+        double size = files + folders.Count + own.Count;
+        int number = 0, passed = 0;
         foreach (var (album, download) in folders)
         {
             if (stop.IsCancellationRequested) break;
             var folder = download!.Folder;
-            progress.Report(new(done / size, result.Albums + result.Kept.Count, folders.Count, result.Files, Path.GetFileName(folder)));
+            number++;
+            void Show(double part) => progress.Report(new((passed + number - 1 + part * (download.Saved + 1)) / size, number, folders.Count, passed + (int)(part * download.Saved), files, Path.GetFileName(folder)));
+            Show(0);
             // Only a folder this app made for exactly this album.
-            if (await Task.Run(() => Read<AlbumManifest>(Path.Combine(folder, ManifestName))?.Address == album && Recycle(folder)))
+            if (await Task.Run(() => Read<AlbumManifest>(Path.Combine(folder, ManifestName))?.Address == album) && await RecycleBin.MoveAsync(folder, Show))
             {
                 Downloads.Remove(album.AbsoluteUri);
                 result.Albums++;
                 result.Files += download.Saved;
             }
             else result.Kept.Add(folder);
-            done += download.Saved + 1;
+            passed += download.Saved;
         }
         if (result.Albums > 0) Write(DownloadsFile, Downloads);
         if (stop.IsCancellationRequested)
@@ -299,24 +304,13 @@ public static partial class AlbumLibrary
                 TryDelete(PageFile(own[i]));
                 if (Environment.TickCount64 - shown < 60) continue;
                 shown = Environment.TickCount64;
-                progress.Report(new(Math.Min(1, (done + i + 1) / size), 0, 0, 0));
+                progress.Report(new(Math.Min(1, (files + folders.Count + i + 1) / size)));
             }
         });
         return result;
     }
 
     private static void DeletePreview(Uri image) => TryDelete(Path.Combine(Previews, Hash(image.AbsoluteUri) + ".jpg"));
-
-    private static bool Recycle(string folder)
-    {
-        try
-        {
-            Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(folder, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
-                Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
-            return !Directory.Exists(folder);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or OperationCanceledException) { return false; }
-    }
 
     /// <summary>Removes previews, viewed images and saved pages. Downloaded albums stay. When it is stopped, the pages stay.</summary>
     public static async Task<RemovalResult> ClearAsync(IProgress<RemovalStep> progress, CancellationToken stop)
@@ -331,7 +325,7 @@ public static partial class AlbumLibrary
                 TryDelete(files[i]);
                 if (Environment.TickCount64 - shown < 60) continue;
                 shown = Environment.TickCount64;
-                progress.Report(new((double)i / files.Count, 0, 0, 0));
+                progress.Report(new((double)i / files.Count));
             }
             return stop.IsCancellationRequested;
         });

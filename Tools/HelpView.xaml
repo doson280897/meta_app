@@ -62,6 +62,24 @@
       </StackPanel>
     </Border>
 
+    <TextBlock Text="{c:Tr 'Updates'}" Style="{StaticResource SectionTitle}" />
+    <Border Style="{StaticResource Card}">
+      <DockPanel>
+        <Border Style="{StaticResource IconTile}" VerticalAlignment="Center">
+          <TextBlock Text="&#xE896;" Style="{StaticResource Glyph}" />
+        </Border>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="NewsButton" Content="{c:Tr 'What\'s new'}" Width="112" Margin="0,0,8,0" Click="ShowNews" Visibility="Collapsed" />
+          <Button x:Name="UpdateButton" MinWidth="152" Click="UpdateClicked" />
+        </StackPanel>
+        <StackPanel Margin="14,0" VerticalAlignment="Center">
+          <TextBlock x:Name="UpdateTitle" Style="{StaticResource Body}" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+          <TextBlock x:Name="UpdateText" Style="{StaticResource Muted}" />
+          <ProgressBar x:Name="UpdateBar" Style="{StaticResource Meter}" Height="4" Maximum="1" Margin="0,8,0,0" Visibility="Collapsed" AutomationProperties.Name="{c:Tr 'Update progress'}" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
     <TextBlock Text="{c:Tr 'Shortcuts'}" Style="{StaticResource SectionTitle}" />
     <Border Style="{StaticResource Card}">
       <StackPanel>

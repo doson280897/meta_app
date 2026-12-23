@@ -45,6 +45,7 @@ public partial class ReportView : UserControl
         {
             ShowLines();
             if (report is null) return;
+            ShowEarlier();
             ShowColumns();
             Say(message);
         };
@@ -55,8 +56,10 @@ public partial class ReportView : UserControl
     {
         SaveButton.IsEnabled = false;
         if (InvoiceSession.IsLoading) return;
-        var (number, files, own) = (++build, InvoiceSession.Files, AppSettings.Current.OwnTaxCode);
-        var made = await Task.Run(() => InvoiceReport.Create(files, own));
+        // The choice is only for these files. Another time it could hide invoices without anyone noticing.
+        if (InvoiceSession.Files.Count == 0) LeaveOut.IsChecked = false;
+        var (number, files, own, leaveOut) = (++build, InvoiceSession.Files, AppSettings.Current.OwnTaxCode, LeaveOut.IsChecked == true);
+        var made = await Task.Run(() => InvoiceReport.Create(files, own, InvoiceMemory.InExcel, leaveOut));
         if (number != build) return;
         report = made;
 
@@ -71,10 +74,19 @@ public partial class ReportView : UserControl
 
         SaveButton.IsEnabled = made.Rows.Count > 0;
         OpenButton.Visibility = Visibility.Collapsed;
+        ShowEarlier();
         ShowLines();
         ShowColumns();
         ShowTotals();
     }
+
+    private void ShowEarlier()
+    {
+        EarlierBar.Visibility = report is { Earlier: > 0 } ? Visibility.Visible : Visibility.Collapsed;
+        if (report is { Earlier: > 0 } made) EarlierText.Text = F($"{made.Earlier:N0} of {made.All:N0} invoices are already in an earlier Excel file");
+    }
+
+    private void LeaveOutClicked(object sender, RoutedEventArgs e) => _ = Build();
 
     private static ComboBoxItem AutomaticItem(bool found)
     {
@@ -112,7 +124,7 @@ public partial class ReportView : UserControl
             var kind = row.Direction switch { Direction.Purchase => T("Purchase"), Direction.Sale => T("Sale"), _ => "" };
             var relation = !row.Counts ? T("Replaced, not added up") : invoice.Relation switch { 1 => T("Replacement"), 2 => T("Correction"), _ => "" };
             return new InvoiceLine(mark, brush, $"{invoice.Date:dd/MM/yyyy}", invoice.Number, partner.Name,
-                string.Join("  ·  ", new[] { kind, relation, invoice.Symbol, partner.TaxCode, invoice.Items.Count == 1 ? T("1 item") : F($"{invoice.Items.Count} items") }.Where(t => t.Length > 0)),
+                string.Join("  ·  ", new[] { kind, relation, invoice.Symbol, partner.TaxCode, invoice.Items.Count == 1 ? T("1 item") : F($"{invoice.Items.Count} items"), row.Earlier is { } use ? F($"Already in {use.Name}") : "" }.Where(t => t.Length > 0)),
                 $"{Money(invoice.Total)} {invoice.Currency}", row.File);
         }).ToList();
         Checks.ItemsSource = report.Issues.Select(issue =>
@@ -157,7 +169,7 @@ public partial class ReportView : UserControl
         Checks.Visibility = When(checks);
         var none = report is null || report.Rows.Count == 0 && report.Issues.Count == 0;
         Empty.Text = none ? T("Open your invoices to see them here, checked and added up.")
-            : checks ? report!.Issues.Count == 0 ? T("No problems found") : "" : report!.Rows.Count == 0 ? T("None of these files can be used. The Checks page says why.") : "";
+            : checks ? report!.Issues.Count == 0 ? T("No problems found") : "" : report!.Rows.Count == 0 ? report.Earlier > 0 ? T("All of these invoices are already in an earlier Excel file.") : T("None of these files can be used. The Checks page says why.") : "";
     }
 
     private void CompanyChanged(object sender, SelectionChangedEventArgs e)
@@ -275,6 +287,7 @@ public partial class ReportView : UserControl
         try
         {
             await Task.Run(() => ExcelFile.Save(dialog.FileName, InvoiceSheets.Create(current, columns, each)));
+            await InvoiceMemory.SavedToExcelAsync(current.Rows.Select(r => r.Invoice), dialog.FileName);
             result = dialog.FileName;
             var saved = result;
             Say(() => F($"Saved {saved}"));

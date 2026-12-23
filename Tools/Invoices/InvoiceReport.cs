@@ -16,6 +16,8 @@ public sealed class ReportRow(InvoiceFile file)
     public InvoiceFile File { get; } = file;
     public Invoice Invoice { get; } = file.Invoice!;
     public Direction Direction { get; set; }
+    /// <summary>The Excel file this invoice was saved in before.</summary>
+    public EarlierUse? Earlier { get; set; }
     /// <summary>False for an invoice that a later one replaces.</summary>
     public bool Counts { get; set; } = true;
     public List<Issue> Issues { get; } = [];
@@ -34,9 +36,14 @@ public sealed class InvoiceReport
     public Party? Own { get; private set; }
     /// <summary>Files of an invoice that is already in the report.</summary>
     public int Repeated { get; private set; }
+    /// <summary>Invoices that are in an earlier Excel file, also when they are left out.</summary>
+    public int Earlier { get; private set; }
+    public int All { get; private set; }
 
     /// <param name="ownTaxCode">The user's company. Empty finds the one that is in nearly all invoices.</param>
-    public static InvoiceReport Create(IReadOnlyList<InvoiceFile> files, string ownTaxCode)
+    /// <param name="earlier">Says whether an invoice was saved to Excel before.</param>
+    /// <param name="leaveOut">Leave those invoices out.</param>
+    public static InvoiceReport Create(IReadOnlyList<InvoiceFile> files, string ownTaxCode, Func<Invoice, EarlierUse?>? earlier = null, bool leaveOut = false)
     {
         var report = new InvoiceReport();
         foreach (var file in files.Where(f => f.Problem.Length > 0 && f.CopyOf is null))
@@ -68,6 +75,7 @@ public sealed class InvoiceReport
         report.FindReplaced();
         foreach (var row in report.Rows) report.Check(row);
         report.FindGaps();
+        if (earlier is not null) report.FindEarlier(earlier, leaveOut);
         report.Issues.InsertRange(0, report.Rows.SelectMany(r => r.Issues));
         report.Issues.Sort((a, b) => b.Level.CompareTo(a.Level));
         return report;
@@ -122,6 +130,23 @@ public sealed class InvoiceReport
             else if (invoice.Relation == 1) row.Issues.Add(new(Level.Warning, row.File, $"Replaces invoice {name}, which isn't among these files. Check that it isn't booked twice.", $"Thay thế hóa đơn {name} (không có trong các file này). Kiểm tra để không hạch toán hai lần."));
             else row.Issues.Add(new(Level.Note, row.File, $"Corrects invoice {name}", $"Điều chỉnh hóa đơn {name}"));
         }
+    }
+
+    /// <summary>Runs after all other checks, because they need the complete list.</summary>
+    private void FindEarlier(Func<Invoice, EarlierUse?> earlier, bool leaveOut)
+    {
+        foreach (var row in Rows)
+        {
+            var invoice = row.Invoice;
+            // The one it replaces was booked then, so it isn't enough to leave it out now.
+            if (invoice is { Relation: 1, RelatedNumber.Length: > 0 } && earlier(new() { Seller = invoice.Seller, Symbol = invoice.RelatedSymbol, Number = invoice.RelatedNumber }) is { } booked)
+                row.Issues.Add(new(Level.Warning, row.File, $"Replaces invoice {invoice.RelatedNumber}, which is already in {booked.Name}. Correct it there too.", $"Thay thế hóa đơn {invoice.RelatedNumber}, đã có trong {booked.Name}. Cần điều chỉnh cả ở đó."));
+            if ((row.Earlier = earlier(invoice)) is not { } use) continue;
+            var day = use.Time.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+            row.Issues.Add(new(Level.Note, row.File, $"Already saved in {use.Name} on {day}", $"Đã lưu trong {use.Name} ngày {day}"));
+        }
+        (All, Earlier) = (Rows.Count, Rows.Count(r => r.Earlier is not null));
+        if (leaveOut) Rows.RemoveAll(r => r.Earlier is not null);
     }
 
     private void Check(ReportRow row)

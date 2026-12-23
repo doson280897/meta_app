@@ -2,6 +2,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Text.Json;
 using MetaApp.Tools.Albums;
+using MetaApp.Tools.Invoices;
 using static MetaApp.Core.Texts;
 
 namespace MetaApp.Core;
@@ -29,6 +30,7 @@ public sealed class Backup
         {
             var files = AlbumLibrary.BackupFiles();
             files[SettingsName] = File.ReadAllBytes(Path.Combine(AppInfo.DataFolder, SettingsName));
+            InvoiceMemory.AddTo(files);
             files[InfoName] = JsonSerializer.SerializeToUtf8Bytes(info);
             // An older backup with this name is replaced only when the new one is complete.
             var temp = path + ".tmp";
@@ -87,6 +89,7 @@ public sealed class Backup
         try { settings = JsonSerializer.Deserialize<AppSettings>(files[SettingsName]) ?? new(); }
         catch (JsonException) { throw new InvalidDataException(T("Its settings can't be read.")); }
         var count = await AlbumLibrary.MergeAsync(files, CancellationToken.None);
+        await InvoiceMemory.MergeAsync(files);
         AppSettings.Current.Use(settings);
         return count;
     }

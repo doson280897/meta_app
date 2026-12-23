@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using MetaApp.Core;
+using MetaApp.Tools.Invoices;
 using Microsoft.Win32;
 using static MetaApp.Core.Texts;
 
@@ -50,6 +51,8 @@ public partial class SettingsView : UserControl
         }
         ShowPicture();
         EffectsSwitch.IsChecked = settings.LiveEffects;
+        InvoiceMemory.Changed += ShowMemory;
+        ShowMemory();
         EffectsSwitch.Checked += (_, _) => Effects.Set(true);
         EffectsSwitch.Unchecked += (_, _) => Effects.Set(false);
         if (!SystemParameters.ClientAreaAnimation)
@@ -58,6 +61,19 @@ public partial class SettingsView : UserControl
     }
 
     /// <summary>Selects the theme and color that came from a backup.</summary>
+    private void ShowMemory()
+    {
+        var count = InvoiceMemory.Count;
+        Set(MemoryText, TextBlock.TextProperty, () => count == 1 ? T("1 invoice") : F($"{count:N0} invoices"));
+        ForgetButton.IsEnabled = count > 0;
+    }
+
+    private async void ForgetInvoices(object sender, RoutedEventArgs e)
+    {
+        if (MessageBox.Show(Window.GetWindow(this)!, T("Forget which invoices were renamed and saved to Excel? The files themselves stay. You won't be told anymore when one of these invoices comes back."),
+            T("Remembered invoices"), MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK) await InvoiceMemory.ForgetAsync();
+    }
+
     private void ShowLook()
     {
         foreach (RadioButton option in Themes.Children)

@@ -82,6 +82,14 @@
       </Grid>
     </DockPanel>
 
+    <Border x:Name="EarlierBar" DockPanel.Dock="Top" Background="{DynamicResource AccentSoftBrush}" CornerRadius="8" Padding="14,6" Margin="0,0,0,12" Visibility="Collapsed">
+      <DockPanel>
+        <CheckBox x:Name="LeaveOut" DockPanel.Dock="Right" Style="{StaticResource Switch}" Content="{c:Tr 'Leave them out'}" Margin="16,0,0,0" Click="LeaveOutClicked" />
+        <TextBlock Text="&#xE81C;" Style="{StaticResource Glyph}" FontSize="15" Margin="0,0,12,0" VerticalAlignment="Center" />
+        <TextBlock x:Name="EarlierText" Style="{StaticResource Body}" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
+      </DockPanel>
+    </Border>
+
     <Grid>
       <Border x:Name="ListCard" Style="{StaticResource Card}" Padding="0">
         <Grid>
