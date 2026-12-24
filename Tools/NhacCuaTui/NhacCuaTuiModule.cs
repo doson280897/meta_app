@@ -7,9 +7,9 @@ public sealed class NhacCuaTuiModule : ToolModule
 {
     private static readonly WebSite Site = new()
     {
-        Name = "NhacCuaTui", Folder = "nhaccuatui", Home = Sites.Home, SignInPage = Sites.Home, SignInScript = Sites.SignInScript, SignedOutScript = Sites.SignedOutScript, LeastWidth = 1200,
+        Name = "NhacCuaTui", Home = Sites.Home, SignInPage = Sites.Home, SignInScript = Sites.SignInScript, SignedOutScript = Sites.SignedOutScript, LeastWidth = 1200,
         IsHere = Sites.IsHere, StaysHere = (address, _) => Sites.IsHere(address), OwnWindow = Sites.OwnWindow,
-        HasAccount = cookies => cookies.Contains("jwt_token") && cookies.Contains("user"),
+        HasAccount = Sites.HasAccount, IsAccountCookie = Sites.IsAccountCookie,
         SignedIn = (() => AppSettings.Current.NhacCuaTuiSignedIn, signedIn => AppSettings.Current.NhacCuaTuiSignedIn = signedIn),
     };
 

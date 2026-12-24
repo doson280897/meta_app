@@ -15,6 +15,12 @@ internal static class Sites
 
     public const string SignedOutScript = "[...document.querySelectorAll('.login-btn')].some(b => b.offsetWidth > 0)";
 
+    /// <summary>Visitors have a token as well, but no number.</summary>
+    public static bool HasAccount(IReadOnlySet<string> cookies) => cookies.Contains("jwt_token") && cookies.Contains("userId");
+
+    /// <summary>A Google account that was used to sign in stays, because the other tools may use it.</summary>
+    public static bool IsAccountCookie(string domain) => domain == "nhaccuatui.com" || domain.EndsWith(".nhaccuatui.com", StringComparison.Ordinal);
+
     public static bool IsHere(string? address) => WebSite.IsOn(address, "nhaccuatui.com");
 
     /// <summary>The sign-in of Google and Facebook, but not their other pages, such as the site's own page on Facebook.</summary>

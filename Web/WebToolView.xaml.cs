@@ -57,10 +57,10 @@ public partial class WebToolView : UserControl
             FullScreen.Set(false);
             _ = browser?.CoreWebView2?.ExecuteScriptAsync("document.exitFullscreen()");
         };
-        // Without guests there is nothing to choose, also when it was closed from the main page.
+        // Who has an account doesn't have to choose each time. After closing it with its own button, the choice is there.
         Loaded += (_, _) =>
         {
-            if (!site.Guests && startAgain) _ = Start(asGuest: false);
+            if (startAgain && (!site.Guests || site.SignedIn.Get())) _ = Start(asGuest: false);
         };
     }
 
@@ -94,7 +94,7 @@ public partial class WebToolView : UserControl
         try
         {
             CoreWebView2Environment.GetAvailableBrowserVersionString();
-            environment ??= await CoreWebView2Environment.CreateAsync(null, Path.Combine(AppInfo.DataFolder, site.Folder), new CoreWebView2EnvironmentOptions { Language = IsVietnamese ? "vi" : "en" });
+            environment = await WebStorage.OpenAsync();
             if (browser != made) return; // Closed meanwhile.
             Place.Child = made;
             await made.EnsureCoreWebView2Async(environment, Options(environment));
@@ -111,7 +111,7 @@ public partial class WebToolView : UserControl
         {
             if (browser != made) return;
             ErrorLog.Write(error, $"{site.Name} wasn't opened");
-            environment = null;
+            WebStorage.Forget();
             Close(() => F($"{site.Name} couldn't be opened. {error.Message}"));
         }
     }
@@ -203,7 +203,7 @@ public partial class WebToolView : UserControl
         {
             // The other kinds start again by themselves.
             if (e.ProcessFailedKind is not (CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited)) return;
-            if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) environment = null;
+            if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) WebStorage.Forget();
             Dispatcher.BeginInvoke(() => Close(() => F($"{site.Name} stopped unexpectedly. Please open it again.")));
         };
     }
@@ -321,7 +321,13 @@ public partial class WebToolView : UserControl
     {
         if (browser?.CoreWebView2 is not { } page) return;
         if (MessageBox.Show(Window.GetWindow(this)!, F($"Sign out of {site.Name} on this PC?"), T("Sign out"), MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
-        try { await page.Profile.ClearBrowsingDataAsync(); }
+        try
+        {
+            // Only this site, because the other tools use the same storage.
+            foreach (var cookie in (await page.CookieManager.GetCookiesAsync(null)).Where(c => site.IsAccountCookie(c.Domain.TrimStart('.')))) page.CookieManager.DeleteCookie(cookie);
+            var origin = new Uri(site.Home).GetLeftPart(UriPartial.Authority);
+            await page.CallDevToolsProtocolMethodAsync("Storage.clearDataForOrigin", JsonSerializer.Serialize(new { origin, storageTypes = "all" }));
+        }
         catch (Exception error) when (error is COMException or InvalidOperationException)
         {
             Close(() => F($"{site.Name} couldn't be opened. {error.Message}"));

@@ -7,9 +7,10 @@ public sealed class YouTubeModule : ToolModule
 {
     private static readonly WebSite Site = new()
     {
-        Name = "YouTube", Folder = "youtube", Home = Sites.Home, SignInPage = Sites.SignIn, Guests = true,
+        Name = "YouTube", Home = Sites.Home, SignInPage = Sites.SignIn, Guests = true,
         PageScript = Sites.PageScript, IsHere = Sites.IsYouTube, StaysHere = Sites.StaysHere,
         HasAccount = cookies => cookies.Contains("LOGIN_INFO") || cookies.Contains("SAPISID"),
+        IsAccountCookie = Sites.IsAccountCookie,
         SignedIn = (() => AppSettings.Current.YouTubeSignedIn, signedIn => AppSettings.Current.YouTubeSignedIn = signedIn),
     };
 

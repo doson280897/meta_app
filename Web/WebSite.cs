@@ -7,8 +7,6 @@ namespace MetaApp.Web;
 public sealed class WebSite
 {
     public required string Name { get; init; }
-    /// <summary>Where the browser keeps its data, inside the data folder of the app. Also keeps the account signed in.</summary>
-    public required string Folder { get; init; }
     public required string Home { get; init; }
     /// <summary>The page to start with when nobody is signed in.</summary>
     public required string SignInPage { get; init; }
@@ -30,6 +28,8 @@ public sealed class WebSite
     public Func<string?, bool> OwnWindow { get; init; } = _ => false;
     /// <summary>Whether somebody is signed in, by the names of the cookies.</summary>
     public required Func<IReadOnlySet<string>, bool> HasAccount { get; init; }
+    /// <summary>Whether a cookie belongs to the account, by its domain. Signing out removes these.</summary>
+    public required Func<string, bool> IsAccountCookie { get; init; }
     /// <summary>Remembers whether somebody is signed in. The account itself is only in the browser's own storage.</summary>
     public required (Func<bool> Get, Action<bool> Set) SignedIn { get; init; }
 

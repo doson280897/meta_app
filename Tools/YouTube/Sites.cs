@@ -36,6 +36,12 @@ internal static partial class Sites
     [GeneratedRegex(@"^(accounts|consent)\.google(\.[a-z]{2,3}){1,2}$")]
     private static partial Regex GoogleAccount();
 
+    [GeneratedRegex(@"(^|\.)(youtube\.com|google(\.[a-z]{2,3}){1,2})$")]
+    private static partial Regex AccountDomain();
+
+    /// <summary>YouTube uses the Google account, so signing out covers both.</summary>
+    public static bool IsAccountCookie(string domain) => AccountDomain().IsMatch(domain);
+
     public static bool IsYouTube(string? address) => WebSite.IsOn(address, "youtube.com") || WebSite.Secure(address) is { Host: "youtu.be" };
 
     public static bool IsSignIn(string? address) => WebSite.Secure(address) is { } page && GoogleAccount().IsMatch(page.Host);
