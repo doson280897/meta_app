@@ -1,4 +1,4 @@
-<UserControl x:Class="MetaApp.Tools.YouTube.YouTubeView"
+<UserControl x:Class="MetaApp.Web.WebToolView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:MetaApp.Core;assembly=MetaApp.Core">
@@ -6,7 +6,7 @@
     <!-- The choice before it starts -->
     <ScrollViewer x:Name="StartPage" VerticalScrollBarVisibility="Auto" Focusable="False">
       <StackPanel MaxWidth="760" Margin="24,12,24,24" VerticalAlignment="Center">
-        <TextBlock Text="{c:Tr 'YouTube'}" Style="{StaticResource PageTitle}" HorizontalAlignment="Center" Margin="0,0,0,20" />
+        <TextBlock x:Name="TitleText" Style="{StaticResource PageTitle}" HorizontalAlignment="Center" Margin="0,0,0,20" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
           <Button x:Name="AccountButton" Width="116" Height="92" Margin="0,0,6,0" Click="StartAccount" AutomationProperties.Name="{Binding Text, ElementName=AccountText}">
             <StackPanel>
@@ -34,15 +34,15 @@
         <Button x:Name="BackButton" Style="{StaticResource QuietButton}" Tag="&#xE72B;" Padding="12,0,4,0" Click="GoBack" ToolTip="{c:Tr 'Back'}" AutomationProperties.Name="{c:Tr 'Back'}" />
         <Button x:Name="ForwardButton" Style="{StaticResource QuietButton}" Tag="&#xE72A;" Padding="12,0,4,0" Click="GoForward" ToolTip="{c:Tr 'Forward'}" AutomationProperties.Name="{c:Tr 'Forward'}" />
         <Button Style="{StaticResource QuietButton}" Tag="&#xE72C;" Padding="12,0,4,0" Click="Reload" ToolTip="{c:Tr 'Reload'}" AutomationProperties.Name="{c:Tr 'Reload'}" />
-        <Button Style="{StaticResource QuietButton}" Tag="&#xE80F;" Padding="12,0,4,0" Click="GoToStart" ToolTip="{c:Tr 'YouTube home'}" AutomationProperties.Name="{c:Tr 'YouTube home'}" />
-        <Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Tag="&#xE711;" Content="{c:Tr 'Close YouTube'}" Click="CloseClicked" ToolTip="{c:Tr 'Stops the video and goes back to the choice'}" />
+        <Button x:Name="HomeButton" Style="{StaticResource QuietButton}" Tag="&#xE80F;" Padding="12,0,4,0" Click="GoToStart" />
+        <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Tag="&#xE711;" Click="CloseClicked" ToolTip="{c:Tr 'Stops it and frees its memory'}" />
         <Button x:Name="SignOutButton" DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Tag="&#xF3B1;" Content="{c:Tr 'Sign out'}" Click="SignOut" />
         <Border DockPanel.Dock="Right" CornerRadius="10" Padding="10,2" Margin="0,0,8,0" VerticalAlignment="Center" Background="{DynamicResource AccentSoftBrush}">
           <TextBlock x:Name="WhoText" Style="{StaticResource Muted}" FontSize="12" />
         </Border>
       </DockPanel>
       <Grid>
-        <TextBlock Text="{c:Tr 'Opening YouTube…'}" Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <TextBlock x:Name="OpeningText" Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" />
         <Border x:Name="Place" />
       </Grid>
     </DockPanel>

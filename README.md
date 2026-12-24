@@ -5,6 +5,7 @@ A portable Windows app with several tools in one window, in English and Vietname
 - **Albums**: view and download image albums from web pages
 - **Rename Invoices**: names Vietnamese e-invoices (XML, PDF, HTML, ZIP) by date, number and more
 - **YouTube**: watch with your account or as a guest
+- **NhacCuaTui**: listen to music from nhaccuatui.com with your account
 - **Invoices to Excel**: checks invoices, adds them up and saves them to Excel
 - **System Monitor**: CPU, memory, disks and network, also as a small window on top
 

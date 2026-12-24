@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <ProjectReference Include="../../Core/MetaApp.Core.csproj" />
-    <!-- Shows web pages with the Edge that is part of Windows. The browser itself isn't included. -->
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <ProjectReference Include="../../Web/MetaApp.Web.csproj" />
     <InternalsVisibleTo Include="MetaApp.Tests" />
   </ItemGroup>
 </Project>

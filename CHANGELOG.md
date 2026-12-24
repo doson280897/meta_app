@@ -2,6 +2,14 @@
 
 The app shows the part of the newest version in its update window.
 
+## 0.2.5
+
+- **New tool: NhacCuaTui**, in the group Social. Listen to music from nhaccuatui.com with your account. It asks you to sign in the first time and then remembers you on this PC. The music goes on while you use another tool
+
+### Tiếng Việt
+
+- **Công cụ mới: NhacCuaTui**, trong nhóm Mạng xã hội. Nghe nhạc từ nhaccuatui.com bằng tài khoản của bạn. Bạn chỉ cần đăng nhập lần đầu, sau đó ứng dụng sẽ nhớ trên máy này. Nhạc vẫn phát khi bạn dùng công cụ khác
+
 ## 0.2.4
 
 - **Albums: right images again** on sites where the page of each image is gone, such as anhgaixinh.ac. The app saved one and the same picture for all of them

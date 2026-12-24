@@ -7,23 +7,5 @@ internal static class Vietnamese
     {
         ["YouTube"] = "YouTube",
         ["Watch videos with your account or as a guest"] = "Xem video bằng tài khoản của bạn hoặc với tư cách khách",
-        ["Playing now"] = "Đang phát",
-        ["Sign in"] = "Đăng nhập",
-        ["Not signed in"] = "Chưa đăng nhập",
-        ["Your account"] = "Tài khoản của bạn",
-        ["Guest"] = "Khách",
-        ["Opening YouTube…"] = "Đang mở YouTube…",
-        ["Back"] = "Quay lại",
-        ["Forward"] = "Tiến",
-        ["Reload"] = "Tải lại",
-        ["YouTube home"] = "Trang chủ YouTube",
-        ["Sign out"] = "Đăng xuất",
-        ["Close YouTube"] = "Đóng YouTube",
-        ["Stops the video and goes back to the choice"] = "Dừng video và quay lại phần lựa chọn",
-        ["Sign out of YouTube on this PC?"] = "Đăng xuất YouTube trên máy này?",
-        ["YouTube needs Microsoft Edge WebView2, a free part of Windows that is missing on this PC."] = "YouTube cần Microsoft Edge WebView2, một thành phần miễn phí của Windows mà máy này chưa có.",
-        ["Get it from Microsoft"] = "Tải từ Microsoft",
-        ["YouTube couldn't be opened. {0}"] = "Không mở được YouTube. {0}",
-        ["YouTube stopped unexpectedly. Please open it again."] = "YouTube đã dừng đột ngột. Vui lòng mở lại.",
     };
 }

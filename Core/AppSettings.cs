@@ -77,6 +77,8 @@ public sealed class AppSettings
     public bool SheetPerInvoice { get; set; }
     /// <summary>The browser of the YouTube tool has an account. The account itself is only in the browser's own storage.</summary>
     public bool YouTubeSignedIn { get; set; }
+    /// <summary>The same for the NhacCuaTui tool.</summary>
+    public bool NhacCuaTuiSignedIn { get; set; }
     /// <summary>The user's company in invoices. Empty finds it from the invoices.</summary>
     public string OwnTaxCode { get; set; } = "";
     private DispatcherTimer? saveTimer;

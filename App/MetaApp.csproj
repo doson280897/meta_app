@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <!-- Raise this and push to publish a new version. -->
-    <Version>0.2.4</Version>
+    <Version>0.2.5</Version>
     <OutputType>WinExe</OutputType>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -17,6 +17,7 @@
     <ProjectReference Include="../Tools/Albums/MetaApp.Albums.csproj" />
     <ProjectReference Include="../Tools/Invoices/MetaApp.Invoices.csproj" />
     <ProjectReference Include="../Tools/YouTube/MetaApp.YouTube.csproj" />
+    <ProjectReference Include="../Tools/NhacCuaTui/MetaApp.NhacCuaTui.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Only used for scanned invoices. Left out of the compiling, which makes the exe smaller. -->

@@ -1,16 +1,21 @@
 using MetaApp.Core;
+using MetaApp.Web;
 
 namespace MetaApp.Tools.YouTube;
 
 public sealed class YouTubeModule : ToolModule
 {
-    public override IReadOnlyList<Tool> Tools { get; } =
-    [
-        new("YouTube", "Watch videos with your account or as a guest", "\uE714", () => new YouTubeView(), ToolGroup.Social, FillsWindow: true, Keywords: "video music film watch xem phim nhạc nhac",
-            Status: () => Task.FromResult(YouTubeView.IsPlaying ? Texts.T("Playing now") : ""), NarrowMargin: true),
-    ];
+    private static readonly WebSite Site = new()
+    {
+        Name = "YouTube", Folder = "youtube", Home = Sites.Home, SignInPage = Sites.SignIn, Guests = true,
+        IsHere = Sites.IsYouTube, StaysHere = Sites.StaysHere,
+        HasAccount = cookies => cookies.Contains("LOGIN_INFO") || cookies.Contains("SAPISID"),
+        SignedIn = (() => AppSettings.Current.YouTubeSignedIn, signedIn => AppSettings.Current.YouTubeSignedIn = signedIn),
+    };
 
-    public override IEnumerable<int> Processes => YouTubeView.Processes;
+    public override IReadOnlyList<Tool> Tools { get; } = [Site.ToTool("Watch videos with your account or as a guest", "\uE714", "video music film watch xem phim nhạc nhac")];
+
+    public override IEnumerable<int> Processes => Site.Processes;
 
     public override IReadOnlyDictionary<string, string> Vietnamese => YouTube.Vietnamese.Texts;
 }

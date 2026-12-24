@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using MetaApp.Web;
 
 namespace MetaApp.Tools.YouTube;
 
@@ -12,17 +13,11 @@ internal static partial class Sites
     [GeneratedRegex(@"^(accounts|consent)\.google(\.[a-z]{2,3}){1,2}$")]
     private static partial Regex GoogleAccount();
 
-    public static bool IsYouTube(string? address) => Read(address) is { } page && (page.Host is "youtube.com" or "youtu.be" || page.Host.EndsWith(".youtube.com", StringComparison.Ordinal));
+    public static bool IsYouTube(string? address) => WebSite.IsOn(address, "youtube.com") || WebSite.Secure(address) is { Host: "youtu.be" };
 
-    public static bool IsSignIn(string? address) => Read(address) is { } page && GoogleAccount().IsMatch(page.Host);
+    public static bool IsSignIn(string? address) => WebSite.Secure(address) is { } page && GoogleAccount().IsMatch(page.Host);
 
     /// <param name="from">The page that leads there. Accounts of a company or school sign in on a page of their own.</param>
     public static bool StaysHere(string? address, string? from) =>
-        IsYouTube(address) && Read(address)!.AbsolutePath != "/redirect" || IsSignIn(address) || IsSignIn(from) && Read(address) is not null;
-
-    /// <summary>A link that may be given to the user's browser.</summary>
-    public static bool IsWebPage(string? address) => Uri.TryCreate(address, UriKind.Absolute, out var page) && (page.Scheme == Uri.UriSchemeHttps || page.Scheme == Uri.UriSchemeHttp);
-
-    /// <summary>Only secure pages open here.</summary>
-    private static Uri? Read(string? address) => Uri.TryCreate(address, UriKind.Absolute, out var page) && page.Scheme == Uri.UriSchemeHttps ? page : null;
+        IsYouTube(address) && WebSite.Secure(address)!.AbsolutePath != "/redirect" || IsSignIn(address) || IsSignIn(from) && WebSite.Secure(address) is not null;
 }

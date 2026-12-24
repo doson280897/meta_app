@@ -3,44 +3,49 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 using MetaApp.Core;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using static MetaApp.Core.Texts;
 
-namespace MetaApp.Tools.YouTube;
+namespace MetaApp.Web;
 
 /// <summary>
-/// YouTube's own web page. The account and the guest have separate storage: the account stays signed in on this PC, and nothing of the guest is kept.
-/// A video goes on while another tool is open.
+/// The page of a web site, after asking who wants to use it. The account and the guest have separate storage:
+/// the account stays signed in on this PC, and nothing of the guest is kept. Sound goes on while another tool is open.
 /// </summary>
-public partial class YouTubeView : UserControl
+public partial class WebToolView : UserControl
 {
-    private static YouTubeView? current;
-    private static CoreWebView2Environment? environment;
-
+    private readonly WebSite site;
+    /// <summary>Notices signing in on sites that don't open another page for it.</summary>
+    private readonly DispatcherTimer watch = new() { Interval = TimeSpan.FromSeconds(1.5) };
+    private CoreWebView2Environment? environment;
     private WebView2? browser;
     private bool guest;
+    /// <summary>How many times in a row the page offered to sign in although an account is saved.</summary>
+    private int offers;
+    private readonly List<SmallWindow> windows = [];
 
-    /// <summary>Whether something can be heard. For the card on the main page.</summary>
-    public static bool IsPlaying => current?.browser?.CoreWebView2 is { IsDocumentPlayingAudio: true };
+    internal bool IsPlaying => browser?.CoreWebView2 is { IsDocumentPlayingAudio: true };
 
-    /// <summary>The browser's processes, which do nearly all of the work.</summary>
-    public static IReadOnlyList<int> Processes
+    internal IReadOnlyList<int> Processes => browser?.CoreWebView2 is null || environment is null ? [] : [.. environment.GetProcessInfos().Select(p => p.ProcessId)];
+
+    public WebToolView(WebSite site)
     {
-        get
-        {
-            if (current?.browser?.CoreWebView2 is null || environment is null) return [];
-            try { return [.. environment.GetProcessInfos().Select(p => p.ProcessId)]; }
-            catch (Exception error) when (error is COMException or InvalidOperationException) { return []; } // It just ended.
-        }
-    }
-
-    public YouTubeView()
-    {
-        current = this;
+        this.site = site;
+        site.View = this;
         InitializeComponent();
+        TitleText.Text = site.Name;
+        GuestButton.Visibility = site.Guests ? Visibility.Visible : Visibility.Collapsed;
+        AccountButton.Margin = site.Guests ? new(0, 0, 6, 0) : default;
+        Set(HomeButton, ToolTipProperty, () => F($"{site.Name} home"));
+        Set(HomeButton, System.Windows.Automation.AutomationProperties.NameProperty, () => F($"{site.Name} home"));
+        Set(CloseButton, ContentProperty, () => F($"Close {site.Name}"));
+        Set(OpeningText, TextBlock.TextProperty, () => F($"Opening {site.Name}…"));
         ShowStart();
+        Place.SizeChanged += (_, _) => Fit();
+        watch.Tick += async (_, _) => await CheckAccount();
         Appearance.Changed += UseTheme;
         FullScreen.Changed += () => Toolbar.Visibility = FullScreen.On ? Visibility.Collapsed : Visibility.Visible;
         // A shortcut can open another tool while a video fills the screen.
@@ -50,13 +55,15 @@ public partial class YouTubeView : UserControl
             FullScreen.Set(false);
             _ = browser?.CoreWebView2?.ExecuteScriptAsync("document.exitFullscreen()");
         };
+        // Without guests there is nothing to choose.
+        if (!site.Guests) _ = Start(asGuest: false);
     }
 
     // ---- The choice
 
     private void ShowStart(Func<string>? problem = null, bool missing = false)
     {
-        var known = AppSettings.Current.YouTubeSignedIn;
+        var known = site.SignedIn.Get();
         Set(AccountText, TextBlock.TextProperty, () => known ? T("Your account") : T("Sign in"));
         if (problem is not null) Set(ProblemText, TextBlock.TextProperty, problem);
         ProblemPanel.Visibility = problem is null ? Visibility.Collapsed : Visibility.Visible;
@@ -81,27 +88,33 @@ public partial class YouTubeView : UserControl
         try
         {
             CoreWebView2Environment.GetAvailableBrowserVersionString();
-            environment ??= await CoreWebView2Environment.CreateAsync(null, Path.Combine(AppInfo.DataFolder, "youtube"), new CoreWebView2EnvironmentOptions { Language = IsVietnamese ? "vi" : "en" });
+            environment ??= await CoreWebView2Environment.CreateAsync(null, Path.Combine(AppInfo.DataFolder, site.Folder), new CoreWebView2EnvironmentOptions { Language = IsVietnamese ? "vi" : "en" });
             if (browser != made) return; // Closed meanwhile.
-            var options = environment.CreateCoreWebView2ControllerOptions();
-            options.ProfileName = asGuest ? "Guest" : "Account";
-            options.IsInPrivateModeEnabled = asGuest;
             Place.Child = made;
-            await made.EnsureCoreWebView2Async(environment, options);
+            await made.EnsureCoreWebView2Async(environment, Options(environment));
             if (browser != made) return;
             Prepare(made.CoreWebView2);
             await CountNetwork(made.CoreWebView2);
             if (browser != made) return;
-            made.CoreWebView2.Navigate(asGuest || AppSettings.Current.YouTubeSignedIn ? Sites.Home : Sites.SignIn);
+            made.CoreWebView2.Navigate(asGuest || site.SignedIn.Get() ? site.Home : site.SignInPage);
+            if (site.SignInScript is not null) watch.Start();
         }
-        catch (WebView2RuntimeNotFoundException) { Close(() => T("YouTube needs Microsoft Edge WebView2, a free part of Windows that is missing on this PC."), missing: true); }
+        catch (WebView2RuntimeNotFoundException) { Close(() => F($"{site.Name} needs Microsoft Edge WebView2, a free part of Windows that is missing on this PC."), missing: true); }
         catch (Exception error) when (error is COMException or IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or DllNotFoundException)
         {
             if (browser != made) return;
-            ErrorLog.Write(error, "YouTube wasn't opened");
+            ErrorLog.Write(error, $"{site.Name} wasn't opened");
             environment = null;
-            Close(() => F($"YouTube couldn't be opened. {error.Message}"));
+            Close(() => F($"{site.Name} couldn't be opened. {error.Message}"));
         }
+    }
+
+    private CoreWebView2ControllerOptions Options(CoreWebView2Environment from)
+    {
+        var options = from.CreateCoreWebView2ControllerOptions();
+        options.ProfileName = guest ? "Guest" : "Account";
+        options.IsInPrivateModeEnabled = guest;
+        return options;
     }
 
     private void GetRuntime(object sender, RoutedEventArgs e) => AppInfo.Open("https://developer.microsoft.com/microsoft-edge/webview2/consumer/");
@@ -115,37 +128,64 @@ public partial class YouTubeView : UserControl
         page.Settings.IsPasswordAutosaveEnabled = false;
         page.Settings.IsGeneralAutofillEnabled = false;
         UseTheme();
+        Fit();
         page.HistoryChanged += (_, _) => (BackButton.IsEnabled, ForwardButton.IsEnabled) = (page.CanGoBack, page.CanGoForward);
         page.ContainsFullScreenElementChanged += (_, _) => FullScreen.Set(page.ContainsFullScreenElement && IsLoaded);
         page.NavigationStarting += (_, e) =>
         {
-            if (e.Uri == "about:blank" || Sites.StaysHere(e.Uri, page.Source)) return;
+            if (e.Uri == "about:blank" || site.StaysHere(e.Uri, page.Source)) return;
             e.Cancel = true;
             if (e.IsUserInitiated) OpenOutside(e.Uri);
         };
-        page.NewWindowRequested += (_, e) =>
+        page.NewWindowRequested += async (_, e) =>
         {
             e.Handled = true;
-            if (Sites.IsYouTube(e.Uri) && Sites.StaysHere(e.Uri, null)) page.Navigate(e.Uri);
+            if (site.OwnWindow(e.Uri)) await OpenWindow(e);
+            else if (site.IsHere(e.Uri) && site.StaysHere(e.Uri, null)) page.Navigate(e.Uri);
             else if (e.IsUserInitiated) OpenOutside(e.Uri);
         };
-        page.NavigationCompleted += async (_, _) =>
-        {
-            if (guest || !Sites.IsYouTube(page.Source)) return;
-            try
-            {
-                var cookies = await page.CookieManager.GetCookiesAsync(Sites.Home);
-                RememberAccount(cookies.Any(c => c.Name is "LOGIN_INFO" or "SAPISID"));
-            }
-            catch (Exception error) when (error is COMException or InvalidOperationException) { } // Closed meanwhile.
-        };
+        page.NavigationCompleted += async (_, _) => await CheckAccount();
         page.ProcessFailed += (_, e) =>
         {
             // The other kinds start again by themselves.
             if (e.ProcessFailedKind is not (CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited)) return;
             if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) environment = null;
-            Dispatcher.BeginInvoke(() => Close(() => T("YouTube stopped unexpectedly. Please open it again.")));
+            Dispatcher.BeginInvoke(() => Close(() => F($"{site.Name} stopped unexpectedly. Please open it again.")));
         };
+    }
+
+    private async Task CheckAccount()
+    {
+        if (guest || browser?.CoreWebView2 is not { } page || !site.IsHere(page.Source)) return;
+        try
+        {
+            var cookies = await page.CookieManager.GetCookiesAsync(site.Home);
+            if (browser?.CoreWebView2 != page) return;
+            var signedIn = site.HasAccount(cookies.Where(c => c.Value.Length > 0).Select(c => c.Name).ToHashSet());
+            // The page can offer it for a moment while it loads.
+            offers = signedIn && site.SignedOutScript is { } look && await page.ExecuteScriptAsync(look) == "true" ? offers + 1 : 0;
+            if (browser?.CoreWebView2 != page) return;
+            signedIn &= offers < 6;
+            RememberAccount(signedIn);
+            if (!signedIn && site.SignInScript is { } script && IsLoaded) await page.ExecuteScriptAsync(script);
+        }
+        catch (Exception error) when (error is COMException or InvalidOperationException) { } // Closed meanwhile.
+    }
+
+    private async Task OpenWindow(CoreWebView2NewWindowRequestedEventArgs e)
+    {
+        if (environment is null || Window.GetWindow(this) is not { } owner) return;
+        var made = browser;
+        using var wait = e.GetDeferral();
+        var window = new SmallWindow(owner, e.WindowFeatures.HasSize ? e.WindowFeatures.Width : 0, e.WindowFeatures.HasSize ? e.WindowFeatures.Height : 0);
+        windows.Add(window);
+        window.Closed += (_, _) => windows.Remove(window);
+        try
+        {
+            var page = await window.OpenAsync(environment, Options(environment));
+            if (browser == made) e.NewWindow = page;
+        }
+        catch (Exception error) when (error is COMException or InvalidOperationException or ObjectDisposedException) { window.Close(); } // Closed meanwhile.
     }
 
     /// <summary>Adds the page's traffic to what the app uses. Windows itself tells it only to administrators.</summary>
@@ -170,22 +210,27 @@ public partial class YouTubeView : UserControl
         await page.CallDevToolsProtocolMethodAsync("Network.enable", """{"maxTotalBufferSize":0,"maxResourceBufferSize":0}""");
     }
 
+    private void Fit()
+    {
+        if (site.LeastWidth > 0 && Place.ActualWidth > 0 && browser?.CoreWebView2 is not null) browser.ZoomFactor = Math.Clamp(Place.ActualWidth / site.LeastWidth, 0.6, 1);
+    }
+
     private static void OpenOutside(string address)
     {
-        if (Sites.IsWebPage(address)) AppInfo.Open(address);
+        if (WebSite.IsWebPage(address)) AppInfo.Open(address);
     }
 
     private void RememberAccount(bool signedIn)
     {
-        if (AppSettings.Current.YouTubeSignedIn == signedIn) return;
-        AppSettings.Current.YouTubeSignedIn = signedIn;
+        if (site.SignedIn.Get() == signedIn) return;
+        site.SignedIn.Set(signedIn);
         AppSettings.Current.SaveSoon();
         ShowWho();
     }
 
     private void ShowWho()
     {
-        var (visitor, signedIn) = (guest, AppSettings.Current.YouTubeSignedIn);
+        var (visitor, signedIn) = (guest, site.SignedIn.Get());
         Set(WhoText, TextBlock.TextProperty, () => visitor ? T("Guest") : signedIn ? T("Your account") : T("Not signed in"));
         SignOutButton.Visibility = !visitor && signedIn ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -199,6 +244,8 @@ public partial class YouTubeView : UserControl
     private void Close(Func<string>? problem = null, bool missing = false)
     {
         FullScreen.Set(false);
+        watch.Stop();
+        foreach (var window in windows.ToList()) window.Close();
         var old = browser;
         browser = null;
         Place.Child = null;
@@ -212,18 +259,18 @@ public partial class YouTubeView : UserControl
 
     private void Reload(object sender, RoutedEventArgs e) => browser?.CoreWebView2?.Reload();
 
-    private void GoToStart(object sender, RoutedEventArgs e) => browser?.CoreWebView2?.Navigate(Sites.Home);
+    private void GoToStart(object sender, RoutedEventArgs e) => browser?.CoreWebView2?.Navigate(site.Home);
 
     private void CloseClicked(object sender, RoutedEventArgs e) => Close();
 
     private async void SignOut(object sender, RoutedEventArgs e)
     {
         if (browser?.CoreWebView2 is not { } page) return;
-        if (MessageBox.Show(Window.GetWindow(this)!, T("Sign out of YouTube on this PC?"), T("Sign out"), MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
+        if (MessageBox.Show(Window.GetWindow(this)!, F($"Sign out of {site.Name} on this PC?"), T("Sign out"), MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
         try { await page.Profile.ClearBrowsingDataAsync(); }
         catch (Exception error) when (error is COMException or InvalidOperationException)
         {
-            Close(() => F($"YouTube couldn't be opened. {error.Message}"));
+            Close(() => F($"{site.Name} couldn't be opened. {error.Message}"));
             return;
         }
         RememberAccount(false);

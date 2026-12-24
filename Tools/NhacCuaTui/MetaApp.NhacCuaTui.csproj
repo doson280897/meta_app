@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../Web/MetaApp.Web.csproj" />
+    <InternalsVisibleTo Include="MetaApp.Tests" />
+  </ItemGroup>
+</Project>
