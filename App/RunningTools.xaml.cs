@@ -23,7 +23,9 @@ public partial class RunningTools : UserControl
     {
         public required Tool Tool;
         public required RunningWork Work;
-        public required Button Bubble, PauseButton, CloseButton;
+        public required Button Bubble, PauseButton;
+        /// <summary>The bubble together with its close button.</summary>
+        public required Grid Holder;
         public required Border Card;
         public required TextBlock Title, Line, Badge;
         public required Ring[] Rings;
@@ -98,6 +100,8 @@ public partial class RunningTools : UserControl
         badgeBack.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
         var bubbleRing = new Ring();
         var bubble = new Button { Style = (Style)Resources["Bubble"], Content = new Grid { Children = { Icon(20), bubbleRing, badgeBack } } };
+        var quickClose = new Button { Style = (Style)Resources["BubbleClose"] };
+        var holder = new Grid { Margin = new(6, 0, 6, 0), Background = Brushes.Transparent, Children = { bubble, quickClose } };
 
         Button CardButton(string icon) => new() { Style = (Style)Resources["CardButton"], Content = icon };
         var (pause, reopen, fold, close) = (CardButton(""), CardButton("\uE8A7"), CardButton("\uE921"), CardButton("\uE711"));
@@ -122,13 +126,21 @@ public partial class RunningTools : UserControl
         var card = new Border { Width = CardWidth, Height = CardHeight, CornerRadius = new(12), Cursor = Cursors.SizeAll, Child = front, Effect = new DropShadowEffect { BlurRadius = 22, ShadowDepth = 5, Direction = 270, Opacity = 0.4 } };
         card.SetResourceReference(Border.BackgroundProperty, "SolidBackgroundFillColorBaseBrush");
 
-        var item = new Item { Tool = tool, Work = work, Bubble = bubble, PauseButton = pause, CloseButton = close, Card = card, Title = title, Line = line, Badge = badge, Rings = [bubbleRing, cardRing] };
+        var item = new Item { Tool = tool, Work = work, Bubble = bubble, Holder = holder, PauseButton = pause, Card = card, Title = title, Line = line, Badge = badge, Rings = [bubbleRing, cardRing] };
         Set(fold, ToolTipProperty, () => T("Make it a bubble"));
         Set(fold, AutomationProperties.NameProperty, () => F($"Make {T(tool.Title)} a bubble"));
         Set(reopen, ToolTipProperty, () => F($"Open {T(tool.Title)}"));
         Set(reopen, AutomationProperties.NameProperty, () => F($"Open {T(tool.Title)}"));
-        Set(close, ToolTipProperty, () => F($"Close {T(tool.Title)}"));
-        Set(close, AutomationProperties.NameProperty, () => F($"Close {T(tool.Title)}"));
+        foreach (var button in new[] { close, quickClose })
+        {
+            Set(button, ToolTipProperty, () => F($"Close {T(tool.Title)}"));
+            Set(button, AutomationProperties.NameProperty, () => F($"Close {T(tool.Title)}"));
+            button.Click += (_, _) =>
+            {
+                Remove(item);
+                item.Work.Close();
+            };
+        }
         Set(bubble, AutomationProperties.NameProperty, () => F($"{T(tool.Title)} is running"));
         bubble.Click += (_, _) =>
         {
@@ -148,13 +160,8 @@ public partial class RunningTools : UserControl
             Show(item);
             await change(item.Work.Paused);
         };
-        close.Click += (_, _) =>
-        {
-            Remove(item);
-            item.Work.Close();
-        };
         LetMove(item);
-        Bubbles.Children.Add(bubble);
+        Bubbles.Children.Add(holder);
         Cards.Children.Add(card);
         Dispatcher.BeginInvoke(PlaceCards);
         RoomChanged?.Invoke(BubbleRow);
@@ -165,7 +172,7 @@ public partial class RunningTools : UserControl
     {
         if (!items.Remove(item)) return;
         open.Remove(item.Tool);
-        Bubbles.Children.Remove(item.Bubble);
+        Bubbles.Children.Remove(item.Holder);
         Cards.Children.Remove(item.Card);
         PlaceCards();
         if (items.Count == 0) RoomChanged?.Invoke(0);
