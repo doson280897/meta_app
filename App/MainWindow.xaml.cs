@@ -48,7 +48,6 @@ public partial class MainWindow : Window
     {
         if (tool == current) return;
         FullScreen.Set(false);
-        var before = current;
         current = tool;
         if (tool.Group is not null)
         {
@@ -61,7 +60,6 @@ public partial class MainWindow : Window
         // Only pages of the app itself have a tab. For everything else, none is selected.
         foreach (var (page, tab) in tabs) tab.IsChecked = page == tool;
         if (!views.TryGetValue(tool, out var view)) views[tool] = view = tool.Create();
-        if (view is HomeView home && before is not null) home.Running.CameFrom(before);
         Show(view, tool);
     }
 

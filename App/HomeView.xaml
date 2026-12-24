@@ -179,6 +179,6 @@
     </Grid>
   </DockPanel>
   <!-- In front of everything, but only its bubbles and popups take clicks. -->
-  <app:RunningTools x:Name="Running" x:FieldModifier="internal" />
+  <app:RunningTools x:Name="Running" />
   </Grid>
 </UserControl>

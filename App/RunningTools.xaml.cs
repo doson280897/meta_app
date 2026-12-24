@@ -46,6 +46,8 @@ public partial class RunningTools : UserControl
         timer.Tick += (_, _) => Look();
         Loaded += (_, _) => // Each time the main page opens.
         {
+            open.Clear(); // Only the bubbles, until the user clicks one.
+            PlaceCards();
             timer.Start();
             Look();
         };
@@ -55,18 +57,6 @@ public partial class RunningTools : UserControl
         {
             foreach (var item in items) Show(item);
         };
-    }
-
-    /// <summary>
-    /// The user came to the main page from this tool, so its popup opens. The others become bubbles, so that
-    /// many tools don't cover the page. Popups that the user moved stay.
-    /// </summary>
-    public void CameFrom(Tool tool)
-    {
-        if (tool.Work is null) return;
-        open.RemoveWhere(t => items.Find(i => i.Tool == t) is not { Place: not null });
-        open.Add(tool);
-        PlaceCards();
     }
 
     /// <summary>Asks the tools what they do now.</summary>
