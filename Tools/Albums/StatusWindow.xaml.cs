@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using MetaApp.Core;
 using static MetaApp.Core.Texts;
 
 namespace MetaApp.Tools.Albums;
@@ -14,6 +15,7 @@ public partial class StatusWindow : Window
     public StatusWindow(SavedPage page)
     {
         InitializeComponent();
+        Centered.Keep(this);
         PageName.Text = page.Name;
         PageName.ToolTip = page.Title;
         Address.Text = page.Requested.IsFile ? page.Requested.LocalPath : page.Requested.AbsoluteUri;

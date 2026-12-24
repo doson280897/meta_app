@@ -2,6 +2,16 @@
 
 The app shows the part of the newest version in its update window.
 
+## 0.2.8
+
+- **Invoice Products: fold long invoices.** Click an invoice to hide or show its products. The new button beside "By invoice" folds all of them, so you see one line per invoice
+- **The update window stays in the middle** of the main window when the news appear, and never leaves the screen. The same goes for the windows of Albums
+
+### Tiếng Việt
+
+- **Hàng hóa trong hóa đơn: thu gọn hóa đơn dài.** Bấm vào một hóa đơn để ẩn hoặc hiện hàng hóa. Nút mới bên cạnh "Theo hóa đơn" thu gọn tất cả, mỗi hóa đơn chỉ còn một dòng
+- **Cửa sổ cập nhật luôn ở giữa** cửa sổ chính khi phần tin mới hiện ra, và không bao giờ ra ngoài màn hình. Các cửa sổ của Album cũng vậy
+
 ## 0.2.7
 
 - **New tool: Invoice Products**, in the group Accounting. It lists the products of all your invoices in one window: from PDF and XML files, in English or Vietnamese, in folders, ZIP files and ZIP files inside them

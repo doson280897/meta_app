@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using static MetaApp.Core.Texts;
@@ -9,6 +10,7 @@ public sealed class ProductGroup(InvoiceFile file, IReadOnlyList<Item> items)
 {
     public InvoiceFile File => file;
     public Invoice? Invoice => file.Invoice;
+    public bool HasProducts => items.Count > 0;
     public decimal Sum { get; } = items.Sum(ProductColumns.Amount);
 
     public string Number => Invoice is { Number.Length: > 0 } invoice ? invoice.Number : "–";
@@ -24,14 +26,28 @@ public sealed class ProductGroup(InvoiceFile file, IReadOnlyList<Item> items)
 }
 
 /// <summary>One line of the list: a product. Without one it only says that the file has no products.</summary>
-public sealed class ProductRow(ProductGroup group, Item? item, int order)
+public sealed class ProductRow(ProductGroup group, Item? item, int order) : INotifyPropertyChanged
 {
     private string? search;
+    private bool isOpen = true;
+    public event PropertyChangedEventHandler? PropertyChanged;
     public ProductGroup Group => group;
     public Item? Product => item;
     public int Order => order;
     /// <summary>The line of the invoice itself, above its products.</summary>
     public bool IsHeading { get; init; }
+    /// <summary>For the line of an invoice: its products are shown below it.</summary>
+    public bool IsOpen
+    {
+        get => isOpen;
+        set
+        {
+            if (isOpen == value) return;
+            isOpen = value;
+            PropertyChanged?.Invoke(this, new(nameof(IsOpen)));
+        }
+    }
+    public bool CanFold => IsHeading && group.HasProducts;
     public object? this[string column] => ProductColumns.Value(this, column);
 
     /// <summary>Everything about the product and its invoice, without accents.</summary>

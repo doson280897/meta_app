@@ -35,6 +35,7 @@ public partial class AppUpdateWindow : Window
     private AppUpdateWindow()
     {
         InitializeComponent();
+        Centered.Keep(this);
         AutomaticSwitch.IsChecked = AppSettings.Current.CheckForUpdates;
         AutomaticSwitch.Checked += (_, _) => UpdateWatch.SetAutomatic(true);
         AutomaticSwitch.Unchecked += (_, _) => UpdateWatch.SetAutomatic(false);

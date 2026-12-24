@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.IO;
@@ -19,7 +20,12 @@ public partial class ProductsView : UserControl
     private readonly DispatcherTimer typing = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private static readonly CellText Cell = new();
     private List<ProductRow> rows = [];
-    private List<ProductRow> shown = [];
+    /// <summary>What the list shows now, and all rows that fit, also those of folded invoices.</summary>
+    private ObservableCollection<ProductRow> shown = [];
+    private List<ProductRow> found = [];
+    private ILookup<ProductGroup, ProductRow> products = Array.Empty<ProductRow>().ToLookup(r => r.Group);
+    /// <summary>Invoices that were clicked, so they aren't like the others. A search opens all, until one is clicked.</summary>
+    private readonly HashSet<InvoiceFile> clicked = [], clickedInSearch = [];
     private int repeated, build;
     private Func<string> message = () => "";
 
@@ -27,14 +33,14 @@ public partial class ProductsView : UserControl
     {
         InitializeComponent();
         InvoiceSource.AcceptDrops(this);
-        GroupButton.IsChecked = !AppSettings.Current.ProductsInOneList;
+        ShowSettings();
         typing.Tick += (_, _) => { typing.Stop(); Filter(); };
         InvoiceSession.Changed += async () => await Build();
-        AppSettings.Replaced += () => { GroupButton.IsChecked = !AppSettings.Current.ProductsInOneList; ShowRows(); };
+        AppSettings.Replaced += () => { ShowSettings(); ShowRows(); };
         SizeChanged += (_, _) =>
         {
             Heading.Visibility = ActualHeight < 430 ? Visibility.Collapsed : Visibility.Visible;
-            SearchBar.Width = Math.Clamp(ActualWidth - 400, 160, 420);
+            SearchBar.Width = Math.Clamp(ActualWidth - 450, 140, 420);
         };
         Products.SizeChanged += (_, _) => FitName();
         Changed += ShowRows;
@@ -42,6 +48,12 @@ public partial class ProductsView : UserControl
         ColumnsButton.Checked += (_, _) => { ShowChoices(); ColumnsPopup.IsOpen = true; };
         ColumnsButton.Unchecked += (_, _) => ColumnsPopup.IsOpen = false;
         _ = Build();
+    }
+
+    private void ShowSettings()
+    {
+        var (group, fold) = (!AppSettings.Current.ProductsInOneList, AppSettings.Current.ProductsFolded);
+        (GroupButton.IsChecked, FoldButton.IsChecked) = (group, fold);
     }
 
     private async Task Build()
@@ -62,6 +74,7 @@ public partial class ProductsView : UserControl
     private void ShowRows()
     {
         ShowColumns();
+        FoldButton.Visibility = IsGrouped ? Visibility.Visible : Visibility.Collapsed;
         var doubtful = rows.Select(r => r.Group).Distinct().Count(g => !g.IsSure);
         CheckButton.Visibility = doubtful > 0 ? Visibility.Visible : Visibility.Collapsed;
         CheckButton.Content = F($"To check  {doubtful:N0}");
@@ -74,27 +87,63 @@ public partial class ProductsView : UserControl
     /// <summary>Makes the list that is shown. The invoices are rows of it, because groups of a DataGrid take seconds to appear.</summary>
     private void Filter()
     {
-        var found = rows.Where(r => (CheckButton.IsChecked != true || !r.Group.IsSure) && words.All(r.Search.Contains));
+        found = [.. rows.Where(r => (CheckButton.IsChecked != true || !r.Group.IsSure) && words.All(r.Search.Contains))];
         var column = Products.Columns.FirstOrDefault(c => c.SortDirection is not null);
         var order = column is null ? null : new Order(column.SortMemberPath, column.SortDirection == ListSortDirection.Descending);
-        shown = IsGrouped
-            ? [.. found.GroupBy(r => r.Group).SelectMany(g => Sorted(g.Where(r => r.Product is not null)).Prepend(new(g.Key, null, -1) { IsHeading = true }))]
-            : [.. Sorted(found)];
+        if (order is not null) found = [.. found.Order(order)];
+        products = found.Where(r => r.Product is not null).ToLookup(r => r.Group);
+        shown = !IsGrouped ? [.. found] : [.. found.GroupBy(r => r.Group).OrderBy(g => g.Min(r => r.Order)).SelectMany(g =>
+        {
+            var heading = new ProductRow(g.Key, null, -1) { IsHeading = true, IsOpen = IsOpen(g.Key) };
+            return heading.IsOpen ? products[g.Key].Prepend(heading) : [heading];
+        })];
         Products.ItemsSource = shown;
         Products.Visibility = shown.Count > 0 ? Visibility.Visible : Visibility.Hidden;
         Empty.Text = shown.Count > 0 ? "" : rows.Count == 0 ? T("Open your invoices to see all their products here.") : T("Nothing found");
         SelectionMoved();
+    }
 
-        IEnumerable<ProductRow> Sorted(IEnumerable<ProductRow> some) => order is null ? some : some.Order(order);
+    private HashSet<InvoiceFile> Clicked => words.Length > 0 ? clickedInSearch : clicked;
+    private bool IsOpen(ProductGroup group) => (words.Length == 0 && FoldButton.IsChecked == true) == Clicked.Contains(group.File);
+
+    /// <summary>Shows or hides the products of one invoice. Only their rows change, so the list doesn't move.</summary>
+    private void Fold(ProductRow heading)
+    {
+        if (!heading.CanFold || shown.IndexOf(heading) is not (>= 0 and var at)) return;
+        if (!Clicked.Remove(heading.Group.File)) Clicked.Add(heading.Group.File);
+        heading.IsOpen = !heading.IsOpen;
+        if (heading.IsOpen) foreach (var row in products[heading.Group]) shown.Insert(++at, row);
+        else for (var last = at + products[heading.Group].Count(); last > at; last--) shown.RemoveAt(last);
+    }
+
+    private void FoldPressed(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is ProductRow row) Fold(row);
+    }
+
+    private void FoldClicked(object sender, MouseButtonEventArgs e) => FoldPressed(sender, e);
+
+    private void FoldAllChanged(object sender, RoutedEventArgs e)
+    {
+        clicked.Clear();
+        clickedInSearch.Clear();
+        // While searching, "only invoices" folds what was found.
+        if (words.Length > 0 && FoldButton.IsChecked == true) clickedInSearch.UnionWith(found.Select(r => r.Group.File));
+        if (AppSettings.Current.ProductsFolded != (FoldButton.IsChecked == true))
+        {
+            AppSettings.Current.ProductsFolded = FoldButton.IsChecked == true;
+            AppSettings.Current.SaveSoon();
+        }
+        Filter();
     }
 
     private void SelectionMoved(object? sender = null, SelectionChangedEventArgs? e = null)
     {
         var chosen = Products.SelectedItems.Count > 1 ? Products.SelectedItems : null;
-        var counted = chosen?.OfType<ProductRow>().ToList() ?? shown;
-        var products = counted.Where(r => r.Product is not null).ToList();
-        var sums = products.GroupBy(r => r.Group.Invoice!.Currency).OrderBy(g => g.Key != "VND").Select(g => $"{ProductColumns.Text(g.Sum(r => ProductColumns.Amount(r.Product!)))} {g.Key}").ToList();
-        var (count, invoices) = (products.Count, counted.Select(r => r.Group).Distinct().Count());
+        var counted = chosen?.OfType<ProductRow>().ToList() ?? found;
+        var goods = counted.Where(r => r.Product is not null).ToList();
+        var sums = goods.GroupBy(r => r.Group.Invoice!.Currency).OrderBy(g => g.Key != "VND").Select(g => $"{ProductColumns.Text(g.Sum(r => ProductColumns.Amount(r.Product!)))} {g.Key}").ToList();
+        var (count, invoices) = (goods.Count, counted.Select(r => r.Group).Distinct().Count());
         message = () => count == 0 ? "" : string.Join("  ·  ", new[]
         {
             chosen is null ? F($"{count:N0} products in {invoices:N0} files") : F($"{count:N0} selected"),
@@ -106,6 +155,7 @@ public partial class ProductsView : UserControl
     private void SearchChanged(object sender, TextChangedEventArgs e)
     {
         SearchHint.Visibility = Search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (Search.Text.Trim().Length == 0) clickedInSearch.Clear();
         words = Piece.Fold(Search.Text).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         typing.Stop();
         typing.Start();
@@ -130,7 +180,7 @@ public partial class ProductsView : UserControl
     {
         // Not for a double-click on a title or the scroll bar.
         for (var at = e.OriginalSource as DependencyObject; at is Visual; at = VisualTreeHelper.GetParent(at))
-            if (at is DataGridRow { Item: ProductRow row }) { Open(row.Group.File); return; }
+            if (at is DataGridRow { Item: ProductRow { IsHeading: false } row }) { Open(row.Group.File); return; }
     }
 
     private void CopyRow(object? sender, DataGridRowClipboardEventArgs e)

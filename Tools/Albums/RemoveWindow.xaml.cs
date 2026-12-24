@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media.Animation;
+using MetaApp.Core;
 using static MetaApp.Core.Texts;
 
 namespace MetaApp.Tools.Albums;
@@ -21,6 +22,7 @@ public partial class RemoveWindow : Window
     public RemoveWindow(string heading, Func<IProgress<RemovalStep>, CancellationToken, Task<RemovalResult>> work, Func<RemovalResult, string> summary)
     {
         InitializeComponent();
+        Centered.Keep(this);
         Heading.Text = heading;
         // The last reports may arrive after the end.
         var progress = new Progress<RemovalStep>(step => { if (!finished) Show(step); });

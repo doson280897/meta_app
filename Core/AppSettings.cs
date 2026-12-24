@@ -79,6 +79,8 @@ public sealed class AppSettings
     public List<string>? ProductColumns { get; set; }
     /// <summary>All products in one list instead of below their invoices.</summary>
     public bool ProductsInOneList { get; set; }
+    /// <summary>Show only the invoices until one is clicked.</summary>
+    public bool ProductsFolded { get; set; }
     /// <summary>The browser of the YouTube tool has an account. The account itself is only in the browser's own storage.</summary>
     public bool YouTubeSignedIn { get; set; }
     /// <summary>The same for the NhacCuaTui tool.</summary>
@@ -107,7 +109,7 @@ public sealed class AppSettings
         DownloadsAtOnce = other.DownloadsAtOnce;
         (InvoiceNamePattern, RenameInvoicesHere, InvoiceColumns) = (other.InvoiceNamePattern, other.RenameInvoicesHere, other.InvoiceColumns);
         (SheetPerInvoice, OwnTaxCode) = (other.SheetPerInvoice, other.OwnTaxCode);
-        (ProductColumns, ProductsInOneList) = (other.ProductColumns, other.ProductsInOneList);
+        (ProductColumns, ProductsInOneList, ProductsFolded) = (other.ProductColumns, other.ProductsInOneList, other.ProductsFolded);
         (Monitor.AlwaysOnTop, Monitor.Opacity, Monitor.IntervalSeconds) = (other.Monitor.AlwaysOnTop, other.Monitor.Opacity, other.Monitor.IntervalSeconds);
         if (AlbumFolder.Length == 0 && Directory.Exists(other.AlbumFolder)) AlbumFolder = other.AlbumFolder;
         Save();

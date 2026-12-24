@@ -24,6 +24,7 @@ public partial class UpdateWindow : Window
     public UpdateWindow(IEnumerable<SavedPage> pages, Action stop)
     {
         InitializeComponent();
+        Centered.Keep(this);
         this.stop = stop;
         foreach (var page in pages) lines[page] = AddLine(page);
         ShowTotals();
