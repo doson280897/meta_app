@@ -59,6 +59,16 @@ public static partial class Texts
         ["Images and video"] = "Hình ảnh và video",
         ["Social"] = "Mạng xã hội",
 
+        // Running tools on the main page
+        ["Pause"] = "Tạm dừng",
+        ["Resume"] = "Tiếp tục",
+        ["Paused"] = "Đã tạm dừng",
+        ["Open {0}"] = "Mở {0}",
+        ["{0} is running"] = "{0} đang chạy",
+        ["Make it a bubble"] = "Thu thành bong bóng",
+        ["Make {0} a bubble"] = "Thu {0} thành bong bóng",
+        ["Nothing is playing"] = "Không phát gì",
+
         // Tools that show a web site
         ["Playing now"] = "Đang phát",
         ["Sign in"] = "Đăng nhập",

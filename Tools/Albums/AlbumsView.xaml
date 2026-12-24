@@ -263,8 +263,9 @@
     <Border x:Name="DownloadBar" DockPanel.Dock="Bottom" Style="{StaticResource Card}" Padding="16,10" Margin="0,16,0,0"
             Visibility="Collapsed">
       <DockPanel>
-        <Button x:Name="DownloadBarButton" Width="152" DockPanel.Dock="Right" Click="DownloadBarClicked" Margin="16,0,0,0"
+        <Button x:Name="DownloadBarButton" Width="152" DockPanel.Dock="Right" Click="DownloadBarClicked" Margin="8,0,0,0"
                 VerticalAlignment="Center" />
+        <Button x:Name="PauseButton" Width="116" DockPanel.Dock="Right" Click="PauseDownload" Margin="16,0,0,0" VerticalAlignment="Center" />
         <StackPanel VerticalAlignment="Center">
           <TextBlock x:Name="DownloadText" Style="{StaticResource Body}" FontSize="13" TextWrapping="NoWrap"
                      TextTrimming="CharacterEllipsis" />

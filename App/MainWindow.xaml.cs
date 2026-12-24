@@ -48,6 +48,7 @@ public partial class MainWindow : Window
     {
         if (tool == current) return;
         FullScreen.Set(false);
+        var before = current;
         current = tool;
         if (tool.Group is not null)
         {
@@ -60,6 +61,7 @@ public partial class MainWindow : Window
         // Only pages of the app itself have a tab. For everything else, none is selected.
         foreach (var (page, tab) in tabs) tab.IsChecked = page == tool;
         if (!views.TryGetValue(tool, out var view)) views[tool] = view = tool.Create();
+        if (view is HomeView home && before is not null) home.Running.CameFrom(before);
         Show(view, tool);
     }
 
@@ -72,7 +74,12 @@ public partial class MainWindow : Window
         Host.MaxWidth = tool.FillsWindow ? double.PositiveInfinity : tool.PageWidth;
         Host.Content = view;
         Scroller.ScrollToTop();
-        if (!Effects.On) return;
+        if (!Effects.On || tool.IsWebPage)
+        {
+            Host.BeginAnimation(OpacityProperty, null);
+            Host.RenderTransform.BeginAnimation(TranslateTransform.YProperty, null);
+            return;
+        }
 
         var duration = TimeSpan.FromMilliseconds(220);
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
@@ -81,7 +88,7 @@ public partial class MainWindow : Window
             new DoubleAnimation(14, 0, duration) { EasingFunction = ease });
     }
 
-    private static Thickness PageMargin(Tool tool) => tool.NarrowMargin ? new(14, 4, 14, 10) : new(36, tool == ToolCatalog.Home ? 30 : 10, 36, 4);
+    private static Thickness PageMargin(Tool tool) => tool.IsWebPage ? new(14, 4, 14, 10) : new(36, tool == ToolCatalog.Home ? 30 : 10, 36, 4);
 
     private WindowState stateBefore;
 

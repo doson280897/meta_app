@@ -11,17 +11,26 @@ public sealed record ToolGroup(string Title, string Icon)
     public static readonly ToolGroup Social = new("Social", "\uE716");
 }
 
+/// <summary>What a tool does while another page is open. The main page shows it as a bubble with a small popup.</summary>
+/// <param name="Title">What it works on, such as the name of a song.</param>
+/// <param name="Line">How far it is. "Paused" is added by itself.</param>
+/// <param name="Progress">From 0 to 1.</param>
+/// <param name="Close">Ends the work.</param>
+/// <param name="Pause">Pauses with true and goes on with false. Null when it can't be paused.</param>
+public sealed record RunningWork(string Title, string Line, double Progress, Action Close, Func<bool, Task>? Pause = null, bool Paused = false);
+
 /// <param name="Icon">A Segoe Fluent Icons / Segoe MDL2 Assets character.</param>
 /// <param name="Create">Called the first time the tool opens; the view is then kept.</param>
 /// <param name="Group">Where the main page lists it. Without a group it is a page of the app itself.</param>
 /// <param name="FillsWindow">The view uses the whole page area and scrolls by itself.</param>
 /// <param name="Keywords">More words that find the tool in the search.</param>
 /// <param name="PageWidth">The most width the view uses, unless it fills the window.</param>
-/// <param name="NarrowMargin">Leaves only a little space around the view, such as for videos.</param>
+/// <param name="IsWebPage">The view shows a web page in a window of its own. It gets more room, and doesn't slide into place, because that window can't follow.</param>
+/// <param name="Work">Tells what it does now, or null when nothing is running. Asked every second while the main page is visible.</param>
 /// <param name="Status">Gives a live line for its card. Asked every few seconds while the main page is visible.</param>
 public sealed record Tool(
     string Title, string Description, string Icon, Func<UserControl> Create, ToolGroup? Group = null, bool FillsWindow = false, string Keywords = "",
-    double PageWidth = 860, Func<Task<string>>? Status = null, bool NarrowMargin = false);
+    double PageWidth = 860, Func<Task<string>>? Status = null, bool IsWebPage = false, Func<Task<RunningWork?>>? Work = null);
 
 /// <summary>What a tool DLL offers to the app. Each DLL has one, and everything except the tools is optional.</summary>
 public abstract class ToolModule

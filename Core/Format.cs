@@ -28,4 +28,7 @@ public static class Format
         time.Days > 0 ? F($"{time.Days} d {time.Hours} h {time.Minutes} min")
         : time.Hours > 0 ? F($"{time.Hours} h {time.Minutes} min")
         : F($"{time.Minutes} min");
+
+    /// <summary>A place in a video or song, such as 3:07.</summary>
+    public static string Clock(double seconds) => TimeSpan.FromSeconds(seconds) is var time && time.TotalHours >= 1 ? $"{(int)time.TotalHours}:{time:mm\\:ss}" : $"{time:m\\:ss}";
 }

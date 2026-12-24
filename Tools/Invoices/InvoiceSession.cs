@@ -13,6 +13,7 @@ public static partial class InvoiceSession
 
     public static IReadOnlyList<InvoiceFile> Files { get; private set; } = [];
     public static bool IsLoading => loading is not null;
+    private static (int Done, int All) read;
     /// <summary>What can't be seen in the list of files, such as folders that were left out.</summary>
     public static string Remark => remark();
     private static Func<string> remark = () => "";
@@ -22,6 +23,13 @@ public static partial class InvoiceSession
     public static event Action<int, int>? Progress;
 
     public static void Stop() => loading?.Cancel();
+
+    /// <summary>For the main page. Both tools use the same files, so only the one that was opened last shows it.</summary>
+    internal static RunningWork? Work(string tool, string other)
+    {
+        if (!IsLoading || AppSettings.Current.RecentTools.FirstOrDefault(t => t == tool || t == other) != tool) return null;
+        return new(Texts.T(tool), read.All == 0 ? Texts.T("Looking for invoices…") : Texts.F($"Reading {read.Done:N0} of {read.All:N0} files"), read.All == 0 ? 0 : (double)read.Done / read.All, Stop);
+    }
 
     public static void Clear()
     {
@@ -35,9 +43,15 @@ public static partial class InvoiceSession
     {
         if (IsLoading) return;
         using var stop = loading = new CancellationTokenSource();
+        read = default;
         Changed?.Invoke();
         var known = Files;
-        var progress = new Progress<(int, int)>(p => { if (IsLoading) Progress?.Invoke(p.Item1, p.Item2); });
+        var progress = new Progress<(int, int)>(p =>
+        {
+            if (!IsLoading) return;
+            read = p;
+            Progress?.Invoke(p.Item1, p.Item2);
+        });
         try
         {
             (Files, remark) = await Task.Run(() => Load(paths, known, progress, stop.Token));

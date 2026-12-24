@@ -78,6 +78,7 @@ public partial class HomeView : UserControl
             ShowTools();
         };
         AppSettings.Replaced += ShowTools;
+        Running.RoomChanged += room => Body.Margin = new Thickness(0, 0, -14, room); // So no tool stays behind the bubbles.
         Changed += () =>
         {
             foreach (var card in data.Values) card.Status = ""; // It comes again in the other language.

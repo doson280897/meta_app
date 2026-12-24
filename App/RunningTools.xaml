@@ -1,0 +1,52 @@
+<UserControl x:Class="MetaApp.RunningTools"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:MetaApp.Core;assembly=MetaApp.Core"
+             xmlns:app="clr-namespace:MetaApp" Focusable="False">
+  <UserControl.Resources>
+    <Style x:Key="Bubble" TargetType="Button">
+      <Setter Property="Width" Value="52" />
+      <Setter Property="Height" Value="52" />
+      <Setter Property="Margin" Value="6,0" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid x:Name="All" RenderTransformOrigin="0.5,0.5">
+              <Grid.RenderTransform><ScaleTransform x:Name="Size" /></Grid.RenderTransform>
+              <Ellipse Fill="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+                <Ellipse.Effect><DropShadowEffect BlurRadius="14" ShadowDepth="3" Direction="270" Opacity="0.35" /></Ellipse.Effect>
+              </Ellipse>
+              <Ellipse Fill="{DynamicResource AccentSoftBrush}" />
+              <ContentPresenter />
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="Size" Storyboard.TargetProperty="ScaleX" To="1.1" Duration="0:0:0.12" />
+                  <DoubleAnimation Storyboard.TargetName="Size" Storyboard.TargetProperty="ScaleY" To="1.1" Duration="0:0:0.12" />
+                </Storyboard></BeginStoryboard></Trigger.EnterActions>
+                <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetName="Size" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.12" />
+                  <DoubleAnimation Storyboard.TargetName="Size" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.12" />
+                </Storyboard></BeginStoryboard></Trigger.ExitActions>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="CardButton" TargetType="Button" BasedOn="{StaticResource QuietButton}">
+      <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Width" Value="30" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Cursor" Value="Arrow" />
+    </Style>
+  </UserControl.Resources>
+  <Grid>
+    <StackPanel x:Name="Bubbles" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,10" />
+    <Canvas x:Name="Cards" />
+  </Grid>
+</UserControl>

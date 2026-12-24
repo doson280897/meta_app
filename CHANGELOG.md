@@ -2,6 +2,18 @@
 
 The app shows the part of the newest version in its update window.
 
+## 0.2.6
+
+- **Running tools stay in sight:** each one is a bubble at the bottom of the main page. Its small popup can be moved, and it pauses, resumes, opens or closes the tool
+- **Album downloads can be paused.** They go on where they were, also in the middle of a video
+- **Smoother YouTube:** videos come in a format that your graphics card can play, so the processor has less to do. YouTube and NhacCuaTui also open without jumping
+
+### Tiếng Việt
+
+- **Luôn thấy công cụ đang chạy:** mỗi công cụ là một bong bóng ở cuối trang chính. Cửa sổ nhỏ của nó có thể di chuyển, và dùng để tạm dừng, tiếp tục, mở lại hoặc đóng công cụ
+- **Có thể tạm dừng tải album.** Khi tiếp tục, ứng dụng tải từ chỗ đang dở, kể cả giữa một video
+- **YouTube mượt hơn:** video dùng định dạng mà card đồ họa của bạn phát được, nên bộ xử lý nhẹ việc hơn. YouTube và NhacCuaTui cũng mở ra mà không bị giật
+
 ## 0.2.5
 
 - **New tool: NhacCuaTui**, in the group Social. Listen to music from nhaccuatui.com with your account. It asks you to sign in the first time and then remembers you on this PC. The music goes on while you use another tool

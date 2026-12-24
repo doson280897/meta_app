@@ -103,6 +103,36 @@ public static partial class AlbumDownloader
     public static event Action<string>? Message;
 
     public static bool Running => running is not null;
+    /// <summary>Set while downloads are paused. Ends when they go on.</summary>
+    private static TaskCompletionSource? paused;
+    /// <summary>Interrupts long videos when downloads are paused. They continue from the same place.</summary>
+    private static CancellationTokenSource pausing = new();
+    public static bool Paused => paused is not null;
+
+    /// <summary>Holds downloads, or lets them go on. Images that are already on their way still arrive.</summary>
+    public static void SetPaused(bool pause)
+    {
+        if (pause == Paused || pause && !Running) return;
+        if (pause)
+        {
+            paused = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            pausing.Cancel();
+        }
+        else
+        {
+            pausing = new();
+            var waiting = paused!;
+            paused = null;
+            waiting.SetResult();
+        }
+        ShowProgress();
+        Changed?.Invoke();
+    }
+
+    private static async Task WhilePaused(CancellationToken token)
+    {
+        while (paused is { } wait) await wait.Task.WaitAsync(token);
+    }
     /// <summary>What to show to the user. Empty before the first download.</summary>
     public static string Status { get; private set; } = "";
     /// <summary>Progress of all albums together, from 0 to 100.</summary>
@@ -125,6 +155,7 @@ public static partial class AlbumDownloader
     {
         foreach (var (address, title) in albums)
             if (!IsWaiting(address)) Waiting.AddLast(new Job(address, title, check));
+        SetPaused(false); // Who asks for more wants it to go on.
         if (running is null && Waiting.Count > 0) _ = Run();
         else ShowProgress();
     }
@@ -139,6 +170,7 @@ public static partial class AlbumDownloader
     private static void AddList(SavedPage list, ListMode mode)
     {
         if (Lists.All(l => l.List != list)) Lists.Enqueue((list, mode));
+        SetPaused(false);
         if (running is null) _ = Run();
     }
 
@@ -181,14 +213,14 @@ public static partial class AlbumDownloader
                     reading = null;
                     continue;
                 }
-                while (saving.Count < AlbumsAtOnce && Waiting.First is { } first)
+                while (!Paused && saving.Count < AlbumsAtOnce && Waiting.First is { } first)
                 {
                     Waiting.RemoveFirst();
                     Active.Add(first.Value);
                     saving.Add(SaveJob(first.Value, token));
                 }
                 ShowProgress();
-                if (saving.Count == 0 && reading is null)
+                if (saving.Count == 0 && reading is null && !Paused)
                 {
                     if (again || Incomplete.Count == 0) break;
                     // One more round for albums with missing files. A busy site often works a little later.
@@ -241,6 +273,7 @@ public static partial class AlbumDownloader
         Active.Clear();
         running.Dispose();
         running = null;
+        SetPaused(false);
         Progress = 0;
         Changed?.Invoke();
     }
@@ -303,6 +336,7 @@ public static partial class AlbumDownloader
         ShowFound();
         while (list.Next is not null)
         {
+            await WhilePaused(token);
             try
             {
                 if (!await AlbumUpdater.ReadNextAsync(list, forAlbums: true, token)) break;
@@ -406,7 +440,10 @@ public static partial class AlbumDownloader
         // Read every page again, because images can be added to the last one.
         else await AlbumUpdater.RefreshAsync(page, token, full: true);
         for (var i = 0; i < MostPages && page.Next is not null; i++)
+        {
+            await WhilePaused(token);
             if (!await AlbumUpdater.PatientlyAsync(() => AlbumUpdater.ReadNextAsync(page, forAlbums: false, token), token)) break;
+        }
         var withVideos = AppSettings.Current.DownloadVideos;
         List<WebVideo> videos = withVideos ? [.. page.Videos] : [];
         if (withVideos && page.OtherVideos.Count > 0)
@@ -452,14 +489,17 @@ public static partial class AlbumDownloader
         }
         async Task Worker()
         {
-            while (!token.IsCancellationRequested && missing.TryDequeue(out var image))
+            while (true)
             {
+                await WhilePaused(token);
+                if (token.IsCancellationRequested || !missing.TryDequeue(out var image)) break;
                 var key = AlbumLibrary.ImageKey(image);
                 var host = image.Sources[0].Host;
                 if (!Lanes.TryGetValue(host, out var lane)) Lanes[host] = lane = new SiteLane(AppSettings.Current.DownloadsAtOnce);
                 await lane.Enter(token);
                 try
                 {
+                    await WhilePaused(token); // The turn may have come later.
                     var (bytes, extension, isSmall) = await WebGallery.OriginalAsync(image, page.Address, token);
                     lane.Worked();
                     var print = await Task.Run(() => $"{bytes.LongLength}:{Convert.ToHexString(SHA256.HashData(bytes))}", token);
@@ -515,6 +555,31 @@ public static partial class AlbumDownloader
             await videoSlots.WaitAsync(token);
             try
             {
+                while (true)
+                {
+                    await WhilePaused(token);
+                    using var stop = CancellationTokenSource.CreateLinkedTokenSource(token, pausing.Token);
+                    try
+                    {
+                        await Save(stop.Token);
+                        break;
+                    }
+                    catch (OperationCanceledException) when (!token.IsCancellationRequested) { } // Paused. The part on disk stays.
+                }
+                Counted();
+            }
+            catch (GalleryException e)
+            {
+                problems[manifest.Numbers[key]] = e.Message;
+            }
+            finally
+            {
+                job.Video = "";
+                videoSlots.Release();
+            }
+
+            async Task Save(CancellationToken token)
+            {
                 var extension = await WebGallery.SaveVideoAsync(video, page.Address, part, manifest.Unfinished.GetValueOrDefault(key),
                     mark =>
                     {
@@ -531,19 +596,9 @@ public static partial class AlbumDownloader
                 var name = $"{manifest.Numbers[key]:000}{extension}";
                 var path = Path.Combine(folder, name);
                 File.Move(part, path, overwrite: true);
-                manifest.Checks[key] = await Task.Run(() => Fingerprint(path), token);
+                manifest.Checks[key] = await Task.Run(() => Fingerprint(path)); // Quick, and the file is already in its place.
                 manifest.Files[key] = name;
                 manifest.Unfinished.Remove(key);
-                Counted();
-            }
-            catch (GalleryException e)
-            {
-                problems[manifest.Numbers[key]] = e.Message;
-            }
-            finally
-            {
-                job.Video = "";
-                videoSlots.Release();
             }
         }
         Counted();

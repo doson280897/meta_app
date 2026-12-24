@@ -1,7 +1,8 @@
 <UserControl x:Class="MetaApp.HomeView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:c="clr-namespace:MetaApp.Core;assembly=MetaApp.Core">
+        xmlns:c="clr-namespace:MetaApp.Core;assembly=MetaApp.Core"
+             xmlns:app="clr-namespace:MetaApp">
   <UserControl.Resources>
     <DataTemplate x:Key="ToolContent">
       <DockPanel>
@@ -132,6 +133,7 @@
       </Setter>
     </Style>
   </UserControl.Resources>
+  <Grid>
   <DockPanel>
     <!-- Always visible, however many tools there are. -->
     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,14">
@@ -176,4 +178,7 @@
       </StackPanel>
     </Grid>
   </DockPanel>
+  <!-- In front of everything, but only its bubbles and popups take clicks. -->
+  <app:RunningTools x:Name="Running" x:FieldModifier="internal" />
+  </Grid>
 </UserControl>

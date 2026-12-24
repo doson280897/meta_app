@@ -23,6 +23,8 @@ public partial class WebToolView : UserControl
     private CoreWebView2Environment? environment;
     private WebView2? browser;
     private bool guest;
+    /// <summary>Whether the site opens together with this page, without asking.</summary>
+    private bool startAgain = true;
     /// <summary>How many times in a row the page offered to sign in although an account is saved.</summary>
     private int offers;
     private readonly List<SmallWindow> windows = [];
@@ -55,8 +57,11 @@ public partial class WebToolView : UserControl
             FullScreen.Set(false);
             _ = browser?.CoreWebView2?.ExecuteScriptAsync("document.exitFullscreen()");
         };
-        // Without guests there is nothing to choose.
-        if (!site.Guests) _ = Start(asGuest: false);
+        // Without guests there is nothing to choose, also when it was closed from the main page.
+        Loaded += (_, _) =>
+        {
+            if (!site.Guests && startAgain) _ = Start(asGuest: false);
+        };
     }
 
     // ---- The choice
@@ -79,6 +84,7 @@ public partial class WebToolView : UserControl
     private async Task Start(bool asGuest)
     {
         if (browser is not null) return;
+        startAgain = false;
         guest = asGuest;
         ShowWho();
         BackButton.IsEnabled = ForwardButton.IsEnabled = false;
@@ -94,6 +100,7 @@ public partial class WebToolView : UserControl
             await made.EnsureCoreWebView2Async(environment, Options(environment));
             if (browser != made) return;
             Prepare(made.CoreWebView2);
+            if (site.PageScript is { } own) await made.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(own);
             await CountNetwork(made.CoreWebView2);
             if (browser != made) return;
             made.CoreWebView2.Navigate(asGuest || site.SignedIn.Get() ? site.Home : site.SignInPage);
@@ -118,6 +125,53 @@ public partial class WebToolView : UserControl
     }
 
     private void GetRuntime(object sender, RoutedEventArgs e) => AppInfo.Open("https://developer.microsoft.com/microsoft-edge/webview2/consumer/");
+
+    // ---- While another page is open
+
+    /// <summary>The video or music that the user would mean: what can be heard, or what was heard last.</summary>
+    private const string FindMedia = """
+        const all = [...document.querySelectorAll('video,audio')].filter(m => m.currentSrc && m.currentTime > 0);
+        const m = window.metaAppMedia = all.find(m => !m.paused && !m.muted) || (all.includes(window.metaAppMedia) ? window.metaAppMedia : null) || all.find(m => !m.paused) || all[0];
+        """;
+
+    private sealed record Media(bool Paused, double At, double Length, string Title, string Artist);
+
+    internal async Task<RunningWork?> WorkAsync()
+    {
+        if (browser is not { } mine) return null;
+        void End()
+        {
+            Close();
+            startAgain = true;
+        }
+        if (mine.CoreWebView2 is not { } page) return new(site.Name, F($"Opening {site.Name}…"), 0, End);
+        try
+        {
+            // A page that is busy doesn't answer. Then the next look tells more.
+            var answer = await page.ExecuteScriptAsync($$"""
+                (() => { {{FindMedia}}
+                const d = navigator.mediaSession?.metadata;
+                return m ? { Paused: m.paused, At: m.currentTime, Length: isFinite(m.duration) ? m.duration : 0, Title: d?.title || '', Artist: d?.artist || '' } : null })()
+                """).WaitAsync(TimeSpan.FromSeconds(2));
+            if (browser != mine) return null;
+            var media = JsonSerializer.Deserialize<Media>(answer);
+            if (media is null)
+                return new(site.Name, guest || site.SignedIn.Get() ? T("Nothing is playing") : T("Not signed in"), 0, End);
+            var time = media.Length > 0 ? $"{Format.Clock(media.At)} / {Format.Clock(media.Length)}" : Format.Clock(media.At);
+            return new(media.Title.Length > 0 ? media.Title : page.DocumentTitle, media.Artist.Length > 0 ? $"{time}  ·  {media.Artist}" : time,
+                media.Length > 0 ? media.At / media.Length : 0, End, Pause, media.Paused);
+        }
+        catch (Exception error) when (error is COMException or InvalidOperationException or TimeoutException or JsonException)
+        {
+            return browser == mine ? new(site.Name, "", 0, End) : null;
+        }
+
+        async Task Pause(bool pause)
+        {
+            try { await page.ExecuteScriptAsync($$"""(() => { {{FindMedia}} m?.{{(pause ? "pause" : "play")}}() })()"""); }
+            catch (Exception error) when (error is COMException or InvalidOperationException) { } // Closed meanwhile.
+        }
+    }
 
     // ---- The browser
 

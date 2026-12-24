@@ -150,13 +150,17 @@ public partial class AlbumsView
     private void ShowDownload(bool log = true)
     {
         DownloadBar.Visibility = AlbumDownloader.Status.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        DownloadText.Text = AlbumDownloader.Status;
-        DownloadText.ToolTip = AlbumDownloader.Status;
+        DownloadText.Text = AlbumDownloader.Paused ? $"{T("Paused")}  ·  {AlbumDownloader.Status}" : AlbumDownloader.Status;
+        DownloadText.ToolTip = DownloadText.Text;
+        PauseButton.Visibility = AlbumDownloader.Running ? Visibility.Visible : Visibility.Collapsed;
+        (PauseButton.Content, PauseButton.Tag) = AlbumDownloader.Paused ? (T("Resume"), "\uE768") : (T("Pause"), "\uE769");
         DownloadProgress.Value = AlbumDownloader.Progress;
         DownloadProgress.Visibility = AlbumDownloader.Running ? Visibility.Visible : Visibility.Collapsed;
         (DownloadBarButton.Content, DownloadBarButton.Tag) = AlbumDownloader.Running ? (T("Stop"), "\uE71A") : (T("Open folder"), "\uE838");
         if (log && !AlbumDownloader.Running && AlbumDownloader.Status.Length > 0) Log(AlbumDownloader.Status);
     }
+
+    private void PauseDownload(object sender, RoutedEventArgs e) => AlbumDownloader.SetPaused(!AlbumDownloader.Paused);
 
     private void DownloadBarClicked(object sender, RoutedEventArgs e)
     {

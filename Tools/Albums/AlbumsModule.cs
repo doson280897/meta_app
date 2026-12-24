@@ -7,8 +7,15 @@ public sealed class AlbumsModule : ToolModule
     public override IReadOnlyList<Tool> Tools { get; } =
     [
         new("Albums", "View and download image albums from web pages", "\uE8B9", () => new AlbumsView(), ToolGroup.Media, FillsWindow: true, Keywords: "pictures photos gallery video",
-            Status: () => Task.FromResult(AlbumLibrary.Summary())),
+            Status: () => Task.FromResult(AlbumLibrary.Summary()), Work: () => Task.FromResult(Work())),
     ];
+
+    private static RunningWork? Work() => !AlbumDownloader.Running ? null
+        : new(Texts.T("Album downloads"), AlbumDownloader.Status, AlbumDownloader.Progress / 100, AlbumDownloader.Cancel, pause =>
+        {
+            AlbumDownloader.SetPaused(pause);
+            return Task.CompletedTask;
+        }, AlbumDownloader.Paused);
 
     public override IReadOnlyDictionary<string, string> Vietnamese => Albums.Vietnamese.Texts;
 

@@ -16,6 +16,8 @@ public sealed class WebSite
     public string? SignInScript { get; init; }
     /// <summary>A script that tells whether the page offers to sign in. Then a saved account isn't valid any more, whatever the cookies say.</summary>
     public string? SignedOutScript { get; init; }
+    /// <summary>Runs in every page before the page's own scripts.</summary>
+    public string? PageScript { get; init; }
     /// <summary>The width that the site is made for. In a smaller window the page is shown smaller. 0 leaves it as it is.</summary>
     public double LeastWidth { get; init; }
     /// <summary>Whether the site can also be used without an account. Nothing of a guest is kept.</summary>
@@ -48,7 +50,7 @@ public sealed class WebSite
 
     public Tool ToTool(string description, string icon, string keywords) =>
         new(Name, description, icon, () => new WebToolView(this), ToolGroup.Social, FillsWindow: true, Keywords: keywords,
-            Status: () => Task.FromResult(IsPlaying ? Texts.T("Playing now") : ""), NarrowMargin: true);
+            Status: () => Task.FromResult(IsPlaying ? Texts.T("Playing now") : ""), IsWebPage: true, Work: () => View?.WorkAsync() ?? Task.FromResult<RunningWork?>(null));
 
     /// <summary>Reads the address of a secure page. Others don't open here.</summary>
     public static Uri? Secure(string? address) => Uri.TryCreate(address, UriKind.Absolute, out var page) && page.Scheme == Uri.UriSchemeHttps ? page : null;

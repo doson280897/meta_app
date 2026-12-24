@@ -127,6 +127,7 @@ internal static class Vietnamese
             "Trang lớn có thể mất nhiều giờ và nhiều dung lượng ổ đĩa.{0} Bạn có thể dừng bất cứ lúc nào và tiếp tục sau.",
         [" Drive {0} has {1:N0} GB free."] = " Ổ {0} còn trống {1:N0} GB.",
         ["Stop"] = "Dừng",
+        ["Album downloads"] = "Tải album",
         ["Choose where to save albums"] = "Chọn nơi lưu album",
         ["New albums will be saved in {0}. Albums you already have stay where they are."] = "Album mới sẽ được lưu trong {0}. Các album đã có vẫn ở chỗ cũ.",
         ["Open a saved page first, or use the button on its card."] = "Hãy mở một trang đã lưu trước, hoặc dùng nút trên thẻ của trang đó.",
