@@ -19,7 +19,7 @@ public sealed record Item(string Name, decimal? Net, string Rate, bool IsDiscoun
         Net is not { } net || Numbers.Percent(Rate) is not { } percent ? null : Math.Round(net * percent / 100, currency is "VND" or "" ? 0 : 2, MidpointRounding.AwayFromZero);
 }
 
-/// <summary>What an invoice says. Only XML has all of it: from PDF and most HTML files come the number, the date and the tax codes.</summary>
+/// <summary>What an invoice says. Only XML has all of it: from PDF and most HTML files come the number, the date, the tax codes and the products.</summary>
 public sealed class Invoice
 {
     public string Number { get; init; } = "";
@@ -28,7 +28,7 @@ public sealed class Invoice
     public string Symbol { get; init; } = "";
     public Party Seller { get; set; } = Party.None;
     public Party Buyer { get; set; } = Party.None;
-    public string Currency { get; init; } = "VND";
+    public string Currency { get; set; } = "VND";
     public decimal? Rate { get; init; }
     public decimal? Net { get; init; }
     public decimal? Tax { get; init; }
@@ -41,10 +41,14 @@ public sealed class Invoice
     public string RelatedSymbol { get; init; } = "";
     public string RelatedNumber { get; init; } = "";
     public IReadOnlyList<TaxLine> TaxLines { get; init; } = [];
-    public IReadOnlyList<Item> Items { get; init; } = [];
+    public IReadOnlyList<Item> Items { get; set; } = [];
     /// <summary>Every value outside the item list, by "Parent > Name".</summary>
     public IReadOnlyDictionary<string, string> Fields { get; init; } = new Dictionary<string, string>();
     public bool IsFull { get; init; }
+    /// <summary>The number of the buyer's order, if the invoice names it outside its products.</summary>
+    public string Order { get; set; } = "";
+    /// <summary>The tax rate, when it is printed once for all products.</summary>
+    public string OnlyRate { get; set; } = "";
 
     public string Key => $"{Seller.TaxCode}|{Symbol}|{Number}".ToUpperInvariant();
     /// <summary>For adding up different currencies. Null when a foreign currency has no exchange rate.</summary>
@@ -71,6 +75,8 @@ public sealed class InvoiceFile(string path, string? entry, FileKind kind)
     public bool IsFromXml { get; set; }
     /// <summary>A scan: its letters were recognized and can be wrong.</summary>
     public bool IsFromPicture { get; set; }
+    /// <summary>What isn't certain about the list of products.</summary>
+    public string ItemNote { get; set; } = "";
     public string Hash { get; set; } = "";
     public InvoiceFile? CopyOf { get; set; }
 }

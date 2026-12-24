@@ -5,7 +5,7 @@ using static MetaApp.Core.Texts;
 
 namespace MetaApp.Tools.Invoices;
 
-/// <summary>The part of both invoice tools where files are opened.</summary>
+/// <summary>The part of all invoice tools where files are opened.</summary>
 public partial class InvoiceSource : UserControl
 {
     public InvoiceSource()
@@ -51,7 +51,7 @@ public partial class InvoiceSource : UserControl
         else if (files.Count == 0) Headline.Text = T("Open or drop your invoices here");
         else Headline.Text = string.Join("  ·  ", files.GroupBy(f => f.Kind).OrderBy(g => g.Key).Select(g => $"{g.Count():N0} {g.Key.ToString().ToUpperInvariant()}"));
         Remark.Text = InvoiceSession.Remark.Length > 0 && !loading ? InvoiceSession.Remark
-            : files.Count == 0 ? T("XML, HTML, PDF and ZIP, with all folders inside. Nothing leaves this PC.") : T("Both invoice tools use these files.");
+            : files.Count == 0 ? T("XML, HTML, PDF and ZIP, with all folders inside. Nothing leaves this PC.") : T("All invoice tools use these files.");
     }
 
     private async void ChooseFolder(object sender, RoutedEventArgs e)

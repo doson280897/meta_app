@@ -4,8 +4,6 @@ using System.Runtime.InteropServices.WindowsRuntime;
 using System.Text;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.Content;
-using UglyToad.PdfPig.DocumentLayoutAnalysis;
-using UglyToad.PdfPig.Util;
 using UglyToad.PdfPig.Exceptions;
 
 namespace MetaApp.Tools.Invoices;
@@ -38,6 +36,9 @@ public sealed class Piece(string text, double left, double right, double top, do
     });
 }
 
+/// <summary>A line drawn on the page, such as the border of a table. A flat one is at a height, an upright one at a distance from the left.</summary>
+public readonly record struct Rule(bool IsFlat, double At, double From, double To);
+
 /// <summary>The text of one page: lines from top to bottom, each split where there is a wide gap.</summary>
 public sealed class PageText(IReadOnlyList<IReadOnlyList<Piece>> lines, double width, double height)
 {
@@ -46,9 +47,12 @@ public sealed class PageText(IReadOnlyList<IReadOnlyList<Piece>> lines, double w
     public double Height { get; } = height;
     /// <summary>Recognized from a picture, so characters can be wrong.</summary>
     public bool IsRecognized { get; init; }
+    /// <summary>Every word on its own, for tables whose columns are close together.</summary>
+    public IReadOnlyList<Piece> Words { get; init; } = [.. lines.SelectMany(line => line)];
+    public IReadOnlyList<Rule> Rules { get; init; } = [];
 
     /// <summary>Joins words into lines and pieces.</summary>
-    public static PageText FromWords(IEnumerable<Piece> words, double width, double height, bool recognized = false)
+    public static PageText FromWords(IReadOnlyList<Piece> words, double width, double height, bool recognized = false, IReadOnlyList<Rule>? rules = null)
     {
         var lines = new List<List<Piece>>();
         foreach (var word in words.Where(w => w.Text.Trim().Length > 0).OrderBy(w => w.Middle))
@@ -58,7 +62,7 @@ public sealed class PageText(IReadOnlyList<IReadOnlyList<Piece>> lines, double w
             if (line is not null && Math.Abs(line.Average(w => w.Middle) - word.Middle) < 0.5 * Math.Min(word.Height, line.Average(w => w.Height))) line.Add(word);
             else lines.Add([word]);
         }
-        return new([.. lines.Select(Join)], width, height) { IsRecognized = recognized };
+        return new([.. lines.Select(Join)], width, height) { IsRecognized = recognized, Words = words, Rules = rules ?? [] };
 
         static List<Piece> Join(List<Piece> line)
         {
@@ -76,8 +80,8 @@ public sealed class PageText(IReadOnlyList<IReadOnlyList<Piece>> lines, double w
 
     // ---- PDF
 
-    /// <summary>Reads the first pages. An invoice program can also put the original XML into the PDF.</summary>
-    public static (List<PageText> Pages, List<byte[]> Attached) FromPdf(byte[] bytes, int most = 3)
+    /// <summary>Reads the pages. An invoice program can also put the original XML into the PDF.</summary>
+    public static (List<PageText> Pages, List<byte[]> Attached) FromPdf(byte[] bytes, int most = 300)
     {
         using var pdf = PdfDocument.Open(bytes);
         var attached = new List<byte[]>();
@@ -90,30 +94,84 @@ public sealed class PageText(IReadOnlyList<IReadOnlyList<Piece>> lines, double w
         List<PageText> pages = [];
         foreach (var page in pdf.GetPages().Take(most))
         {
-            // Turned and very large watermarks go first, or their letters count as doubles of real ones. Then doubles: some programs draw bold text twice.
-            var letters = DuplicateOverlappingTextProcessor.Get(page.Letters.Where(l => l.TextOrientation == TextOrientation.Horizontal && l.BoundingBox.Height < page.Height / 8)).ToList();
-            var words = DefaultWordExtractor.Instance.GetWords(letters).Select(w =>
-            {
-                // The size of the font instead of the drawn shape: a colon is as high as its line.
-                var size = Math.Max(w.Letters.Max(l => l.PointSize), 4);
-                var bottom = w.Letters[0].StartBaseLine.Y;
-                return new Piece(w.Text.Normalize(NormalizationForm.FormC), w.BoundingBox.Left, w.BoundingBox.Right, page.Height - bottom - size * 0.75, page.Height - bottom + size * 0.2);
-            });
-            pages.Add(FromWords(words, page.Width, page.Height));
+            // Turned and very large text is a watermark.
+            var letters = page.Letters.Where(l => l.TextOrientation == TextOrientation.Horizontal && l.PointSize < page.Height / 8);
+            pages.Add(FromWords(ToWords(letters, page.Height), page.Width, page.Height, rules: Drawn(page)));
         }
         return (pages, attached);
     }
 
+    /// <summary>
+    /// Joins letters into words. The place of a letter is where writing starts and how far it moves on, not the box of
+    /// its shape: when the font isn't in the file, that box is the largest one of the whole font.
+    /// </summary>
+    private static List<Piece> ToWords(IEnumerable<Letter> letters, double height)
+    {
+        var rows = new List<List<Letter>>();
+        foreach (var letter in letters.OrderByDescending(l => l.StartBaseLine.Y))
+        {
+            if (rows.LastOrDefault() is { } row && row[0].StartBaseLine.Y - letter.StartBaseLine.Y < 0.15 * Size(letter)) row.Add(letter);
+            else rows.Add([letter]);
+        }
+        var words = new List<Piece>();
+        foreach (var row in rows)
+        {
+            var word = new List<Letter>();
+            var shown = new List<Letter>();
+            foreach (var letter in row.OrderBy(l => l.StartBaseLine.X))
+            {
+                if (string.IsNullOrWhiteSpace(letter.Value)) { End(); continue; }
+                // Some programs draw bold text twice, a hair's breadth apart.
+                if (shown.AsEnumerable().Reverse().TakeWhile(l => letter.StartBaseLine.X - l.StartBaseLine.X < 0.35 * Wide(letter)).Any(l => l.Value == letter.Value)) continue;
+                shown.Add(letter);
+                if (word.Count > 0 && letter.StartBaseLine.X - word.Max(EndOf) > 0.18 * Size(letter)) End();
+                word.Add(letter);
+            }
+            End();
+
+            void End()
+            {
+                if (word.Count == 0) return;
+                // The size of the font instead of the drawn shape: a colon is as high as its line.
+                var (size, bottom) = (word.Max(Size), height - word[0].StartBaseLine.Y);
+                words.Add(new(string.Concat(word.Select(l => l.Value)).Normalize(NormalizationForm.FormC), word[0].StartBaseLine.X, word.Max(EndOf), bottom - size * 0.75, bottom + size * 0.2));
+                word.Clear();
+            }
+        }
+        return words;
+
+        static double Size(Letter l) => Math.Max(l.PointSize, 4);
+        static double Wide(Letter l) => l.Width > 0 ? l.Width : 0.4 * Size(l);
+        static double EndOf(Letter l) => l.StartBaseLine.X + Wide(l);
+    }
+
+    private static List<Rule> Drawn(Page page)
+    {
+        var rules = new List<Rule>();
+        foreach (var path in page.Paths.Where(p => !p.IsClipping || p.IsStroked || p.IsFilled))
+            foreach (var part in path)
+            {
+                if (part.GetBoundingRectangle() is not { } box) continue;
+                var (left, right, top, bottom) = (Math.Min(box.Left, box.Right), Math.Max(box.Left, box.Right), page.Height - Math.Max(box.Top, box.Bottom), page.Height - Math.Min(box.Top, box.Bottom));
+                if (bottom - top < 2.5 && right - left > 8) rules.Add(new(true, (top + bottom) / 2, left, right));
+                else if (right - left < 2.5 && bottom - top > 4) rules.Add(new(false, (left + right) / 2, top, bottom));
+                else if (part.IsDrawnAsRectangle && right - left > 8 && bottom - top > 4)
+                    rules.AddRange([new(true, top, left, right), new(true, bottom, left, right), new(false, left, top, bottom), new(false, right, top, bottom)]);
+            }
+        return rules;
+    }
+
     /// <summary>Recognizes the text of a scanned page with what is part of Windows. Null if Windows has no language for it.</summary>
-    public static async Task<PageText?> RecognizeAsync(byte[] bytes, int size = 2600)
+    /// <param name="drawn">The same page as read from the file. It can have lines, even when its letters are only shapes.</param>
+    public static async Task<PageText?> RecognizeAsync(byte[] bytes, int size = 2600, int number = 0, PageText? drawn = null)
     {
         var engine = Windows.Media.Ocr.OcrEngine.TryCreateFromLanguage(new Windows.Globalization.Language("vi")) ?? Windows.Media.Ocr.OcrEngine.TryCreateFromLanguage(new Windows.Globalization.Language("en-US"))
             ?? Windows.Media.Ocr.OcrEngine.TryCreateFromUserProfileLanguages();
         if (engine is null) return null;
         using var source = new MemoryStream(bytes);
         var pdf = await Windows.Data.Pdf.PdfDocument.LoadFromStreamAsync(source.AsRandomAccessStream());
-        if (pdf.PageCount == 0) return null;
-        using var page = pdf.GetPage(0);
+        if (pdf.PageCount <= number) return null;
+        using var page = pdf.GetPage((uint)number);
         // 2600 is about 220 dots per inch on A4: enough for small print.
         var scale = Math.Min(size / Math.Max(page.Size.Width, page.Size.Height), 6);
         using var picture = new Windows.Storage.Streams.InMemoryRandomAccessStream();
@@ -121,13 +179,16 @@ public sealed class PageText(IReadOnlyList<IReadOnlyList<Piece>> lines, double w
         var decoder = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(picture);
         using var bitmap = await decoder.GetSoftwareBitmapAsync(Windows.Graphics.Imaging.BitmapPixelFormat.Bgra8, Windows.Graphics.Imaging.BitmapAlphaMode.Premultiplied);
         var result = await engine.RecognizeAsync(bitmap);
-        var words = result.Lines.SelectMany(line =>
+        List<Piece> words = [.. result.Lines.SelectMany(line =>
         {
             // One height for the whole line, because "a" is lower than "h".
             var (top, bottom) = (line.Words.Min(w => w.BoundingRect.Top), line.Words.Max(w => w.BoundingRect.Bottom));
             return line.Words.Select(w => new Piece(w.Text.Normalize(NormalizationForm.FormC), w.BoundingRect.Left, w.BoundingRect.Right, top, bottom));
-        });
-        return FromWords(words, bitmap.PixelWidth, bitmap.PixelHeight, recognized: true);
+        })];
+        return FromWords(words, bitmap.PixelWidth, bitmap.PixelHeight, recognized: true, rules: Rules(bitmap.PixelWidth, bitmap.PixelHeight));
+
+        List<Rule>? Rules(double width, double height) => drawn?.Rules.Select(r => r.IsFlat ? new Rule(true, r.At * height / drawn.Height, r.From * width / drawn.Width, r.To * width / drawn.Width)
+            : new Rule(false, r.At * width / drawn.Width, r.From * height / drawn.Height, r.To * height / drawn.Height)).ToList();
     }
 
     public override string ToString() => string.Join('\n', Lines.Select(line => string.Join(" | ", line.Select(p => p.Text))));

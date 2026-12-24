@@ -2,6 +2,22 @@
 
 The app shows the part of the newest version in its update window.
 
+## 0.2.7
+
+- **New tool: Invoice Products**, in the group Accounting. It lists the products of all your invoices in one window: from PDF and XML files, in English or Vietnamese, in folders, ZIP files and ZIP files inside them
+- **You choose what it shows:** quantity, price, tax, order number (PO), seller and more, in the order you like. Search, sort, and see the products below their invoices or all in one list
+- **It checks what it reads:** products that don't add up to the printed total, and files without products, are marked so you can look at them
+- **Fixed: missing digits in some PDF invoices.** Rename Invoices could read 2255 as 25, or 30/11 as 30/1. If you renamed PDF files without their XML before, please check their names
+- Rename Invoices and Invoices to Excel also open ZIP files inside ZIP files, and read more English invoices
+
+### Tiếng Việt
+
+- **Công cụ mới: Hàng hóa trong hóa đơn**, trong nhóm Kế toán. Liệt kê hàng hóa của mọi hóa đơn trong một cửa sổ: từ file PDF và XML, tiếng Anh hoặc tiếng Việt, trong thư mục, file ZIP và ZIP nằm trong ZIP
+- **Bạn chọn thông tin cần xem:** số lượng, đơn giá, thuế, số đơn hàng (PO), người bán và nhiều hơn nữa, theo thứ tự bạn muốn. Có thể tìm kiếm, sắp xếp, xem theo từng hóa đơn hoặc gộp thành một danh sách
+- **Tự kiểm tra kết quả đọc:** hóa đơn có tổng hàng hóa không khớp với tổng tiền in trên đó, và file không có hàng hóa, đều được đánh dấu để bạn xem lại
+- **Đã sửa: mất chữ số ở một số hóa đơn PDF.** Công cụ đổi tên hóa đơn có thể đọc 2255 thành 25, hoặc 30/11 thành 30/1. Nếu trước đây bạn đã đổi tên file PDF không kèm XML, hãy kiểm tra lại tên
+- Hai công cụ hóa đơn còn lại cũng mở được ZIP nằm trong ZIP, và đọc được nhiều hóa đơn tiếng Anh hơn
+
 ## 0.2.6
 
 - **Running tools stay in sight:** each one is a bubble at the bottom of the main page. Click it for a small bar that can be moved, and that pauses, resumes, opens or closes the tool. The × on a bubble closes it at once

@@ -337,6 +337,10 @@ public static partial class PrintedInvoice
                 else names.Insert(0, above);
                 next = above;
             }
+            // The address can stand between them without a label.
+            if (names.Count == 0 || !CompanyStart().IsMatch(names[0].Plain))
+                if (pieces.Where(p => p.Middle < place.Middle && place.Middle - p.Middle < 9 * place.Height && p.Left < place.Right && p.Right > place.Left && CompanyStart().IsMatch(Plain(p)) && !Title().IsMatch(Plain(p)) && !p.Text.Contains(':')).MaxBy(p => p.Middle) is { } company && !stop(company))
+                    names = [company];
             return recognized && (names.Count == 0 || !CompanyStart().IsMatch(names[0].Plain)) ? "" : string.Join(' ', names.Select(n => n.Text.Trim()));
         }
 

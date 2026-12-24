@@ -156,7 +156,8 @@ public static partial class InvoiceReader
             try { return FromXml(Encoding.UTF8.GetBytes(xml.Value)); }
             catch (Exception e) when (e is XmlException or UnreadableException) { }
         }
-        return FromPages(file, [HtmlPage.Read(Hidden().Replace(html, " "))]);
+        PageText[] page = [HtmlPage.Read(Hidden().Replace(html, " "))];
+        return AddProducts(file, FromPages(file, page), page);
     }
 
     /// <summary>Text recognition uses several processor cores by itself.</summary>
@@ -181,8 +182,8 @@ public static partial class InvoiceReader
         Invoice? read = null;
         if (hasText)
         {
-            read = FromPages(file, pages);
-            if (read is { Number.Length: > 0, Date: not null }) return read;
+            read = AddProducts(file, FromPages(file, pages), pages);
+            if (read is { Number.Length: > 0, Date: not null } || read.Items.Count > 0) return read;
         }
         // A scan, or a font whose letters have no meaning. Then the page is read as a picture.
         var remark = file.Note;
@@ -190,32 +191,57 @@ public static partial class InvoiceReader
         // Another size often shows what was unreadable the first time.
         foreach (var size in new[] { 2600, 3400, 2000 })
         {
-            if (Recognize(bytes, size) is not { } seen) break;
+            if (Recognize(bytes, size, 0, pages) is not { } seen) break;
             looks.Add(seen);
             var other = FromPages(file, looks);
             if (Values(other) < 2 && size != 2000) continue;
             if (read is not null && Values(other) <= Values(read)) break;
             file.IsFromPicture = true;
+            AddProducts(file, other, Pages(looks[0]));
             file.Note = "Read from a picture, please check" + (file.Note.Length > 0 ? $": {file.Note}" : "");
             return other;
         }
         file.Note = remark;
         return read ?? throw new UnreadableException("Scanned picture without text");
 
+        // More pages are only recognized while the list of products goes on.
+        IEnumerable<PageText> Pages(PageText first)
+        {
+            yield return first;
+            for (var i = 1; i < Math.Min(pages.Count, 40); i++) if (Recognize(bytes, 2600, i, pages) is { } next) yield return next;
+        }
+
         static int Values(Invoice i) => (i.Number.Length > 0 ? 1 : 0) + (i.Date is null ? 0 : 1);
     }
 
-    private static PageText? Recognize(byte[] bytes, int size)
+    private static Invoice AddProducts(InvoiceFile file, Invoice invoice, IEnumerable<PageText> pages)
+    {
+        (invoice.Items, var currency, file.ItemNote) = ProductTable.Read(pages, invoice.Currency);
+        if (currency.Length > 0) invoice.Currency = currency;
+        return invoice;
+    }
+
+    private static PageText? Recognize(byte[] bytes, int size, int page, List<PageText> drawn)
     {
         recognizing.Wait();
-        try { return Task.Run(() => PageText.RecognizeAsync(bytes, size)).GetAwaiter().GetResult(); }
+        try { return Task.Run(() => PageText.RecognizeAsync(bytes, size, page, page < drawn.Count ? drawn[page] : null)).GetAwaiter().GetResult(); }
         catch (Exception) { return null; } // Not every Windows has it. The file is then reported as a scan.
         finally { recognizing.Release(); }
     }
 
     private static Invoice FromPages(InvoiceFile file, IReadOnlyList<PageText> pages)
     {
-        (var invoice, file.Note) = PrintedInvoice.Read(pages);
+        (var invoice, file.Note) = PrintedInvoice.Read([.. pages.Take(3)]);
+        var isVietnamese = invoice.Symbol.Length > 0;
+        if (pages.Count > 0 && !pages[0].IsRecognized)
+        {
+            var note = file.Note;
+            invoice = ForeignInvoice.Complete(invoice, pages[0], ref note);
+            file.Note = note;
+        }
+        invoice.Currency = ForeignInvoice.CurrencyOf(pages.Take(3), isVietnamese);
+        var text = string.Join('\n', pages.SelectMany(p => p.Lines).Select(l => string.Join(' ', l.Select(p => p.Text))));
+        (invoice.Order, invoice.OnlyRate) = (ProductColumns.OrderIn(text), ProductColumns.RateIn(text));
         return invoice;
     }
 

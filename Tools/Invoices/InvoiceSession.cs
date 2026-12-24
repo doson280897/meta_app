@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 
 namespace MetaApp.Tools.Invoices;
 
-/// <summary>The files both invoice tools work with, so they only have to be opened once. Use from the UI thread.</summary>
+/// <summary>The files all invoice tools work with, so they only have to be opened once. Use from the UI thread.</summary>
 public static partial class InvoiceSession
 {
     private const long MostBytes = 60L << 20;
@@ -24,10 +24,10 @@ public static partial class InvoiceSession
 
     public static void Stop() => loading?.Cancel();
 
-    /// <summary>For the main page. Both tools use the same files, so only the one that was opened last shows it.</summary>
-    internal static RunningWork? Work(string tool, string other)
+    /// <summary>For the main page. All tools use the same files, so only the one that was opened last shows it.</summary>
+    internal static RunningWork? Work(string tool)
     {
-        if (!IsLoading || AppSettings.Current.RecentTools.FirstOrDefault(t => t == tool || t == other) != tool) return null;
+        if (!IsLoading || AppSettings.Current.RecentTools.FirstOrDefault(t => InvoicesModule.Titles.Contains(t)) != tool) return null;
         return new(Texts.T(tool), read.All == 0 ? Texts.T("Looking for invoices…") : Texts.F($"Reading {read.Done:N0} of {read.All:N0} files"), read.All == 0 ? 0 : (double)read.Done / read.All, Stop);
     }
 
@@ -77,7 +77,7 @@ public static partial class InvoiceSession
                 try
                 {
                     using var zip = ZipFile.OpenRead(path);
-                    found.AddRange(zip.Entries.Where(e => KindOf(e.Name) is not null).Select(e => new InvoiceFile(path, e.FullName, KindOf(e.Name)!.Value)));
+                    found.AddRange(InZip(zip, "", 0).Select(e => new InvoiceFile(path, e, KindOf(e)!.Value)));
                 }
                 catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException) { unreadable++; }
             }
@@ -100,6 +100,27 @@ public static partial class InvoiceSession
             return string.Join(" · ", remarks.Where(r => r.Length > 0));
         });
 
+        // Names of everything in a ZIP file, also in ZIP files inside it: "inner.zip|invoice.pdf".
+        List<string> InZip(ZipArchive zip, string before, int depth)
+        {
+            var names = new List<string>();
+            foreach (var entry in zip.Entries)
+            {
+                stop.ThrowIfCancellationRequested();
+                if (KindOf(entry.Name) is not null) names.Add(before + entry.FullName);
+                else if (depth < 3 && Path.GetExtension(entry.Name).Equals(".zip", StringComparison.OrdinalIgnoreCase))
+                {
+                    try
+                    {
+                        using var inner = new ZipArchive(new MemoryStream(Content(entry)));
+                        names.AddRange(InZip(inner, $"{before}{entry.FullName}|", depth + 1));
+                    }
+                    catch (Exception e) when (e is IOException or InvalidDataException) { unreadable++; }
+                }
+            }
+            return names;
+        }
+
         IEnumerable<string> InFolder(string folder)
         {
             string[] files = [], folders = [];
@@ -120,12 +141,36 @@ public static partial class InvoiceSession
         if (file.Entry is null)
             return new FileInfo(file.Path).Length > MostBytes ? throw new IOException("the file is too large") : File.ReadAllBytes(file.Path);
         using var zip = ZipFile.OpenRead(file.Path);
-        var entry = zip.GetEntry(file.Entry) ?? throw new IOException("it is no longer in the ZIP file");
+        var parts = file.Entry.Split('|');
+        var bytes = Content(Entry(zip, parts[0]));
+        foreach (var part in parts.Skip(1))
+        {
+            using var inner = new ZipArchive(new MemoryStream(bytes));
+            bytes = Content(Entry(inner, part));
+        }
+        return bytes;
+
+        static ZipArchiveEntry Entry(ZipArchive zip, string name) => zip.GetEntry(name) ?? throw new IOException("it is no longer in the ZIP file");
+    }
+
+    private static byte[] Content(ZipArchiveEntry entry)
+    {
         if (entry.Length > MostBytes) throw new IOException("the file is too large");
         using var stream = entry.Open();
         using var memory = new MemoryStream();
         stream.CopyTo(memory);
         return memory.ToArray();
+    }
+
+    /// <summary>Puts a file from a ZIP file where other programs can open it, and returns its path.</summary>
+    public static string Unpack(InvoiceFile file)
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "MetaApp invoices", file.Hash.Length > 16 ? file.Hash[..16] : Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(folder, string.Join('_', file.Name.Split(Path.GetInvalidFileNameChars())));
+        if (File.Exists(path)) return path;
+        Directory.CreateDirectory(folder);
+        File.WriteAllBytes(path, Bytes(file));
+        return path;
     }
 
     private static FileKind? KindOf(string path) => Path.GetExtension(path).ToLowerInvariant() switch

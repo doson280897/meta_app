@@ -75,6 +75,10 @@ public sealed class AppSettings
     /// <summary>Columns of the item list in Excel. Null means the default ones.</summary>
     public List<string>? InvoiceColumns { get; set; }
     public bool SheetPerInvoice { get; set; }
+    /// <summary>Columns of the list of products. Null: the original ones.</summary>
+    public List<string>? ProductColumns { get; set; }
+    /// <summary>All products in one list instead of below their invoices.</summary>
+    public bool ProductsInOneList { get; set; }
     /// <summary>The browser of the YouTube tool has an account. The account itself is only in the browser's own storage.</summary>
     public bool YouTubeSignedIn { get; set; }
     /// <summary>The same for the NhacCuaTui tool.</summary>
@@ -103,6 +107,7 @@ public sealed class AppSettings
         DownloadsAtOnce = other.DownloadsAtOnce;
         (InvoiceNamePattern, RenameInvoicesHere, InvoiceColumns) = (other.InvoiceNamePattern, other.RenameInvoicesHere, other.InvoiceColumns);
         (SheetPerInvoice, OwnTaxCode) = (other.SheetPerInvoice, other.OwnTaxCode);
+        (ProductColumns, ProductsInOneList) = (other.ProductColumns, other.ProductsInOneList);
         (Monitor.AlwaysOnTop, Monitor.Opacity, Monitor.IntervalSeconds) = (other.Monitor.AlwaysOnTop, other.Monitor.Opacity, other.Monitor.IntervalSeconds);
         if (AlbumFolder.Length == 0 && Directory.Exists(other.AlbumFolder)) AlbumFolder = other.AlbumFolder;
         Save();
