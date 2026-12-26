@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -29,7 +30,7 @@ public partial class CreateView : UserControl
     private ModelCatalog.Offer? offer;
     private IReadOnlyList<Choice> choices = [];
     private Choice? best;
-    private bool setupOpen, updating;
+    private bool setupOpen, partsOpen, updating;
     private string promptFor = "";
     private Picture? shown;
     private byte[]? previewShown;
@@ -67,13 +68,12 @@ public partial class CreateView : UserControl
         {
             pc = await PcHardware.DetectAsync();
             ShowFacts();
-            ShowSuggestions();
+            ShowModels();
             SuggestionText.Text = T("Getting the list of models…");
             offer = await Studio.FindModelsAsync();
             choices = [.. offer.Versions.Select(v => Suggestion.Check(pc, v, offer.Text.Size))];
             best = Suggestion.Best(choices);
-            ShowVersions();
-            ShowOwn();
+            ShowModels();
         }
         catch (Exception e) when (e is HttpRequestException or OperationCanceledException or JsonException or KeyNotFoundException or InvalidOperationException or IOException)
         {
@@ -92,19 +92,18 @@ public partial class CreateView : UserControl
         DiskFact.Text = Format.Bytes(pc.DiskFree);
     }
 
-    /// <summary>One line in the list of versions.</summary>
+    /// <summary>One version of the app's usual model, to choose from.</summary>
     public sealed record VersionRow(string Name, string Size, string How, string Mark, bool Possible, int Index);
 
     private void ShowVersions()
     {
-        ShowSuggestions();
         if (offer is null) return;
-        updating = true;
         var selected = (Versions.SelectedItem as VersionRow)?.Index;
-        Versions.ItemsSource = choices.Select((c, i) => new VersionRow(c.Version.Name, Format.Bytes(c.Version.File.Size), How(c),
+        var rows = choices.Select((c, i) => new VersionRow(c.Version.Name, Format.Bytes(c.Version.File.Size), How(c),
             IsUsed(c) ? T("In use") : c == best ? T("Suggested") : Studio.Has(c.Version) ? T("Downloaded") : "", c.Fit != Fit.No, i)).ToList();
-        var wanted = selected ?? (best is null ? -1 : choices.ToList().IndexOf(best));
-        Versions.SelectedIndex = wanted;
+        updating = true;
+        if (Versions.ItemsSource is not List<VersionRow> old || !old.SequenceEqual(rows)) Versions.ItemsSource = rows;
+        Versions.SelectedIndex = selected ?? choices.ToList().FindIndex(IsUsed) switch { >= 0 and var used => used, _ => best is null ? -1 : choices.ToList().IndexOf(best) };
         updating = false;
         SuggestionText.Text = best is null ? T("This PC has too little memory for this model.") : best.Fit switch
         {
@@ -114,7 +113,6 @@ public partial class CreateView : UserControl
         };
         if (pc is not null && Suggestion.IsCardBusy(pc) && !Studio.Processes.Any())
             SuggestionText.Text += " " + F($"Other programs use {Format.Bytes(pc.CardMemoryUsed)} of its memory now. Close them before you make pictures.");
-        ShowVersionButtons();
     }
 
     private static string How(Choice choice) => How(choice.Fit, choice.Slower);
@@ -127,24 +125,13 @@ public partial class CreateView : UserControl
         _ => T("Too large for this PC"),
     };
 
-    private static bool IsUsed(Choice choice) => Studio.Own is null && Studio.IsReady && choice.Version.File.Name.EndsWith(Studio.Installed.Version, StringComparison.Ordinal);
+    private static bool IsUsed(Choice choice) => UsesUsual && choice.Version.File.Name.EndsWith(Studio.Installed.Version, StringComparison.Ordinal);
 
-    private Choice? Selected => Versions.SelectedItem is VersionRow row ? choices[row.Index] : null;
-
-    private void ShowVersionButtons()
-    {
-        var choice = Selected;
-        GetButton.IsEnabled = choice is not null && !Studio.IsBusy && !IsUsed(choice);
-        DeleteButton.Visibility = choice is not null && Studio.Has(choice.Version) && !IsUsed(choice) ? Visibility.Visible : Visibility.Collapsed;
-        DeleteButton.IsEnabled = !Studio.IsBusy;
-        var missing = choice is null || offer is null ? 0 : Studio.Missing(offer, choice.Version);
-        GetButton.Content = choice is null ? T("Download") : IsUsed(choice) ? T("In use") : missing == 0 ? T("Use this version") : F($"Download {Format.Bytes(missing)}");
-        GetButton.Tag = missing == 0 ? "\uE73E" : "\uE896";
-    }
+    private Choice? SelectedVersion => Versions.SelectedItem is VersionRow row ? choices[row.Index] : null;
 
     private void VersionSelected(object sender, SelectionChangedEventArgs e)
     {
-        if (!updating) ShowVersionButtons();
+        if (!updating) ShowDetail();
     }
 
     private async void DetectAgain(object sender, RoutedEventArgs e)
@@ -154,134 +141,66 @@ public partial class CreateView : UserControl
         await DetectAsync();
     }
 
-    private async void GetModel(object sender, RoutedEventArgs e)
-    {
-        if (Selected is not { } choice || offer is null) return;
-        if (Studio.Installed is { Text.Length: > 0, Decoder.Length: > 0 } && Studio.Missing(offer, choice.Version) == 0) Studio.Use(choice);
-        else await Try(() => Studio.InstallAsync(offer, choice));
-        if (IsUsed(choice)) setupOpen = false;
-        ShowVersions();
-        ShowOwn();
-        ShowState();
-    }
-
     private void DeleteVersion(object sender, RoutedEventArgs e)
     {
-        if (Selected is not { } choice) return;
+        if (SelectedVersion is not { } choice) return;
         if (MessageBox.Show(Window.GetWindow(this)!, F($"Delete {choice.Version.Name} from this PC? It can be downloaded again later."), T("Create Images"), MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
         try { Studio.Delete(choice.Version); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { ShowProblem(error.Message); }
-        ShowVersions();
+        ShowModels();
     }
 
-    // ---- Suggested models
+    // ---- The list of all models
 
-    /// <summary>One line in the list of suggested models. The first is the app's usual model, which has versions to choose from.</summary>
-    public sealed record SuggestionRow(string Name, string About, string Facts, string Mark, int Index)
-    {
-        public bool Possible => true;
-    }
-
-    private SuggestedModel? SelectedSuggestion => Suggestions.SelectedItem is SuggestionRow { Index: > 0 and var index } ? ModelCatalog.Suggested[index - 1] : null;
-
-    private static bool IsUsed(SuggestedModel model) => Studio.IsReady && model.Path.Equals(Studio.Own?.Path, StringComparison.OrdinalIgnoreCase);
-
-    private void ShowSuggestions()
-    {
-        var selected = (Suggestions.SelectedItem as SuggestionRow)?.Index ?? (Studio.Own is null ? 0 : 1 + ModelCatalog.Suggested.ToList().FindIndex(IsUsed));
-        var usual = Studio.Own is null && Studio.IsReady;
-        List<SuggestionRow> rows = [new(ModelCatalog.ModelName, T("Realistic and quick, the best start for most PCs. Free for any use"), best is null ? "" : $"{Format.Bytes(best.Version.File.Size)}  ·  {How(best)}",
-            usual ? T("In use") : choices.Any(c => Studio.Has(c.Version)) ? T("Downloaded") : T("Suggested"), 0)];
-        rows.AddRange(ModelCatalog.Suggested.Select((m, i) =>
-        {
-            var facts = Format.Bytes(m.File.Size);
-            if (pc is not null)
-            {
-                var (fit, slower) = FitOf(m.Model, pc);
-                facts += "  ·  " + How(fit, slower);
-            }
-            return new SuggestionRow(m.Name, T(m.About), facts, IsUsed(m) ? T("In use") : File.Exists(m.Path) ? T("Downloaded") : "", i + 1);
-        }));
-        updating = true;
-        Suggestions.ItemsSource = rows;
-        Suggestions.SelectedIndex = selected;
-        updating = false;
-        ShowSuggested();
-    }
-
-    private void ShowSuggested()
-    {
-        var model = SelectedSuggestion;
-        SuggestedArea.Visibility = model is null ? Visibility.Collapsed : Visibility.Visible;
-        VersionArea.Visibility = model is null ? Visibility.Visible : Visibility.Collapsed;
-        Suggestions.IsEnabled = !Studio.IsBusy;
-        if (model is null) return;
-        var (used, missing) = (IsUsed(model), Studio.Missing(model, offer));
-        GetSuggestedButton.IsEnabled = !used && !Studio.IsBusy;
-        GetSuggestedButton.Content = used ? T("In use") : missing == 0 ? T("Use this model") : missing is { } size ? F($"Download {Format.Bytes(size)}") : T("Download");
-        GetSuggestedButton.Tag = used || missing == 0 ? "\uE73E" : "\uE896";
-    }
-
-    private void SuggestionSelected(object sender, SelectionChangedEventArgs e)
-    {
-        if (!updating) ShowSuggested();
-    }
-
-    private async void GetSuggested(object sender, RoutedEventArgs e)
-    {
-        if (SelectedSuggestion is not { } model || Studio.IsBusy) return;
-        pc ??= await PcHardware.DetectAsync();
-        var (fit, _) = FitOf(model.Model, pc);
-        if (fit == Fit.No)
-        {
-            ShowProblem(T("This PC has too little memory for this model."));
-            return;
-        }
-        await Try(() => Studio.InstallAsync(model, offer, fit == Fit.Processor));
-        if (IsUsed(model)) setupOpen = false;
-        ShowVersions();
-        ShowOwn();
-        ShowState();
-    }
-
-    private void ToggleSetup(object sender, RoutedEventArgs e)
-    {
-        setupOpen = !setupOpen || !Studio.IsReady;
-        ShowState();
-        if (setupOpen && offer is null) _ = DetectAsync();
-        else if (setupOpen) ShowVersions();
-        if (setupOpen) _ = FindOwnAsync();
-    }
-
-    private void OpenModelPage(object sender, RoutedEventArgs e) => AppInfo.Open(SelectedSuggestion?.Page ?? ModelCatalog.Page);
-
-    // ---- Models of the user
-
-    /// <summary>One line in the list of own models.</summary>
-    public sealed record OwnRow(string Name, string Facts, string Mark, string Path)
+    /// <summary>One model in the list: the app's usual one, another that it offers, or a file of the user.</summary>
+    /// <param name="Key">The path of its file. Empty for the usual model, which has versions to choose from.</param>
+    public sealed record ModelRow(string Name, string Facts, string Mark, string Group, string Key)
     {
         public bool Possible => true; // A lost file can still be removed from the list.
     }
 
-    private OwnModel? SelectedOwn => OwnModels.SelectedItem is OwnRow row ? Studio.Installed.Own.FirstOrDefault(m => m.Path == row.Path) : null;
+    private static bool UsesUsual => Studio.IsReady && Studio.Own is null;
+    private static bool HasUsual => Studio.Installed.Version is { Length: > 0 } version && File.Exists(Path.Combine(StudioFolders.Models, version));
+    private static string KeyInUse => Studio.Own?.Path ?? "";
+    private string? SelectedKey => (Models.SelectedItem as ModelRow)?.Key;
+    private SuggestedModel? SelectedSuggestion => SelectedKey is { } key ? ModelCatalog.Suggested.FirstOrDefault(m => IsSame(m.Path, key)) : null;
+    private OwnModel? SelectedOwn => SelectedKey is { Length: > 0 } key ? OwnAt(key) : null;
 
-    private static bool IsUsed(OwnModel own) => Studio.IsReady && Studio.Own?.Path == own.Path;
+    private static bool IsSame(string path, string other) => path.Equals(other, StringComparison.OrdinalIgnoreCase);
+    private static OwnModel? OwnAt(string path) => Studio.Installed.Own.FirstOrDefault(m => IsSame(m.Path, path));
+    private static bool IsUsed(string key) => key.Length == 0 ? UsesUsual : Studio.IsReady && Studio.Own is { } own && IsSame(own.Path, key);
+    private static string Join(params string[] facts) => string.Join("  ·  ", facts.Where(f => f.Length > 0));
 
-    private void ShowOwn(string? select = null)
+    /// <summary>Each model is there once, first those that are on this PC. Called often, so the list stays as it is when nothing changed.</summary>
+    /// <param name="select">The key of the model to select. The selection stays without it.</param>
+    private void ShowModels(string? select = null)
     {
-        select ??= (OwnModels.SelectedItem as OwnRow)?.Path ?? Studio.Own?.Path;
+        ShowVersions();
+        ModelRow Row(string name, string facts, bool here, string key, string mark = "") => new(name, facts, IsUsed(key) ? T("In use") : mark, here ? T("On this PC") : T("Can be downloaded"), key);
+        var here = HasUsual || choices.Any(c => Studio.Has(c.Version));
+        var version = choices.FirstOrDefault(IsUsed) ?? best;
+        List<ModelRow> rows = [Row(ModelCatalog.ModelName, version is null ? "" : Join(Format.Bytes(version.Version.File.Size), How(version)), here, "", T("Suggested"))];
+        rows.AddRange(ModelCatalog.Suggested.Select(m => Row(m.Name, Join(Format.Bytes(m.File.Size), HowOwn(OwnAt(m.Path) ?? m.Model, File.Exists(m.Path))), File.Exists(m.Path), m.Path)));
+        rows.AddRange(Studio.Installed.Own.Where(o => !ModelCatalog.Suggested.Any(m => IsSame(m.Path, o.Path))).Select(o => Row(o.Name, Join(o.KindName, Format.Bytes(o.Size), HowOwn(o, true)), true, o.Path)));
+        rows = [.. rows.OrderByDescending(r => r.Group == T("On this PC"))];
+
+        var wanted = select ?? SelectedKey ?? KeyInUse;
         updating = true;
-        var rows = Studio.Installed.Own.Select(m => new OwnRow(m.Name, string.Join("  ·  ", new[] { m.KindName, Format.Bytes(m.Size), HowOwn(m) }.Where(t => t.Length > 0)), IsUsed(m) ? T("In use") : "", m.Path)).ToList();
-        OwnModels.ItemsSource = rows;
-        OwnModels.SelectedItem = rows.FirstOrDefault(r => r.Path == select);
-        OwnModels.Visibility = rows.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (Models.ItemsSource is not ListCollectionView { SourceCollection: List<ModelRow> old } || !old.SequenceEqual(rows))
+        {
+            var view = new ListCollectionView(rows);
+            view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ModelRow.Group)));
+            Models.ItemsSource = view;
+        }
+        Models.SelectedItem = rows.FirstOrDefault(r => IsSame(r.Key, wanted)) ?? rows.FirstOrDefault(r => IsSame(r.Key, KeyInUse)) ?? rows[0];
         updating = false;
-        ShowOwnOptions();
+        if (select is not null) Models.ScrollIntoView(Models.SelectedItem);
+        ShowDetail();
     }
 
-    private string HowOwn(OwnModel own)
+    private string HowOwn(OwnModel own, bool expected)
     {
-        if (!own.Exists) return T("The file isn't there any more");
+        if (expected && !own.Exists) return T("The file isn't there any more");
         if (pc is null) return "";
         var (fit, slower) = FitOf(own, pc);
         return How(fit, slower);
@@ -295,22 +214,98 @@ public partial class CreateView : UserControl
         return Suggestion.Check(pc, own.Size, text);
     }
 
-    private void ShowOwnOptions()
+    private void ModelSelected(object sender, SelectionChangedEventArgs e)
     {
-        var own = SelectedOwn;
-        OwnOptions.Visibility = own is null ? Visibility.Collapsed : Visibility.Visible;
+        if (!updating) ShowDetail();
+    }
+
+    /// <summary>Everything about the selected model, and what can be done with it.</summary>
+    private void ShowDetail()
+    {
+        if (Models.SelectedItem is not ModelRow row) return;
+        var (usual, suggested, own, version) = (row.Key.Length == 0, SelectedSuggestion, SelectedOwn, SelectedVersion);
+        static Visibility If(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
+
+        DetailName.Text = row.Name;
+        DetailMark.Text = row.Mark;
+        DetailFacts.Text = usual && version is not null ? Join(version.Version.Name, Format.Bytes(version.Version.File.Size), How(version)) : row.Facts;
+        DetailFacts.Visibility = If(DetailFacts.Text.Length > 0);
+        DetailAbout.Text = usual ? T("Realistic and quick, the best start for most PCs. Free for any use") : suggested is not null ? T(suggested.About) : row.Key;
+        PageLink.Visibility = If(usual || suggested is not null);
+        VersionArea.Visibility = If(usual);
+
+        var used = usual && version is not null ? IsUsed(version) : IsUsed(row.Key);
+        var missing = usual ? version is null || offer is null ? null : Studio.Missing(offer, version.Version)
+            : own is { Exists: true } ? Studio.Missing(own, offer) : suggested is not null ? Studio.Missing(suggested, offer) : 0;
+        var possible = usual ? version is not null : (suggested is not null || own is { Exists: true }) && (pc is null || FitOf(own ?? suggested!.Model, pc).Fit != Fit.No);
+        UseButton.IsEnabled = possible && !used && !Studio.IsBusy;
+        UseButton.Content = used ? T("In use") : missing switch { null => T("Download"), 0 => T("Use this model"), { } size when own is { Exists: true } => F($"Download {Format.Bytes(size)} and use this model"), { } size => F($"Download {Format.Bytes(size)}") };
+        UseButton.Tag = used || missing == 0 ? "\uE73E" : "\uE896";
+        DeleteButton.Visibility = If(usual && version is not null && !used && Studio.Has(version.Version));
+        ForgetButton.Visibility = If(own is not null && suggested is null);
+        AddButton.IsEnabled = DeleteButton.IsEnabled = ForgetButton.IsEnabled = OwnParts.IsEnabled = StepOptions.IsEnabled = GuidanceOptions.IsEnabled = !Studio.IsBusy;
+
+        OwnOptions.Visibility = If(own is not null);
         if (own is null) return;
         updating = true;
         Choose(StepOptions, own.Steps.ToString(CultureInfo.InvariantCulture));
         Choose(GuidanceOptions, own.Guidance.ToString(CultureInfo.InvariantCulture));
         updating = false;
-        OwnParts.Visibility = own.Parts.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        ClipArea.Visibility = own.Parts.Contains(PartKind.Clip) ? Visibility.Visible : Visibility.Collapsed;
+        PartsButton.Visibility = If(own.Parts.Count > 0);
+        PartsButton.Tag = partsOpen ? "\uE70E" : "\uE70D";
+        OwnParts.Visibility = If(own.Parts.Count > 0 && partsOpen);
+        ClipArea.Visibility = If(own.Parts.Contains(PartKind.Clip));
         ShowPart(own, PartKind.Clip, ClipFile, ClipReset);
         ShowPart(own, PartKind.Text, TextFile, TextReset);
         ShowPart(own, PartKind.Decoder, DecoderFile, DecoderReset);
-        ShowOwnButtons();
     }
+
+    private void ToggleParts(object sender, RoutedEventArgs e)
+    {
+        partsOpen = !partsOpen;
+        ShowDetail();
+    }
+
+    /// <summary>Downloads what the selected model still needs, and makes pictures with it from now on.</summary>
+    private async void UseSelected(object sender, RoutedEventArgs e)
+    {
+        if (SelectedKey is not { } key || Studio.IsBusy) return;
+        if (key.Length == 0)
+        {
+            if (SelectedVersion is not { } choice || offer is null) return;
+            if (Studio.Installed is { Text.Length: > 0, Decoder.Length: > 0 } && Studio.Missing(offer, choice.Version) == 0) Studio.Use(choice);
+            else await Try(() => Studio.InstallAsync(offer, choice));
+            if (IsUsed(choice)) setupOpen = false;
+        }
+        else
+        {
+            var (suggested, own) = (SelectedSuggestion, SelectedOwn);
+            pc ??= await PcHardware.DetectAsync();
+            var (fit, _) = FitOf(own ?? suggested!.Model, pc);
+            if (fit == Fit.No)
+            {
+                ShowProblem(T("This PC has too little memory for this model."));
+                return;
+            }
+            await Try(() => suggested is not null ? Studio.InstallAsync(suggested, offer, fit == Fit.Processor) : Studio.InstallAsync(own!, offer, fit == Fit.Processor));
+            if (IsUsed(key)) setupOpen = false;
+        }
+        ShowState();
+    }
+
+    private void ToggleSetup(object sender, RoutedEventArgs e)
+    {
+        setupOpen = !setupOpen || !Studio.IsReady;
+        if (setupOpen) ShowModels(KeyInUse);
+        ShowState();
+        if (!setupOpen) return;
+        if (offer is null) _ = DetectAsync();
+        _ = FindOwnAsync();
+    }
+
+    private void OpenModelPage(object sender, RoutedEventArgs e) => AppInfo.Open(SelectedSuggestion?.Page ?? ModelCatalog.Page);
+
+    // ---- Models of the user
 
     private static void ShowPart(OwnModel own, PartKind part, TextBlock text, Button reset)
     {
@@ -320,27 +315,12 @@ public partial class CreateView : UserControl
         reset.Visibility = path is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    private void ShowOwnButtons()
-    {
-        AddButton.IsEnabled = OwnParts.IsEnabled = StepOptions.IsEnabled = GuidanceOptions.IsEnabled = ForgetButton.IsEnabled = !Studio.IsBusy;
-        if (SelectedOwn is not { } own) return;
-        var (used, missing) = (IsUsed(own), Studio.Missing(own, offer));
-        UseOwnButton.IsEnabled = !Studio.IsBusy && !used && own.Exists;
-        UseOwnButton.Content = used ? T("In use") : missing is > 0 ? F($"Download {Format.Bytes(missing.Value)} and use this model") : T("Use this model");
-        UseOwnButton.Tag = missing is > 0 ? "\uE896" : "\uE73E";
-    }
-
-    private void OwnSelected(object sender, SelectionChangedEventArgs e)
-    {
-        if (!updating) ShowOwnOptions();
-    }
-
     private void OpenModelFolder(object sender, RoutedEventArgs e) => AppInfo.Open(Studio.Folder);
 
     private async Task FindOwnAsync()
     {
         await Studio.FindOwnAsync();
-        ShowOwn();
+        ShowModels();
     }
 
     private void AddOwn(object sender, RoutedEventArgs e)
@@ -352,7 +332,7 @@ public partial class CreateView : UserControl
             var own = ModelFile.Open(dialog.FileName);
             if (Studio.Installed.Own.FirstOrDefault(m => m.Path.Equals(own.Path, StringComparison.OrdinalIgnoreCase)) is { } known) own = known;
             else Studio.Keep(own);
-            ShowOwn(own.Path);
+            ShowModels(own.Path);
         });
     }
 
@@ -383,7 +363,7 @@ public partial class CreateView : UserControl
     {
         if (SelectedOwn is not { } own || Studio.IsBusy) return;
         Studio.Keep(own.With(part, path));
-        ShowOwn(own.Path);
+        ShowModels(own.Path);
     }
 
     private void KeepOwnOptions()
@@ -392,34 +372,17 @@ public partial class CreateView : UserControl
         Studio.Keep(own with { Steps = int.Parse(Chosen(StepOptions), CultureInfo.InvariantCulture), Guidance = double.Parse(Chosen(GuidanceOptions), CultureInfo.InvariantCulture) });
     }
 
-    private async void UseOwn(object sender, RoutedEventArgs e)
-    {
-        if (SelectedOwn is not { } own || Studio.IsBusy) return;
-        pc ??= await PcHardware.DetectAsync();
-        var (fit, _) = FitOf(own, pc);
-        if (fit == Fit.No)
-        {
-            ShowProblem(T("This PC has too little memory for this model."));
-            return;
-        }
-        await Try(() => Studio.InstallAsync(own, offer, fit == Fit.Processor));
-        if (IsUsed(own)) setupOpen = false;
-        ShowVersions();
-        ShowOwn();
-        ShowState();
-    }
-
     private void ForgetOwn(object sender, RoutedEventArgs e)
     {
         if (SelectedOwn is not { } own) return;
         Studio.Forget(own);
-        ShowVersions();
-        ShowOwn();
+        ShowModels();
         if (!Studio.IsReady && offer is null) _ = DetectAsync();
     }
 
     private async void GetWriter(object sender, RoutedEventArgs e)
     {
+        if (UsesUsualWriter) return;
         await Try(async () =>
         {
             try { offer ??= await Studio.FindModelsAsync(); }
@@ -434,6 +397,7 @@ public partial class CreateView : UserControl
 
     private async void UseFreeWriter(object sender, RoutedEventArgs e)
     {
+        if (UsesFreeWriter) return;
         await Try(() => Studio.UseWriterAsync(null));
         ShowState();
     }
@@ -441,7 +405,11 @@ public partial class CreateView : UserControl
     private async void ChooseWriter(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog { Title = T("Prompt writer"), Filter = "GGUF|*.gguf" };
-        if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true)
+        {
+            ShowWriters();
+            return;
+        }
         await Try(() =>
         {
             ModelFile.CheckWriter(dialog.FileName);
@@ -454,17 +422,18 @@ public partial class CreateView : UserControl
     private void ShowWriters()
     {
         var (writer, free) = (Studio.Installed.Writer, Studio.FreeWriterPath);
-        WriterMark.Text = Studio.CanWrite ? T("In use") : "";
-        WriterName.Text = !Studio.CanWrite ? F($"Not on this PC yet. It is downloaded together with the first model ({Format.Bytes(ModelCatalog.FreeWriter.Size)}), or now with a button below.") : writer.Length == 0 ? Path.GetFileNameWithoutExtension(Studio.Installed.Text) : Path.GetFileNameWithoutExtension(writer);
+        WriterName.Text = !Studio.CanWrite ? F($"Not on this PC yet. It is downloaded together with the first model ({Format.Bytes(ModelCatalog.FreeWriter.Size)}), or now with one of these buttons.") : Path.GetFileNameWithoutExtension(writer.Length == 0 ? Studio.Installed.Text : writer);
         WriterName.ToolTip = writer.Length > 0 ? writer : null;
         WriterChoices.IsEnabled = !Studio.IsBusy;
-        var (usesUsual, usesFree) = (Studio.CanWrite && writer.Length == 0, Studio.CanWrite && writer == free);
-        UsualWriterButton.IsEnabled = !usesUsual;
-        UsualWriterButton.Tag = usesUsual ? "\uE73E" : "";
-        FreeWriterButton.IsEnabled = !usesFree;
-        FreeWriterButton.Tag = usesFree ? "\uE73E" : File.Exists(free) ? "" : "\uE896";
         FreeWriterButton.Content = File.Exists(free) ? T("Uncensored") : F($"Uncensored, download {Format.Bytes(ModelCatalog.FreeWriter.Size)}");
+        // A click selects a button at once, but what counts is what is really used.
+        UsualWriterButton.IsChecked = UsesUsualWriter;
+        FreeWriterButton.IsChecked = UsesFreeWriter;
+        OwnWriterButton.IsChecked = Studio.CanWrite && !UsesUsualWriter && !UsesFreeWriter;
     }
+
+    private static bool UsesUsualWriter => Studio.CanWrite && Studio.Installed.Writer.Length == 0;
+    private static bool UsesFreeWriter => Studio.CanWrite && Studio.Installed.Writer == Studio.FreeWriterPath;
 
     private void TryNow(Action action)
     {
@@ -586,20 +555,20 @@ public partial class CreateView : UserControl
     private void ShowState()
     {
         var (ready, busy) = (Studio.IsReady, Studio.IsBusy);
-        Desk.Visibility = ready ? Visibility.Visible : Visibility.Collapsed;
+        Desk.Visibility = ready && !setupOpen ? Visibility.Visible : Visibility.Collapsed;
         Setup.Visibility = setupOpen || !ready ? Visibility.Visible : Visibility.Collapsed;
         ModelButton.Visibility = ready ? Visibility.Visible : Visibility.Collapsed;
-        if (ready) ModelButton.Content = Studio.ModelTitle is { Length: > 34 } name ? name[..33] + "…" : Studio.ModelTitle;
-        ModelButton.ToolTip = Studio.Own?.Path;
-        ShowSuggestions();
+        ModelButton.Content = setupOpen ? T("Close") : Studio.ModelTitle is { Length: > 34 } name ? name[..33] + "…" : Studio.ModelTitle;
+        ModelButton.Tag = setupOpen ? "\uE8BB" : "\uE950";
+        ModelButton.ToolTip = setupOpen ? null : Studio.Own?.Path;
+        AutomationProperties.SetName(ModelButton, setupOpen ? T("Close") : F($"Model: {Studio.ModelTitle}"));
+        ShowModels();
         ShowWriter();
         ShowWriters();
-        ShowOwnButtons();
         Busy.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         BusyText.Text = Studio.Line;
         BusyMeter.Value = Studio.Progress * 100;
         CreateButton.IsEnabled = WriteButton.IsEnabled = !busy;
-        ShowVersionButtons();
         ShowTime();
         if (Studio.Preview is { } preview)
         {
@@ -630,10 +599,7 @@ public partial class CreateView : UserControl
 
     private void ShowTexts()
     {
-        ModelTitle.Text = F($"Model: {ModelCatalog.ModelName}");
         ShowFacts();
-        ShowVersions();
-        ShowOwn();
         ShowState();
         Show(shown);
     }
@@ -771,7 +737,13 @@ public partial class CreateView : UserControl
         Grid.SetColumn(Right, narrow ? 0 : 1);
         Grid.SetRow(Right, narrow ? 1 : 0);
         Right.Margin = narrow ? new Thickness(0, 14, 0, 0) : new Thickness(14, 0, 0, 0);
-        Facts.Columns = width < 620 ? 2 : 4;
+        // The details stay beside the list as long as possible, so that a click on a model shows them without scrolling.
+        var stacked = width < 540;
+        ListColumn.Width = stacked ? new GridLength(1, GridUnitType.Star) : new GridLength(Math.Clamp(width * 0.4, 220, 400));
+        DetailColumn.Width = stacked ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
+        Grid.SetColumn(Detail, stacked ? 0 : 1);
+        Grid.SetRow(Detail, stacked ? 1 : 0);
+        (Detail.BorderThickness, Detail.Padding, Detail.Margin) = stacked ? (new Thickness(0, 1, 0, 0), new Thickness(0, 16, 0, 0), new Thickness(0, 12, 0, 0)) : (new Thickness(1, 0, 0, 0), new Thickness(20, 8, 0, 0), new Thickness(20, 0, 0, 0));
     }
 
     private void AddOptions(Panel panel, string group, IEnumerable<string> names, string chosen, Action? changed = null)
@@ -806,6 +778,15 @@ public partial class CreateView : UserControl
 
     /// <summary>Choosing a picture moves only the row of pictures, not the whole page.</summary>
     private void KeepPage(object sender, RequestBringIntoViewEventArgs e) => e.Handled = true;
+
+    /// <summary>A long list scrolls itself first, and the page goes on where the list ends.</summary>
+    private void PassWheelAtEnd(object sender, MouseWheelEventArgs e)
+    {
+        var inside = Find((DependencyObject)sender);
+        if (inside is null || (e.Delta > 0 ? inside.VerticalOffset <= 0 : inside.VerticalOffset >= inside.ScrollableHeight)) PassWheel(sender, e);
+
+        static ScrollViewer? Find(DependencyObject item) => item as ScrollViewer ?? Enumerable.Range(0, VisualTreeHelper.GetChildrenCount(item)).Select(i => Find(VisualTreeHelper.GetChild(item, i))).FirstOrDefault(v => v is not null);
+    }
 
     /// <summary>The lists don't scroll up and down themselves, so the page does.</summary>
     private void PassWheel(object sender, MouseWheelEventArgs e)

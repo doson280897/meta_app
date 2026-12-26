@@ -369,7 +369,8 @@ internal static class Studio
     private static async Task<string> WriteCoreAsync(string idea, CancellationToken stop)
     {
         Set(StudioState.Writing, T("Writing the prompt…"), 0);
-        // if (!PromptGuard.Allows(idea)) throw new EngineException(T("This idea can't be used."));
+        var strict = AppSettings.Current.Strictly;
+        if (strict && !PromptGuard.Allows(idea)) throw new EngineException(T("This idea can't be used."));
         StopDrawer(); // Both together need too much memory.
         var prompt = await PromptWriter.WriteAsync(idea, Path.Combine(WriterFolder, "llama-server.exe"), Installed.Writer.Length > 0 ? Installed.Writer : InFolder(Installed.Text), !Installed.OnProcessor,
             brief: Own is { Kind: ModelKind.StableDiffusion or ModelKind.StableDiffusionXL }, s => writer = s, stop);
@@ -380,7 +381,8 @@ internal static class Studio
     public static Task DrawAsync(Order order) => RunAsync(StudioState.Starting, async stop =>
     {
         var prompt = order.Prompt ?? await WriteCoreAsync(order.Idea, stop);
-        // if (!PromptGuard.Allows(order.Idea, prompt)) throw new EngineException(T("This idea can't be used."));
+        var strict = AppSettings.Current.Strictly;
+        if (strict && !PromptGuard.Allows(order.Idea, prompt)) throw new EngineException(T("This idea can't be used."));
         for (var i = 0; i < order.Count; i++) await DrawOneAsync(order, prompt, order.Seed + i, i, stop);
     });
 

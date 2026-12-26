@@ -2,6 +2,18 @@
 
 The app shows the part of the newest version in its update window.
 
+## 0.2.11
+
+- **Choosing a model in Create Images is simpler:** all models are in one list, with the details and one button beside it. Each model is there only once, and the one in use is selected when you open the page
+- **Less scrolling:** the versions of Z-Image Turbo are small tiles, and the text encoder and VAE are folded away until you need them
+- **Fixed: the block on sexual content with anyone under 18 did not work in 0.2.10.** It is now always on
+
+### Tiếng Việt
+
+- **Chọn mô hình trong Tạo ảnh đơn giản hơn:** mọi mô hình nằm trong một danh sách, bên cạnh là thông tin chi tiết và một nút bấm. Mỗi mô hình chỉ xuất hiện một lần, và mô hình đang dùng được chọn sẵn khi mở trang
+- **Ít phải cuộn hơn:** các phiên bản của Z-Image Turbo là những ô nhỏ, còn text encoder và VAE được thu gọn đến khi bạn cần
+- **Đã sửa: tính năng chặn nội dung tình dục có người dưới 18 tuổi không hoạt động trong bản 0.2.10.** Nay luôn được bật
+
 ## 0.2.10
 
 - **Create Images works with more models:** choose Z-Image Turbo, Qwen-Image 2.1, FLUX.1 schnell or Stable Diffusion 1.5. The app downloads the one you choose with everything that belongs to it

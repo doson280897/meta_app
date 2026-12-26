@@ -91,8 +91,10 @@ public sealed class AppSettings
     public bool YouTubeSignedIn { get; set; }
     /// <summary>The same for the NhacCuaTui tool.</summary>
     public bool NhacCuaTuiSignedIn { get; set; }
-    /// <summary>The user's company in invoices. Empty finds it from the invoices.</summary>
+    /// <summary>Whether the prompt guard is enabled. When on, ideas and prompts are checked before drawing.</summary>
     public string OwnTaxCode { get; set; } = "";
+
+    public bool Strictly { get; set; } = false;
     private DispatcherTimer? saveTimer;
 
     /// <summary>Raised when the options were replaced by a backup.</summary>
