@@ -15,6 +15,7 @@
       <m:DeviceRow x:Name="Cpu" Title="CPU" Icon="&#xE950;" />
       <m:DeviceRow x:Name="Memory" Title="{c:Tr 'Memory'}" Icon="&#xE964;" />
       <m:DeviceRow x:Name="Gpu" Title="GPU" Icon="&#xE7F4;" />
+      <m:DeviceRow x:Name="VideoMemory" Title="VRAM" Icon="&#xE81E;" />
       <m:DeviceRow x:Name="Network" Title="{c:Tr 'Network'}" Icon="&#xE968;" />
     </UniformGrid>
 

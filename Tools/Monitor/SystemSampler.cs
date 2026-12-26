@@ -36,7 +36,13 @@ public sealed record Snapshot
     /// <summary>Memory Windows uses to keep recent files ready.</summary>
     public ulong MemoryCached { get; init; }
     public double? Gpu { get; init; }
+    /// <summary>Its engines for drawing and for videos.</summary>
+    public double? Gpu3D { get; init; }
+    public double? GpuVideo { get; init; }
     public double? GpuMemoryUsed { get; init; }
+    /// <summary>0 when it isn't known.</summary>
+    public long GpuMemoryTotal { get; init; }
+    public double? GpuMemory => GpuMemoryUsed is { } used && GpuMemoryTotal > 0 ? Math.Clamp(100 * used / GpuMemoryTotal, 0, 100) : null;
     /// <summary>One entry per physical disk.</summary>
     public IReadOnlyList<DiskActivity> Disks { get; init; } = [];
     public double Download { get; init; }
@@ -101,6 +107,7 @@ public static class SystemSampler
         private readonly PdhQuery pdh = new();
         private readonly nint cpu, cpuSpeed, gpu, gpuMemory, diskIdle, diskRead, diskWrite;
         private readonly double baseGhz;
+        private readonly long gpuMemoryTotal = HardwareInfo.ReadGpus().Select(g => g.Memory).FirstOrDefault();
         private Dictionary<string, (long Down, long Up)> lastBytes = [];
         private long lastNetworkTime, lastDriveTime;
         private IReadOnlyList<DriveUsage> drives = [];
@@ -110,7 +117,7 @@ public static class SystemSampler
             cpu = pdh.Add(CpuCounter);
             if (cpu == 0) cpu = pdh.Add(@"\Processor Information(_Total)\% Processor Time");
             cpuSpeed = pdh.Add(@"\Processor Information(_Total)\% Processor Performance");
-            gpu = pdh.Add(@"\GPU Engine(*)\Utilization Percentage");
+            gpu = pdh.Add(GpuUsage.EngineCounter);
             gpuMemory = pdh.Add(@"\GPU Adapter Memory(*)\Dedicated Usage");
             diskIdle = pdh.Add(@"\PhysicalDisk(*)\% Idle Time");
             diskRead = pdh.Add(@"\PhysicalDisk(*)\Disk Read Bytes/sec");
@@ -130,6 +137,7 @@ public static class SystemSampler
             var system = new PerformanceInfo { Size = (uint)Marshal.SizeOf<PerformanceInfo>() };
             GetPerformanceInfo(ref system, system.Size);
             var graphicsMemory = PdhQuery.ReadAll(gpuMemory);
+            var engines = PdhQuery.ReadAll(gpu);
             var (down, up, adapters) = ReadNetwork();
             var now = Environment.TickCount64;
             if (lastDriveTime == 0 || now - lastDriveTime > 10_000)
@@ -148,7 +156,10 @@ public static class SystemSampler
                 MemoryUsed = memory.Total - memory.Available,
                 MemoryTotal = memory.Total,
                 MemoryCached = (ulong)system.Cached * (ulong)system.PageSize,
-                Gpu = ReadGpu(),
+                Gpu = GpuUsage.Busiest(engines),
+                Gpu3D = GpuUsage.Busiest(engines, "3D"),
+                GpuVideo = GpuUsage.Busiest(engines, "Video"),
+                GpuMemoryTotal = gpuMemoryTotal,
                 GpuMemoryUsed = graphicsMemory.Count > 0 ? graphicsMemory.Max(m => m.Value) : null,
                 Disks = ReadDisks(),
                 Download = down,
@@ -167,20 +178,6 @@ public static class SystemSampler
                 .Select(d => new DiskActivity(d.Name, Math.Clamp(100 - d.Value, 0, 100),
                     read[d.Name].FirstOrDefault(), write[d.Name].FirstOrDefault()))
                 .OrderBy(d => int.TryParse(d.Id.Split(' ')[0], out var number) ? number : int.MaxValue)];
-        }
-
-        /// <summary>Adds up all programs per GPU engine and reports the busiest engine.</summary>
-        private double? ReadGpu()
-        {
-            var engines = new Dictionary<string, double>();
-            foreach (var (name, value) in PdhQuery.ReadAll(gpu))
-            {
-                var start = name.IndexOf("luid_", StringComparison.Ordinal);
-                if (start < 0) continue;
-                var engine = name[start..];
-                engines[engine] = engines.GetValueOrDefault(engine) + value;
-            }
-            return engines.Count == 0 ? null : Percent(engines.Values.Max());
         }
 
         /// <summary>Counts only adapters with a gateway, so virtual adapters aren't counted twice.</summary>

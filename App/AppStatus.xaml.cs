@@ -12,10 +12,10 @@ public partial class AppStatus : UserControl
 {
     private readonly AppUsage usage = new();
     private readonly DispatcherTimer timer = new(DispatcherPriority.Background);
-    private readonly TextBlock cpu, memory, down, up;
+    private readonly TextBlock cpu, memory, gpu, videoMemory, down, up;
     private readonly TranslateTransform downArrow, upArrow;
     private readonly Queue<double> history = new(Enumerable.Repeat(0.0, Sparkline.HistoryLength));
-    private bool first = true;
+    private bool first = true, readingGpu;
     private double updated;
 
     /// <summary>How busy the app is, from 0 to 1. Raised every second.</summary>
@@ -27,6 +27,8 @@ public partial class AppStatus : UserControl
         Effects.Frame += Slide;
         (cpu, _) = AddRow("\uE950", "App CPU");
         (memory, _) = AddRow("\uE964", "App RAM");
+        (gpu, _) = AddRow("\uE7F4", "App GPU");
+        (videoMemory, _) = AddRow("\uE81E", "App VRAM");
         (down, downArrow) = AddRow("\uE74B", "Download");
         (up, upArrow) = AddRow("\uE74A", "Upload");
         timer.Tick += (_, _) => Update();
@@ -43,8 +45,10 @@ public partial class AppStatus : UserControl
         var now = DateTime.Now;
         Time.Text = now.ToString("T");
         Date.Text = Texts.IsVietnamese ? now.ToString("ddd, d/M", Texts.Culture) : now.ToString("ddd d MMM");
-        var (used, bytes) = usage.Read(ToolModules.All.SelectMany(m => m.Processes));
-        cpu.Text = used is > 0 and < 10 ? $"{used:0.0}%" : $"{used:0}%";
+        var processes = ToolModules.All.SelectMany(m => m.Processes).Append(Environment.ProcessId).ToHashSet();
+        ShowGpu(processes);
+        var (used, bytes) = usage.Read(processes);
+        cpu.Text = Percent(used);
         memory.Text = Format.Bytes(bytes);
         var (received, sent) = usage.ReadNetwork();
         down.Text = Format.Rate(received);
@@ -63,6 +67,21 @@ public partial class AppStatus : UserControl
         if (!Effects.Running) return;
         if (received >= 1000) Nudge(downArrow, 3);
         if (sent >= 1000) Nudge(upArrow, -3);
+    }
+
+    private static string Percent(double value) => value is > 0.04 and < 10 ? $"{value:0.0}%" : $"{value:0}%";
+
+    private async void ShowGpu(HashSet<int> processes)
+    {
+        if (readingGpu) return;
+        readingGpu = true;
+        try
+        {
+            var (percent, bytes) = await GpuUsage.ReadAsync(processes);
+            gpu.Text = percent is { } used ? Percent(used) : "–";
+            videoMemory.Text = bytes is { } size ? Format.Bytes(size) : "–";
+        }
+        finally { readingGpu = false; }
     }
 
     /// <summary>The new reading slides in during the next second, so the chart never stops.</summary>

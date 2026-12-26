@@ -4,10 +4,14 @@ The app shows the part of the newest version in its update window.
 
 ## 0.2.9
 
+- **Graphics card on the left side:** App GPU and App VRAM show how much of the graphics card and its memory Meta App uses
+- **System Monitor shows video memory** with its own chart, also in the floating window, and whether the graphics card is busy with 3D or video
 - **Smoother videos in full screen:** the screen now refreshes in step with the video, such as 60 Hz instead of 75 Hz, so no picture stays longer than the others. It changes back when you leave the full screen. You can turn this off in Settings
 
 ### Tiếng Việt
 
+- **Card đồ họa ở bên trái:** GPU ứng dụng và VRAM ứng dụng cho biết Meta App đang dùng bao nhiêu card đồ họa và bộ nhớ của nó
+- **Công cụ theo dõi hệ thống hiện bộ nhớ đồ họa (VRAM)** với biểu đồ riêng, cả trong cửa sổ nổi, và cho biết card đang bận với 3D hay video
 - **Video toàn màn hình mượt hơn:** màn hình dùng tần số quét phù hợp với video, ví dụ 60 Hz thay vì 75 Hz, nên không khung hình nào bị giữ lâu hơn. Khi bạn thoát toàn màn hình, tần số cũ được trả lại. Có thể tắt trong Cài đặt
 
 ## 0.2.8

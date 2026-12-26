@@ -8,7 +8,7 @@ A portable Windows app with several tools in one window, in English and Vietname
 - **NhacCuaTui**: listen to music from nhaccuatui.com with your account
 - **Invoices to Excel**: checks invoices, adds them up and saves them to Excel
 - **Invoice Products**: lists the products of all your PDF and XML invoices, with the columns you choose
-- **System Monitor**: CPU, memory, disks and network, also as a small window on top
+- **System Monitor**: CPU, memory, graphics card, video memory, disks and network, also as a small window on top
 
 ## Use it
 

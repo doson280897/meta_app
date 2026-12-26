@@ -130,7 +130,7 @@ public sealed partial class HardwareInfo
                 string.Join(" + ", sticks.Select(s => s.Model).Where(m => m.Length > 0).Distinct())));
     }
 
-    private static List<(Device, long)> ReadGpus()
+    public static List<(Device Device, long Memory)> ReadGpus()
     {
         var result = new List<(Device, long)>();
         var seen = new HashSet<string>();

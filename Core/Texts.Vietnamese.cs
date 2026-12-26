@@ -30,6 +30,8 @@ public static partial class Texts
         ["Time"] = "Giờ",
         ["App CPU"] = "CPU ứng dụng",
         ["App RAM"] = "RAM ứng dụng",
+        ["App GPU"] = "GPU ứng dụng",
+        ["App VRAM"] = "VRAM ứng dụng",
         ["Download"] = "Tải xuống",
         ["Upload"] = "Tải lên",
         ["Good morning"] = "Chào buổi sáng",

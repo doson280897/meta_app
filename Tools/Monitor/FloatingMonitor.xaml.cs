@@ -10,7 +10,7 @@ namespace MetaApp.Tools.Monitor;
 public partial class FloatingMonitor : Window
 {
     private static FloatingMonitor? current;
-    private readonly Row cpu, memory, gpu, down, up;
+    private readonly Row cpu, memory, gpu, videoMemory, down, up;
     private readonly List<Row> disks = [];
     private List<string> shownDisks = [];
 
@@ -46,6 +46,7 @@ public partial class FloatingMonitor : Window
         cpu = AddRow(Rows, "CPU", meter: true);
         memory = AddRow(Rows, "RAM", meter: true);
         gpu = AddRow(Rows, "GPU", meter: true);
+        videoMemory = AddRow(Rows, "VRAM", meter: true);
         down = AddRow(NetworkRows, "↓ Down", meter: false);
         up = AddRow(NetworkRows, "↑ Up", meter: false);
 
@@ -98,6 +99,7 @@ public partial class FloatingMonitor : Window
         cpu.Show(Format.Percent(s.Cpu), s.Cpu);
         memory.Show(Format.Percent(s.Memory), s.Memory);
         gpu.Show(Format.Percent(s.Gpu), s.Gpu);
+        videoMemory.Show(s.GpuMemory is null && s.GpuMemoryUsed is { } used ? Format.Bytes(used) : Format.Percent(s.GpuMemory), s.GpuMemory);
         if (!shownDisks.SequenceEqual(s.Disks.Select(d => d.Id)))
         {
             shownDisks = [.. s.Disks.Select(d => d.Id)];

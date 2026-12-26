@@ -1,9 +1,9 @@
 using System.Runtime.InteropServices;
 
-namespace MetaApp.Tools.Monitor;
+namespace MetaApp.Core;
 
 /// <summary>Reads Windows performance counters by their English names, on any Windows language.</summary>
-internal sealed class PdhQuery : IDisposable
+public sealed class PdhQuery : IDisposable
 {
     private const uint FormatDouble = 0x200, NoCap100 = 0x8000, MoreData = 0x800007D2;
     private readonly nint query;

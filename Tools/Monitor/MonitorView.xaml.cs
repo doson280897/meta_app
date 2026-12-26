@@ -9,7 +9,6 @@ namespace MetaApp.Tools.Monitor;
 public partial class MonitorView : UserControl
 {
     private static Task<HardwareInfo> hardwareInfo = Task.Run(() => new HardwareInfo());
-    private long gpuMemory;
     private List<string> shownDisks = [];
     private readonly List<DeviceRow> disks = [];
 
@@ -80,7 +79,7 @@ public partial class MonitorView : UserControl
         if (hardware.Gpus.Count > 0)
         {
             var (device, memory) = hardware.Gpus[0];
-            gpuMemory = memory;
+            VideoMemory.Describe(new Device(memory > 0 ? F($"{Format.Bytes(memory)} video memory") : T("Video memory"), device.Name));
             var others = string.Join(", ", hardware.Gpus.Skip(1).Select(g => g.Device.Name));
             Gpu.Describe(others.Length > 0 ? device with { Specs = F($"{device.Specs}. Also: {others}") } : device);
         }
@@ -101,9 +100,15 @@ public partial class MonitorView : UserControl
             F($"{Format.Bytes(s.MemoryUsed)} in use, {Format.Bytes(s.MemoryTotal - s.MemoryUsed)} available, {Format.Bytes(s.MemoryCached)} cached"),
             History(h => h.Memory));
         Gpu.Update(Format.Percent(s.Gpu),
-            s.GpuMemoryUsed is not { } used ? ""
-            : gpuMemory > 0 ? F($"{Format.Bytes(used)} of {Format.Bytes(gpuMemory)} video memory in use")
-            : F($"{Format.Bytes(used)} video memory in use"), History(h => h.Gpu));
+            s.Gpu is null ? "" : F($"3D {Format.Percent(s.Gpu3D ?? 0)}, video {Format.Percent(s.GpuVideo ?? 0)}"), History(h => h.Gpu));
+        VideoMemory.Visibility = s.GpuMemoryUsed is null ? Visibility.Collapsed : Visibility.Visible;
+        if (s.GpuMemoryUsed is { } used)
+        {
+            // Without the size of the memory, the chart shows how the use changes.
+            var amounts = History(h => h.GpuMemoryUsed);
+            if (s.GpuMemory is { } part) VideoMemory.Update(Format.Percent(part), F($"{Format.Bytes(used)} in use, {Format.Bytes(Math.Max(0, s.GpuMemoryTotal - used))} available"), History(h => h.GpuMemory));
+            else VideoMemory.Update(Format.Bytes(used), "", amounts, Math.Max(1, amounts.Max() * 1.2));
+        }
         UpdateDisks(s);
 
         var down = History(h => h.Download);
