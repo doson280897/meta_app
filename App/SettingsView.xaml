@@ -157,6 +157,15 @@
       </StackPanel>
     </Border>
 
+    <TextBlock Text="{c:Tr 'Full screen videos'}" Style="{StaticResource SectionTitle}" />
+    <Border Style="{StaticResource Card}">
+      <StackPanel>
+        <CheckBox x:Name="MatchSwitch" Style="{StaticResource Switch}" Content="{c:Tr 'Match the screen to the video'}" />
+        <TextBlock Style="{StaticResource Muted}" Margin="0,4,60,0"
+                   Text="{c:Tr 'Videos move evenly, because the screen uses a refresh rate that fits them, such as 60 Hz. It can go black for a moment, and changes back afterwards.'}" />
+      </StackPanel>
+    </Border>
+
     <TextBlock Text="{c:Tr 'Backup'}" Style="{StaticResource SectionTitle}" />
     <Border Style="{StaticResource Card}">
       <DockPanel>

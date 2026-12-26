@@ -34,6 +34,8 @@ public sealed class AppSettings
     public string? Language { get; set; }
     /// <summary>Moving waves, charts and cards.</summary>
     public bool LiveEffects { get; set; } = true;
+    /// <summary>Let the screen refresh in step with videos that fill it.</summary>
+    public bool MatchScreen { get; set; } = true;
     /// <summary>Show no picture on the left side, not even the default one.</summary>
     public bool HideSidePicture { get; set; }
     /// <summary>Look for a newer version of the app every few hours.</summary>
@@ -97,6 +99,7 @@ public sealed class AppSettings
     {
         (Theme, Accent, LiveEffects, HideSidePicture) = (other.Theme, other.Accent, other.LiveEffects, other.HideSidePicture);
         CheckForUpdates = other.CheckForUpdates;
+        MatchScreen = other.MatchScreen;
         Language = other.Language ?? Language; // Older backups have none.
         (CheckAlbumsOnOpen, KeepLoadingAlbums, DownloadVideos) = (other.CheckAlbumsOnOpen, other.KeepLoadingAlbums, other.DownloadVideos);
         AlbumUpdateMinutes = other.AlbumUpdateMinutes;

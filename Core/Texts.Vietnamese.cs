@@ -121,6 +121,9 @@ public static partial class Texts
         ["Windows can't read this file as a picture. Try a JPG or PNG."] = "Windows không đọc được file này dưới dạng ảnh. Hãy thử file JPG hoặc PNG.",
         ["Motion"] = "Chuyển động",
         ["Live effects"] = "Hiệu ứng động",
+        ["Full screen videos"] = "Video toàn màn hình",
+        ["Match the screen to the video"] = "Chỉnh màn hình theo video",
+        ["Videos move evenly, because the screen uses a refresh rate that fits them, such as 60 Hz. It can go black for a moment, and changes back afterwards."] = "Video chuyển động đều hơn vì màn hình dùng tần số quét phù hợp, ví dụ 60 Hz. Màn hình có thể tối đi một chút, và sẽ trở lại như cũ sau đó.",
         ["Waves that rise when the app is busy, and moving charts and cards. They pause when you use another window."] =
             "Sóng dâng lên khi ứng dụng bận, biểu đồ và thẻ chuyển động. Hiệu ứng tạm dừng khi bạn dùng cửa sổ khác.",
         ["Animation effects are turned off in Windows, so nothing moves here either. You can change that in Windows Settings, under Accessibility."] =

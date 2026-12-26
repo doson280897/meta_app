@@ -2,6 +2,14 @@
 
 The app shows the part of the newest version in its update window.
 
+## 0.2.9
+
+- **Smoother videos in full screen:** the screen now refreshes in step with the video, such as 60 Hz instead of 75 Hz, so no picture stays longer than the others. It changes back when you leave the full screen. You can turn this off in Settings
+
+### Tiếng Việt
+
+- **Video toàn màn hình mượt hơn:** màn hình dùng tần số quét phù hợp với video, ví dụ 60 Hz thay vì 75 Hz, nên không khung hình nào bị giữ lâu hơn. Khi bạn thoát toàn màn hình, tần số cũ được trả lại. Có thể tắt trong Cài đặt
+
 ## 0.2.8
 
 - **Invoice Products: fold long invoices.** Click an invoice to hide or show its products. The new button beside "By invoice" folds all of them, so you see one line per invoice

@@ -29,6 +29,7 @@ public partial class App : Application
     {
         AppSettings.Current.FlushSave();
         ToolModules.Save();
+        ScreenRate.Finish();
         base.OnExit(e);
     }
 }

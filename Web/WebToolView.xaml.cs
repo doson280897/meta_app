@@ -20,6 +20,9 @@ public partial class WebToolView : UserControl
     private readonly WebSite site;
     /// <summary>Notices signing in on sites that don't open another page for it.</summary>
     private readonly DispatcherTimer watch = new() { Interval = TimeSpan.FromSeconds(1.5) };
+    /// <summary>While a video fills the screen: the next one can have another frame rate.</summary>
+    private readonly DispatcherTimer matching = new() { Interval = TimeSpan.FromSeconds(4) };
+    private bool measuring;
     private CoreWebView2Environment? environment;
     private WebView2? browser;
     private bool guest;
@@ -49,7 +52,21 @@ public partial class WebToolView : UserControl
         Place.SizeChanged += (_, _) => Fit();
         watch.Tick += async (_, _) => await CheckAccount();
         Appearance.Changed += UseTheme;
-        FullScreen.Changed += () => Toolbar.Visibility = FullScreen.On ? Visibility.Collapsed : Visibility.Visible;
+        FullScreen.Changed += () =>
+        {
+            Toolbar.Visibility = FullScreen.On ? Visibility.Collapsed : Visibility.Visible;
+            if (FullScreen.On && IsLoaded && AppSettings.Current.MatchScreen)
+            {
+                matching.Start();
+                _ = MatchScreen();
+            }
+            else if (matching.IsEnabled)
+            {
+                matching.Stop();
+                ScreenRate.Restore();
+            }
+        };
+        matching.Tick += async (_, _) => await MatchScreen();
         // A shortcut can open another tool while a video fills the screen.
         Unloaded += (_, _) =>
         {
@@ -171,6 +188,51 @@ public partial class WebToolView : UserControl
             try { await page.ExecuteScriptAsync($$"""(() => { {{FindMedia}} m?.{{(pause ? "pause" : "play")}}() })()"""); }
             catch (Exception error) when (error is COMException or InvalidOperationException) { } // Closed meanwhile.
         }
+    }
+
+    // ---- Full screen
+
+    /// <summary>Pictures per second of the largest video that plays, or 0. Lost pictures don't change the result.</summary>
+    private const string MeasureVideo = """
+        new Promise(done => {
+            const v = [...document.querySelectorAll('video')].filter(v => !v.paused && v.videoWidth).sort((a, b) => b.clientWidth - a.clientWidth)[0];
+            if (!v?.requestVideoFrameCallback) return done(0);
+            const end = setTimeout(() => done(0), 3000), steps = [];
+            let first, last;
+            const look = (_, m) => {
+                if (last && m.mediaTime < last.mediaTime) { first = last = null; steps.length = 0; }
+                if (last && m.presentedFrames > last.presentedFrames) steps.push((m.mediaTime - last.mediaTime) / (m.presentedFrames - last.presentedFrames));
+                first ??= m;
+                last = m;
+                const time = m.mediaTime - first.mediaTime;
+                if (time < 0.7) return v.requestVideoFrameCallback(look);
+                clearTimeout(end);
+                const step = steps.sort((a, b) => a - b)[steps.length >> 1];
+                done(step > 0 ? Math.round(time / step) / time * v.playbackRate : 0);
+            };
+            v.requestVideoFrameCallback(look);
+        })
+        """;
+
+    /// <summary>The usual frame rates. Times in a video are rounded, so what was measured is only near one of them.</summary>
+    private static readonly double[] UsualRates = [23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60, 100, 119.88, 120];
+
+    private async Task MatchScreen()
+    {
+        if (measuring || browser?.CoreWebView2 is not { } page || Window.GetWindow(this) is not { } window) return;
+        measuring = true;
+        try
+        {
+            var answer = await page.CallDevToolsProtocolMethodAsync("Runtime.evaluate", JsonSerializer.Serialize(new { expression = MeasureVideo, awaitPromise = true, returnByValue = true }));
+            using var read = JsonDocument.Parse(answer);
+            if (!read.RootElement.GetProperty("result").TryGetProperty("value", out var value) || !value.TryGetDouble(out var pictures) || pictures <= 0) return;
+            // Meanwhile the video can have left the full screen.
+            if (!FullScreen.On || !matching.IsEnabled) return;
+            var usual = UsualRates.MinBy(r => Math.Abs(r - pictures));
+            ScreenRate.Match(new System.Windows.Interop.WindowInteropHelper(window).Handle, Math.Abs(usual - pictures) < pictures * 0.03 ? usual : pictures);
+        }
+        catch (Exception error) when (error is COMException or InvalidOperationException or JsonException or KeyNotFoundException) { } // Closed meanwhile.
+        finally { measuring = false; }
     }
 
     // ---- The browser
