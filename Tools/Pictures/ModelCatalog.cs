@@ -15,6 +15,22 @@ internal sealed record ModelVersion(WebFile File)
     public string Name { get; } = ModelCatalog.VersionName().Match(File.Name) is { Success: true } match ? match.Value.ToUpperInvariant() : File.Name;
 }
 
+/// <summary>A picture model that the app offers beside Z-Image Turbo. After the download it is treated like a model of the user.</summary>
+/// <param name="About">One line in English, to be translated.</param>
+internal sealed record SuggestedModel(string Name, string About, ModelKind Kind, WebFile File, string Page)
+{
+    public string Path => System.IO.Path.Combine(StudioFolders.PlaceOf(File.Name), File.Name);
+    /// <summary>The model as it will be, to know what else it needs and whether it fits this PC.</summary>
+    public OwnModel Model
+    {
+        get
+        {
+            var (steps, guidance) = ModelFile.Defaults(Kind, File.Name);
+            return new(Path, Kind, File.Size, steps, guidance);
+        }
+    }
+}
+
 internal enum Fit
 {
     /// <summary>The whole model works on the graphics card.</summary>
@@ -34,6 +50,37 @@ internal static partial class ModelCatalog
     private const string PictureModel = "leejet/Z-Image-Turbo-GGUF", TextModel = "unsloth/Qwen3-4B-Instruct-2507-GGUF", Decoder = "Comfy-Org/z_image_turbo";
     public const string ModelName = "Z-Image Turbo";
     public const string Page = Host + "Tongyi-MAI/Z-Image-Turbo";
+
+    /// <summary>What a Qwen-Image 2.1 model needs beside its own file. Its license is for research and non-commercial use.</summary>
+    private const string QwenParts = Host + "Comfy-Org/Qwen-Image-2.1/resolve/aacf31a6d48e707f352ecba714cee0680da3479b/";
+    public static readonly WebFile QwenText = new("qwen3vl_8b_int8_convrot.safetensors", new(QwenParts + "text_encoders/qwen3vl_8b_int8_convrot.safetensors"),
+        9350798360, "8bfd0f6e12abf2d2d697ecc888e5e90b0d6741d6708f05799f53afa560452e8f");
+    public static readonly WebFile QwenDecoder = new("qwen_image_2.1_vae_bf16.safetensors", new(QwenParts + "vae/qwen_image_2.1_vae_bf16.safetensors"),
+        675509688, "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9");
+
+    /// <summary>What FLUX.1 needs beside its own file and the VAE, which is the one of Z-Image (all Apache 2.0).</summary>
+    public static readonly WebFile FluxClip = new("clip_l.safetensors", new(Host + "comfyanonymous/flux_text_encoders/resolve/6af2a98e3f615bdfa612fbd85da93d1ed5f69ef5/clip_l.safetensors"),
+        246144152, "660c6f5b1abae9dc498ac2d21e1347d2abdb0cf6c0c0c8576cd796491d9a6cdd");
+    public static readonly WebFile FluxText = new("t5-v1_1-xxl-encoder-Q8_0.gguf", new(Host + "city96/t5-v1_1-xxl-encoder-gguf/resolve/005a6ea51a7d0b84d677b3e633bb52a8c85a83d9/t5-v1_1-xxl-encoder-Q8_0.gguf"),
+        5061584064, "9ec60f6028534b7fe5af439fcb535d75a68592a9ca3fcdeb175ef89e3ee99825");
+
+    /// <summary>The usual language model for prompts, changed by others so that it doesn't refuse ideas (Apache 2.0).</summary>
+    public static readonly WebFile FreeWriter = new("Huihui-Qwen3-4B-Instruct-2507-abliterated.Q4_K_M.gguf",
+        new(Host + "mradermacher/Huihui-Qwen3-4B-Instruct-2507-abliterated-GGUF/resolve/c9e90669eeb205d5af35c28a3e9983fc9293c2ec/Huihui-Qwen3-4B-Instruct-2507-abliterated.Q4_K_M.gguf"),
+        2497281312, "b1324e2f1bd2e0610d591f54f93e38d90b187f69d1f215f4cace349eade678d7");
+
+    public static readonly IReadOnlyList<SuggestedModel> Suggested =
+    [
+        new("Qwen-Image 2.1", "Follows long prompts closely and writes text in pictures. Slower. For research and non-commercial use", ModelKind.QwenImage,
+            new("qwen_image_2.1-Q4_K.gguf", new(Host + "leejet/Qwen-Image-2.1-GGUF/resolve/0bca76da6edd8a18211e9717454615c1bbaaf6ed/qwen_image_2.1-Q4_K.gguf"), 4197494816, "29f9c83c249ff0292fb2943fceddfa2319b446601866c82a4f8be062abea72c2"),
+            Host + "leejet/Qwen-Image-2.1-GGUF"),
+        new("FLUX.1 schnell", "Fast, needs only 4 steps. Free for any use", ModelKind.Flux,
+            new("flux1-schnell-Q4_K_S.gguf", new(Host + "city96/FLUX.1-schnell-gguf/resolve/f495746ed9c5efcf4661f53ef05401dceadc17d2/flux1-schnell-Q4_K_S.gguf"), 6783943712, "4fd16477b3a5296d0cf722c4b92a9fd7f30d09ac7495826e4465d8de9c9fd973"),
+            Host + "black-forest-labs/FLUX.1-schnell"),
+        new("Stable Diffusion 1.5", "Small and quick, for older graphics cards. Simpler pictures", ModelKind.StableDiffusion,
+            new("v1-5-pruned-emaonly-fp16.safetensors", new(Host + "Comfy-Org/stable-diffusion-v1-5-archive/resolve/9cfd069101959ca3828bf9c04a4419870832b74f/v1-5-pruned-emaonly-fp16.safetensors"), 2132696762, "e9476a13728cd75d8279f6ec8bad753a66a1957ca375a1464dc63b37db6e3916"),
+            Host + "Comfy-Org/stable-diffusion-v1-5-archive"),
+    ];
 
     [GeneratedRegex(@"(?<=[-_.])Q\d(_[0-9A-Z]+)*(?=\.gguf$)", RegexOptions.IgnoreCase)]
     public static partial Regex VersionName();

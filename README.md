@@ -15,7 +15,17 @@ A portable Windows app with several tools in one window, in English and Vietname
 
 Download `MetaApp.exe` from [Releases](https://github.com/doson280897/meta_app/releases) into a folder of its own and start it. Nothing is installed. Settings and data are kept in the `data` folder beside it. Needs 64-bit Windows 10 or 11.
 
-Create Images downloads what it needs into `data\ai` when you ask for it: [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) and [llama.cpp](https://github.com/ggml-org/llama.cpp) (both MIT), and the models [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) and Qwen3 4B (both Apache 2.0).
+Create Images downloads what it needs into `data\create-images` when you ask for it: [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) and [llama.cpp](https://github.com/ggml-org/llama.cpp) (both MIT), a language model that writes the prompts (Qwen3 4B in a version that others changed to refuse less, Apache 2.0; the standard one can be chosen instead), and the picture model you choose: [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) or FLUX.1 schnell (Apache 2.0), Qwen-Image 2.1 (research and non-commercial use) or Stable Diffusion 1.5 (CreativeML Open RAIL-M).
+
+| Folder in `data\create-images` | What is in it |
+| --- | --- |
+| `models` | Picture models. Your own files can be put here, and appear in the app |
+| `text_encoders`, `vae` | Files that belong to the picture models |
+| `prompt_writers` | The language model for prompts |
+| `programs` | The two engines |
+| `settings.json` | Which files are in use |
+
+It can also use model files that are already on the PC, as `.safetensors` or `.gguf`: Stable Diffusion 1.5 and 2, SDXL, FLUX.1, Z-Image and Qwen-Image 2.1. For the last three, the text encoder and VAE can be chosen as well. What isn't chosen is downloaded. The files for Qwen-Image 2.1 have a license for research and non-commercial use.
 
 ## Work on it
 

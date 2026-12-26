@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
@@ -21,6 +22,14 @@ internal sealed class Installed
     public bool OnProcessor { get; set; }
     /// <summary>Measured seconds for one step of one megapixel, for each version.</summary>
     public Dictionary<string, double> Speed { get; set; } = [];
+    /// <summary>Model files of the user.</summary>
+    public List<OwnModel> Own { get; set; } = [];
+    /// <summary>Path of the own model in use. Empty when the app's own model is used.</summary>
+    public string OwnInUse { get; set; } = "";
+    /// <summary>Path of the language model that the user chose to write prompts. Empty uses the usual one.</summary>
+    public string Writer { get; set; } = "";
+    /// <summary>Models in the folder that the user removed from the list.</summary>
+    public List<string> Hidden { get; set; } = [];
 }
 
 /// <param name="Shape">Width to height.</param>
@@ -31,23 +40,24 @@ internal enum StudioState { Idle, Downloading, Writing, Starting, Drawing }
 /// <summary>Gets the engine and the model, and makes the pictures. There is one for the whole app. Use from the UI thread.</summary>
 internal static class Studio
 {
-    public const int Steps = 8;
+    private const int UsualSteps = 8;
+    private const long LargeModel = 8L << 30;
     // The engines are fixed to the versions this app was tested with, because their options change often.
     private static readonly WebFile Engine = new("engine.zip", new("https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1307-0a45f1e/sd-master-0a45f1e-bin-win-vulkan-x64.zip"),
         32977078, "c5243240d92027d2b59e835e8e863d83bfad5494b2ba551707189767ef56b8f8");
     private static readonly WebFile Writer = new("writer.zip", new("https://github.com/ggml-org/llama.cpp/releases/download/b13721/llama-b13721-bin-win-vulkan-x64.zip"),
         31191694, "3f70ff3e095674ff18579206c09eaf1a19f662b59fdea535fca6d7a589bdc2f5");
+    /// <summary>The fixed 8 steps that Qwen-Image 2.1 Turbo was made for.</summary>
+    private static readonly double[] QwenTurboSigmas = [1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0.0];
     private static readonly HttpClient Web = CreateClient();
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
     private static CancellationTokenSource? work;
     private static LocalServer? drawer, writer;
     private static string drawerModel = "";
 
-    public static string Folder { get; } = Path.Combine(AppInfo.DataFolder, "ai");
-    private static string ModelFolder => Path.Combine(Folder, "models");
-    private static string EngineFolder => Path.Combine(Folder, "engine " + Engine.Sha256[..8]);
-    private static string WriterFolder => Path.Combine(Folder, "writer " + Writer.Sha256[..8]);
-    private static string InstalledPath => Path.Combine(Folder, "installed.json");
+    public static string Folder => StudioFolders.Root;
+    private static string EngineFolder => Path.Combine(StudioFolders.Programs, "engine " + Engine.Sha256[..8]);
+    private static string WriterFolder => Path.Combine(StudioFolders.Programs, "writer " + Writer.Sha256[..8]);
 
     public static Installed Installed { get; } = LoadInstalled();
     public static StudioState State { get; private set; }
@@ -66,10 +76,40 @@ internal static class Studio
     public static bool IsBusy => State != StudioState.Idle;
     public static IEnumerable<int> Processes => new[] { drawer, writer }.OfType<LocalServer>().Where(s => s.Running).Select(s => s.ProcessId);
 
-    public static bool IsReady => Installed.Version.Length > 0 && Has(Installed.Version) && Has(Installed.Text) && Has(Installed.Decoder)
-        && File.Exists(Path.Combine(EngineFolder, "sd-server.exe")) && File.Exists(Path.Combine(WriterFolder, "llama-server.exe"));
+    /// <summary>The user's model in use. Null when the app's own model is used.</summary>
+    public static OwnModel? Own => Installed.OwnInUse.Length == 0 ? null : Installed.Own.FirstOrDefault(m => m.Path == Installed.OwnInUse);
+    public static string ModelTitle => Own?.Name ?? $"{ModelCatalog.ModelName} {ShortVersion}";
+    private static string ModelKey => Own?.Path ?? Installed.Version;
+    private static int Steps => Own?.Steps ?? UsualSteps;
+    /// <summary>FLUX gets its guidance as a number of its own, and must not calculate each step twice for it.</summary>
+    private static double PromptGuidance => Own is { Kind: not ModelKind.Flux } own ? own.Guidance : 1;
 
-    private static bool Has(string file) => file.Length > 0 && File.Exists(Path.Combine(ModelFolder, file));
+    private static bool HasEngine => File.Exists(Path.Combine(EngineFolder, "sd-server.exe"));
+    private static bool HasWriter => File.Exists(Path.Combine(WriterFolder, "llama-server.exe"));
+    private static bool HasWriterModel => Installed.Writer.Length > 0 ? File.Exists(Installed.Writer) : Has(Installed.Text);
+    /// <summary>The language model for prompts is here. The tool needs it, so it comes with the first picture model.</summary>
+    public static bool CanWrite => HasWriter && HasWriterModel;
+    /// <summary>Where the app puts the language model that doesn't refuse ideas.</summary>
+    public static string FreeWriterPath => Path.Combine(StudioFolders.Writers, ModelCatalog.FreeWriter.Name);
+
+    public static bool IsReady => CanWrite && HasModel;
+    private static bool HasModel => Own is { } own ? HasEngine && own.Exists && own.Parts.All(p => File.Exists(PartPath(own, p)))
+        : Installed.Version.Length > 0 && Has(Installed.Version) && Has(Installed.Decoder) && Has(Installed.Text) && HasEngine;
+
+    /// <summary>Where the text encoder or VAE of an own model is, or will be after the download.</summary>
+    private static string PartPath(OwnModel own, PartKind part) => own.PartOf(part) ?? Path.Combine(part == PartKind.Decoder ? StudioFolders.Decoders : StudioFolders.Texts, (own.Kind, part) switch
+    {
+        (_, PartKind.Clip) => ModelCatalog.FluxClip.Name,
+        (ModelKind.Flux, PartKind.Text) => ModelCatalog.FluxText.Name,
+        (ModelKind.QwenImage, PartKind.Text) => ModelCatalog.QwenText.Name,
+        (ModelKind.QwenImage, _) => ModelCatalog.QwenDecoder.Name,
+        (_, PartKind.Text) => Installed.Text,
+        _ => Installed.Decoder,
+    });
+
+    private static bool Has(string file) => file.Length > 0 && File.Exists(InFolder(file));
+    /// <summary>The full path of a file that the app downloads.</summary>
+    private static string InFolder(string file) => Path.Combine(StudioFolders.PlaceOf(file), file);
     public static bool Has(ModelVersion version) => Has(FileName(version.File));
     private static string FileName(WebFile file) => Path.GetFileName(file.Name);
 
@@ -89,21 +129,177 @@ internal static class Studio
     private static List<(WebFile File, string Path)> Parts(ModelCatalog.Offer offer, ModelVersion version)
     {
         var parts = new List<(WebFile, string)>();
-        if (!File.Exists(Path.Combine(EngineFolder, "sd-server.exe"))) parts.Add((Engine, Path.Combine(Folder, Engine.Name)));
-        if (!File.Exists(Path.Combine(WriterFolder, "llama-server.exe"))) parts.Add((Writer, Path.Combine(Folder, Writer.Name)));
-        parts.AddRange(new[] { offer.Decoder, offer.Text, version.File }.Select(f => (f, Path.Combine(ModelFolder, FileName(f)))));
+        if (!HasEngine) parts.Add((Engine, Path.Combine(StudioFolders.Programs, Engine.Name)));
+        AddWriter(parts);
+        parts.AddRange(new[] { offer.Decoder, offer.Text, version.File }.Select(InModels));
         return parts;
     }
 
+    private static void AddWriter(List<(WebFile, string)> parts)
+    {
+        if (!HasWriter) parts.Add((Writer, Path.Combine(StudioFolders.Programs, Writer.Name)));
+        if (!HasWriterModel) parts.Add(InModels(ModelCatalog.FreeWriter));
+    }
+
+    /// <summary>After a download that brought the prompt writer along.</summary>
+    private static void UseNewWriter()
+    {
+        if (!HasWriterModel && File.Exists(FreeWriterPath)) Installed.Writer = FreeWriterPath;
+    }
+
+    private static (WebFile File, string Path) InModels(WebFile file) => (file, InFolder(FileName(file)));
+
+    /// <summary>What an own model still needs from the internet.</summary>
+    /// <param name="offer">Only needed for the text encoder of Z-Image, and its VAE that FLUX.1 uses too.</param>
+    private static List<(WebFile File, string Path)> Parts(OwnModel own, ModelCatalog.Offer? offer)
+    {
+        var parts = new List<(WebFile, string)>();
+        if (!HasEngine) parts.Add((Engine, Path.Combine(StudioFolders.Programs, Engine.Name)));
+        AddWriter(parts);
+        foreach (var part in own.Parts)
+        {
+            if (own.PartOf(part) is not null || File.Exists(PartPath(own, part))) continue;
+            var file = (own.Kind, part) switch
+            {
+                (_, PartKind.Clip) => ModelCatalog.FluxClip,
+                (ModelKind.Flux, PartKind.Text) => ModelCatalog.FluxText,
+                (ModelKind.QwenImage, PartKind.Text) => ModelCatalog.QwenText,
+                (ModelKind.QwenImage, _) => ModelCatalog.QwenDecoder,
+                (_, PartKind.Text) => offer?.Text,
+                _ => offer?.Decoder,
+            };
+            parts.Add(InModels(file ?? throw new EngineException(T("The list of models can't be reached. Check the internet connection and press Detect again."))));
+        }
+        return parts;
+    }
+
+    private static long Missing(IEnumerable<(WebFile File, string Path)> parts) => parts.Sum(p => p.File.Size - FileDownload.Have(p.File, p.Path));
+
     /// <summary>How many bytes are still missing for a version.</summary>
-    public static long Missing(ModelCatalog.Offer offer, ModelVersion version) => Parts(offer, version).Sum(p => p.File.Size - FileDownload.Have(p.File, p.Path));
+    public static long Missing(ModelCatalog.Offer offer, ModelVersion version) => Missing(Parts(offer, version));
+
+    /// <summary>The same for an own model. Null when that isn't known without the internet.</summary>
+    public static long? Missing(OwnModel own, ModelCatalog.Offer? offer)
+    {
+        try { return Missing(Parts(own, offer)); }
+        catch (EngineException) { return null; }
+    }
+
+    /// <summary>The same for a suggested model, with its own file.</summary>
+    public static long? Missing(SuggestedModel model, ModelCatalog.Offer? offer) => Missing(model.Model, offer) + (File.Exists(model.Path) ? 0 : Missing([(model.File, model.Path)]));
+
+    private static List<(WebFile File, string Path)> WriterParts(WebFile? model)
+    {
+        var parts = new List<(WebFile, string)>();
+        if (model is not null) parts.Add(InModels(model));
+        if (!HasWriter) parts.Add((Writer, Path.Combine(StudioFolders.Programs, Writer.Name)));
+        return parts;
+    }
 
     public static void Stop() => work?.Cancel();
 
     /// <summary>Downloads what is missing and uses that version from now on.</summary>
     public static Task InstallAsync(ModelCatalog.Offer offer, Choice choice) => RunAsync(StudioState.Downloading, async stop =>
     {
-        var parts = Parts(offer, choice.Version);
+        await FetchAsync(Parts(offer, choice.Version), stop);
+        UseNewWriter();
+        StopDrawer();
+        (Installed.Version, Installed.Text, Installed.Decoder) = (FileName(choice.Version.File), FileName(offer.Text), FileName(offer.Decoder));
+        (Installed.OnProcessor, Installed.OwnInUse) = (choice.Fit == Fit.Processor, "");
+        SaveInstalled();
+    });
+
+    /// <summary>Downloads a suggested model with all that it needs, and uses it from now on.</summary>
+    public static Task InstallAsync(SuggestedModel model, ModelCatalog.Offer? offer, bool onProcessor) => InstallAsync(
+        Installed.Own.FirstOrDefault(m => m.Path.Equals(model.Path, StringComparison.OrdinalIgnoreCase)) ?? model.Model, offer, onProcessor, model.File);
+
+    /// <summary>Downloads what an own model needs beside its file, and uses it from now on.</summary>
+    /// <param name="file">The model itself, when it may have to be downloaded too.</param>
+    public static Task InstallAsync(OwnModel own, ModelCatalog.Offer? offer, bool onProcessor, WebFile? file = null) => RunAsync(StudioState.Downloading, async stop =>
+    {
+        foreach (var part in own.Parts)
+            if (own.PartOf(part) is { } path && !File.Exists(path)) throw new EngineException(F($"{path} isn't there any more. Choose the file again."));
+        var parts = Parts(own, offer);
+        if (file is not null && !own.Exists) parts.Add((file, own.Path));
+        if (parts.Count > 0) await FetchAsync(parts, stop);
+        UseNewWriter();
+        StopDrawer();
+        if (file is not null && Installed.Own.All(m => !m.Path.Equals(own.Path, StringComparison.OrdinalIgnoreCase))) Keep(own = ModelFile.Open(own.Path));
+        if (own.Kind is ModelKind.ZImage or ModelKind.Flux && offer is not null)
+        {
+            if (own.Kind == ModelKind.ZImage && own.Text is null) Installed.Text = FileName(offer.Text);
+            if (own.Decoder is null) Installed.Decoder = FileName(offer.Decoder);
+        }
+        (Installed.OnProcessor, Installed.OwnInUse) = (onProcessor, own.Path);
+        SaveInstalled();
+    });
+
+    /// <summary>Downloads the usual language model that writes prompts, and uses it.</summary>
+    public static Task InstallWriterAsync(ModelCatalog.Offer offer) => RunAsync(StudioState.Downloading, async stop =>
+    {
+        await FetchAsync(WriterParts(offer.Text), stop);
+        (Installed.Text, Installed.Writer) = (FileName(offer.Text), "");
+        SaveInstalled();
+    });
+
+    /// <summary>Uses a language model of the user, or the one that doesn't refuse ideas, and downloads what is missing.</summary>
+    /// <param name="path">Null for the one that the app downloads.</param>
+    public static Task UseWriterAsync(string? path) => RunAsync(StudioState.Downloading, async stop =>
+    {
+        var parts = WriterParts(path is null ? ModelCatalog.FreeWriter : null);
+        if (parts.Count > 0) await FetchAsync(parts, stop);
+        Installed.Writer = path ?? FreeWriterPath;
+        SaveInstalled();
+    });
+
+    /// <summary>Remembers an own model, or changes what is remembered about it.</summary>
+    public static void Keep(OwnModel own)
+    {
+        var index = Installed.Own.FindIndex(m => m.Path.Equals(own.Path, StringComparison.OrdinalIgnoreCase));
+        Installed.Hidden.RemoveAll(p => p.Equals(own.Path, StringComparison.OrdinalIgnoreCase));
+        if (index < 0) Installed.Own.Add(own);
+        else
+        {
+            // Other files are only read when the engine starts.
+            if (Own is { } used && used == Installed.Own[index] && (used.Text, used.Decoder, used.Clip) != (own.Text, own.Decoder, own.Clip)) StopDrawer();
+            Installed.Own[index] = own;
+        }
+        SaveInstalled();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Adds the models that were put into the folder. Files that aren't usable are left out silently.</summary>
+    public static async Task FindOwnAsync()
+    {
+        var known = Installed.Own.Select(m => m.Path).Concat(Installed.Hidden).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var found = await Task.Run(() => StudioFolders.FindModels().Where(f => !known.Contains(f)).Select(f =>
+        {
+            try { return ModelFile.Open(f); }
+            catch (EngineException) { return null; }
+        }).OfType<OwnModel>().ToList());
+        foreach (var own in found) Keep(own);
+    }
+
+    /// <summary>Forgets an own model. Its file stays.</summary>
+    public static void Forget(OwnModel own)
+    {
+        if (IsBusy) return;
+        if (Installed.OwnInUse == own.Path)
+        {
+            StopDrawer();
+            Installed.OwnInUse = "";
+        }
+        Installed.Own.RemoveAll(m => m.Path == own.Path);
+        if (own.Path.StartsWith(StudioFolders.Models, StringComparison.OrdinalIgnoreCase)) Installed.Hidden.Add(own.Path);
+        Installed.Speed.Remove(own.Path);
+        SaveInstalled();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Downloads side by side, and unpacks the programs.</summary>
+    private static async Task FetchAsync(List<(WebFile File, string Path)> parts, CancellationToken stop)
+    {
+        StudioFolders.Create();
         var all = parts.Sum(p => p.File.Size);
         long done = parts.Sum(p => FileDownload.Have(p.File, p.Path));
         var free = new DriveInfo(Path.GetFullPath(Folder)).AvailableFreeSpace;
@@ -133,14 +329,11 @@ internal static class Studio
             Unpack(Engine, EngineFolder);
             Unpack(Writer, WriterFolder);
         }, stop);
-        (Installed.Version, Installed.Text, Installed.Decoder) = (FileName(choice.Version.File), FileName(offer.Text), FileName(offer.Decoder));
-        Installed.OnProcessor = choice.Fit == Fit.Processor;
-        SaveInstalled();
-    });
+    }
 
     private static void Unpack(WebFile zip, string folder)
     {
-        var path = Path.Combine(Folder, zip.Name);
+        var path = Path.Combine(StudioFolders.Programs, zip.Name);
         if (!File.Exists(path)) return;
         // Under another name first, so half a folder is never used.
         var temp = folder + ".new";
@@ -156,7 +349,7 @@ internal static class Studio
     {
         if (IsBusy) return;
         StopDrawer();
-        (Installed.Version, Installed.OnProcessor) = (FileName(choice.Version.File), choice.Fit == Fit.Processor);
+        (Installed.Version, Installed.OnProcessor, Installed.OwnInUse) = (FileName(choice.Version.File), choice.Fit == Fit.Processor, "");
         SaveInstalled();
         Changed?.Invoke();
     }
@@ -165,8 +358,8 @@ internal static class Studio
     public static void Delete(ModelVersion version)
     {
         var name = FileName(version.File);
-        if (IsBusy || name == Installed.Version) return;
-        File.Delete(Path.Combine(ModelFolder, name));
+        if (IsBusy || (Own is null && name == Installed.Version)) return;
+        File.Delete(InFolder(name));
         Changed?.Invoke();
     }
 
@@ -176,8 +369,10 @@ internal static class Studio
     private static async Task<string> WriteCoreAsync(string idea, CancellationToken stop)
     {
         Set(StudioState.Writing, T("Writing the prompt…"), 0);
+        // if (!PromptGuard.Allows(idea)) throw new EngineException(T("This idea can't be used."));
         StopDrawer(); // Both together need too much memory.
-        var prompt = await PromptWriter.WriteAsync(idea, Path.Combine(WriterFolder, "llama-server.exe"), Path.Combine(ModelFolder, Installed.Text), !Installed.OnProcessor, s => writer = s, stop);
+        var prompt = await PromptWriter.WriteAsync(idea, Path.Combine(WriterFolder, "llama-server.exe"), Installed.Writer.Length > 0 ? Installed.Writer : InFolder(Installed.Text), !Installed.OnProcessor,
+            brief: Own is { Kind: ModelKind.StableDiffusion or ModelKind.StableDiffusionXL }, s => writer = s, stop);
         Written?.Invoke(prompt);
         return prompt;
     }
@@ -185,6 +380,7 @@ internal static class Studio
     public static Task DrawAsync(Order order) => RunAsync(StudioState.Starting, async stop =>
     {
         var prompt = order.Prompt ?? await WriteCoreAsync(order.Idea, stop);
+        // if (!PromptGuard.Allows(order.Idea, prompt)) throw new EngineException(T("This idea can't be used."));
         for (var i = 0; i < order.Count; i++) await DrawOneAsync(order, prompt, order.Seed + i, i, stop);
     });
 
@@ -192,12 +388,13 @@ internal static class Studio
     {
         var which = order.Count > 1 ? F($"Picture {index + 1} of {order.Count}: ") : "";
         double Part(double part) => (index + part) / order.Count;
-        if (drawer is not { Running: true } || drawerModel != Installed.Version)
+        var (steps, key) = (Steps, ModelKey);
+        if (drawer is not { Running: true } || drawerModel != key)
         {
             Set(StudioState.Starting, which + T("Loading the model…"), Part(0));
             StopDrawer();
             drawer = await LocalServer.StartAsync(Path.Combine(EngineFolder, "sd-server.exe"), DrawerOptions, "sdcpp/v1/capabilities", stop);
-            drawerModel = Installed.Version;
+            drawerModel = key;
         }
         var server = drawer;
         Set(StudioState.Drawing, which + T("Loading the model…"), Part(0));
@@ -207,28 +404,39 @@ internal static class Studio
             using (var answer = await server.Client.PostAsJsonAsync("sdcpp/v1/img_gen", new
             {
                 prompt, width = order.Width, height = order.Height, seed, batch_count = 1, output_format = "png", preview = "proj", preview_interval = 1, embed_image_metadata = true,
-                sample_params = new { sample_steps = Steps, guidance = new { txt_cfg = 1.0 } },
+                // This VAE needs so much memory for a whole picture that the graphics card stopped. Tiles take about 3 seconds.
+                vae_tiling_params = new { enabled = Own is { Kind: ModelKind.QwenImage or ModelKind.Flux } },
+                sample_params = new { sample_steps = steps, guidance = new { txt_cfg = PromptGuidance, distilled_guidance = Own is { Kind: ModelKind.Flux } flux ? flux.Guidance : 3.5 }, custom_sigmas = Own is { Kind: ModelKind.QwenImage, Steps: 8, Guidance: 1 } ? QwenTurboSigmas : [] },
             }, stop))
             {
                 answer.EnsureSuccessStatusCode();
                 using var started = JsonDocument.Parse(await answer.Content.ReadAsStringAsync(stop));
                 job = started.RootElement.GetProperty("id").GetString();
             }
-            var pace = new Pace(Steps, Installed.Speed.GetValueOrDefault(Installed.Version) * order.Width * order.Height / 1e6);
+            var pace = new Pace(steps, Installed.Speed.GetValueOrDefault(key) * order.Width * order.Height / 1e6);
             var clock = Stopwatch.StartNew();
             while (true)
             {
                 await Task.Delay(400, stop);
                 using var json = JsonDocument.Parse(await server.Client.GetStringAsync("sdcpp/v1/jobs/" + job, stop));
                 var now = Job.Read(json.RootElement);
-                if (now.Status == "failed") throw new EngineException(F($"The picture wasn't made: {now.Error}"));
+                if (now.Status == "failed")
+                {
+                    // After trouble with the graphics card the engine can't go on, so the next picture gets a new one.
+                    var log = server.Log;
+                    ErrorLog.Write(new InvalidOperationException(now.Error + "\n" + log), "in the picture engine");
+                    StopDrawer();
+                    throw new EngineException(log.Contains("device lost", StringComparison.OrdinalIgnoreCase)
+                        ? T("The graphics card stopped for a moment, so the picture wasn't finished. Try again. If it happens often, close other programs that use the graphics card, or choose a smaller picture or model.")
+                        : F($"The picture wasn't made: {now.Error}"));
+                }
                 if (now.Status == "cancelled") throw new OperationCanceledException();
                 if (now.Status == "completed")
                 {
-                    var picture = await PictureLibrary.AddAsync(now.Image!, new("", order.Idea, prompt, order.Width, order.Height, seed, now.Seconds, ModelCatalog.ModelName + " " + ShortVersion, DateTime.Now));
+                    var picture = await PictureLibrary.AddAsync(now.Image!, new("", order.Idea, prompt, order.Width, order.Height, seed, now.Seconds, ModelTitle, DateTime.Now));
                     if (pace.Measured)
                     {
-                        Installed.Speed[Installed.Version] = pace.Step / (order.Width * order.Height / 1e6);
+                        Installed.Speed[key] = pace.Step / (order.Width * order.Height / 1e6);
                         SaveInstalled();
                     }
                     Preview = null;
@@ -240,7 +448,7 @@ internal static class Studio
                 if (now.Stage == "sampling") pace.Tell(now.Done, time);
                 var line = now.Stage switch
                 {
-                    "sampling" => F($"Step {Math.Min(now.Done + 1, Steps)} of {Steps}") + (pace.Step > 0 ? ", " + Left(pace.Left(time) + pace.Step * 0.4) : ""),
+                    "sampling" => F($"Step {Math.Min(now.Done + 1, steps)} of {steps}") + (pace.Step > 0 ? ", " + Left(pace.Left(time) + pace.Step * 0.4) : ""),
                     "vae_decode" or "encoding" => T("Finishing the picture…"),
                     "conditioning" => T("Reading the prompt…"),
                     _ => T("Loading the model…"),
@@ -263,16 +471,26 @@ internal static class Studio
 
     private static IEnumerable<string> DrawerOptions(int port, string password)
     {
-        string Model(string file) => Path.Combine(ModelFolder, file);
         List<string> options =
         [
-            "--diffusion-model", Model(Installed.Version), "--llm", Model(Installed.Text), "--vae", Model(Installed.Decoder),
-            "--listen-ip", "127.0.0.1", "--listen-port", $"{port}", "--api-key", password, "--no-media-view", "--cfg-scale", "1.0", "--steps", $"{Steps}",
+            .. Own switch
+            {
+                null => new[] { "--diffusion-model", InFolder(Installed.Version), "--llm", InFolder(Installed.Text), "--vae", InFolder(Installed.Decoder) },
+                { Kind: ModelKind.Flux, Complete: false } own => ["--diffusion-model", own.Path, "--clip_l", PartPath(own, PartKind.Clip), "--t5xxl", PartPath(own, PartKind.Text), "--vae", PartPath(own, PartKind.Decoder)],
+                { Kind: ModelKind.ZImage or ModelKind.QwenImage } own => ["--diffusion-model", own.Path, "--llm", PartPath(own, PartKind.Text), "--vae", PartPath(own, PartKind.Decoder)],
+                { } own => ["-m", own.Path],
+            },
+            "--listen-ip", "127.0.0.1", "--listen-port", $"{port}", "--api-key", password, "--no-media-view",
+            "--cfg-scale", PromptGuidance.ToString("0.0#", CultureInfo.InvariantCulture), "--steps", $"{Steps}",
             // Gives the memory back when no picture follows.
             "--weight-residency-ttl", "45",
         ];
         // On a graphics card the engine itself brings in the model piece by piece and finishes the picture in tiles when the memory is too small.
         if (Installed.OnProcessor) options.AddRange(["--backend", "cpu"]);
+        // When the graphics card is full, work on it can take so long that Windows restarts its driver. Measured with Qwen-Image 2.1 (13 GB) on a 16 GB card:
+        // the steps failed each time without this, and never with 2.5 GB left free. The model is brought in piece by piece then.
+        // Smaller Qwen-Image and FLUX files need it too: their text encoder is large, and the card stopped when the picture was finished.
+        else if (Own is { Size: > LargeModel } or { Kind: ModelKind.QwenImage or ModelKind.Flux }) options.AddRange(["--max-vram", "-2.5"]);
         return options;
     }
 
@@ -280,7 +498,7 @@ internal static class Studio
 
     /// <summary>Seconds that a picture of this size takes, from the last one, with loading the model. Null before the first one.</summary>
     public static double? Estimate(int width, int height) =>
-        Installed.Speed.TryGetValue(Installed.Version, out var speed) ? speed * width * height / 1e6 * (Steps + 0.4) + 12 : null;
+        Installed.Speed.TryGetValue(ModelKey, out var speed) ? speed * width * height / 1e6 * (Steps + 0.4) + 12 : null;
 
     public static void StopDrawer()
     {
@@ -324,16 +542,24 @@ internal static class Studio
 
     private static Installed LoadInstalled()
     {
-        try { return JsonSerializer.Deserialize<Installed>(File.ReadAllText(InstalledPath)) ?? new(); }
+        StudioFolders.Prepare();
+        try
+        {
+            var all = JsonSerializer.Deserialize<Installed>(File.ReadAllText(StudioFolders.Settings)) ?? new();
+            static string? Find(string? path) => path is null ? null : StudioFolders.Locate(path);
+            all.Own = [.. all.Own.Select(m => m with { Path = Find(m.Path)!, Text = Find(m.Text), Decoder = Find(m.Decoder), Clip = Find(m.Clip) }).DistinctBy(m => m.Path, StringComparer.OrdinalIgnoreCase)];
+            (all.OwnInUse, all.Writer) = (Find(all.OwnInUse)!, Find(all.Writer)!);
+            return all;
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return new(); }
     }
 
     private static void SaveInstalled()
     {
         Directory.CreateDirectory(Folder);
-        var temp = InstalledPath + ".tmp";
+        var temp = StudioFolders.Settings + ".tmp";
         File.WriteAllText(temp, JsonSerializer.Serialize(Installed, Json));
-        File.Move(temp, InstalledPath, overwrite: true);
+        File.Move(temp, StudioFolders.Settings, overwrite: true);
     }
 
     /// <summary>The speed of the last seconds.</summary>

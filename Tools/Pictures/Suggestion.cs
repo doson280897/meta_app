@@ -31,14 +31,19 @@ internal static class Suggestion
 
     public static Choice Check(PcHardware pc, ModelVersion version, long textSize)
     {
-        var size = version.File.Size;
+        var (fit, slower) = Check(pc, version.File.Size, textSize);
+        return new(version, fit, slower);
+    }
+
+    public static (Fit Fit, double Slower) Check(PcHardware pc, long size, long textSize)
+    {
         // The prompt is read first and the picture made after it, so only the larger model counts.
         var memory = pc.Memory - KeepMemory;
         var room = Room(pc);
-        if (room <= 0) return memory >= Math.Max(size, textSize) ? new(version, Fit.Processor, 1) : new(version, Fit.No, 1);
-        if (size <= room) return new(version, Fit.Whole, 1);
+        if (room <= 0) return memory >= Math.Max(size, textSize) ? (Fit.Processor, 1) : (Fit.No, 1);
+        if (size <= room) return (Fit.Whole, 1);
         // The part that doesn't fit is brought in again for every step. Measured: 16% missing takes 2 times as long, 35% takes 4 times.
-        return memory >= size ? new(version, Fit.Pieces, 1 + 8.0 * (size - room) / size) : new(version, Fit.No, 1);
+        return memory >= size ? (Fit.Pieces, 1 + 8.0 * (size - room) / size) : (Fit.No, 1);
     }
 
     /// <summary>The most exact version that runs at full speed. When none does, the fastest one.</summary>

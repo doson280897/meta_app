@@ -27,7 +27,61 @@ public sealed record PcHardware(IReadOnlyList<GraphicsCard> Cards, long CardMemo
             new DriveInfo(Path.GetFullPath(AppInfo.DataFolder)).AvailableFreeSpace, File.Exists(Path.Combine(Environment.SystemDirectory, "vulkan-1.dll")));
     });
 
+    /// <summary>
+    /// The real cards, also when none of them draws the screen: over Remote Desktop, Windows names only the remote screen as a display.
+    /// </summary>
     public static List<GraphicsCard> ReadCards()
+    {
+        var cards = ReadAdapters();
+        if (cards.Count == 0) cards = ReadDisplays();
+        return [.. cards.OrderByDescending(g => g.Memory)];
+    }
+
+    /// <summary>All cards that DirectX can use, without the ones that only exist in software.</summary>
+    private static unsafe List<GraphicsCard> ReadAdapters()
+    {
+        const int EnumAdapters1 = 12, GetDesc1 = 10, Release = 2;
+        const uint Software = 2, Microsoft = 0x1414;
+        var result = new List<GraphicsCard>();
+        var seen = new HashSet<(uint, uint, uint)>();
+        var id = new Guid("770aae78-f26f-4dba-a829-253c83d1b387");
+        if (CreateDXGIFactory1(ref id, out var factory) < 0) return result;
+        for (uint i = 0; ; i++)
+        {
+            nint adapter;
+            if (((delegate* unmanaged<nint, uint, nint*, int>)Method(factory, EnumAdapters1))(factory, i, &adapter) < 0) break;
+            AdapterText text;
+            if (((delegate* unmanaged<nint, AdapterText*, int>)Method(adapter, GetDesc1))(adapter, &text) >= 0 && (text.Flags & Software) == 0 && text.Vendor != Microsoft
+                // Remote Desktop lists the same card once more.
+                && seen.Add((text.Vendor, text.Device, text.SubSystem)))
+            {
+                var name = new string(text.Name).Trim();
+                var (memory, driver) = ReadDriver(name);
+                result.Add(new GraphicsCard(name, memory > 0 ? memory : (long)text.Memory, driver));
+            }
+            ((delegate* unmanaged<nint, uint>)Method(adapter, Release))(adapter);
+        }
+        ((delegate* unmanaged<nint, uint>)Method(factory, Release))(factory);
+        return result;
+
+        static nint Method(nint item, int number) => (*(nint**)item)[number];
+    }
+
+    /// <summary>What the driver of this card has written down. DirectX tells a little less memory than the card has.</summary>
+    private static (long Memory, string Driver) ReadDriver(string name)
+    {
+        using var drivers = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}");
+        foreach (var number in drivers?.GetSubKeyNames() ?? [])
+        {
+            if (!number.All(char.IsAsciiDigit)) continue;
+            using var key = drivers!.OpenSubKey(number);
+            if (key?.GetValue("DriverDesc") as string == name)
+                return (key.GetValue("HardwareInformation.qwMemorySize") as long? ?? 0, (key.GetValue("DriverVersion") as string)?.Trim() ?? "");
+        }
+        return (0, "");
+    }
+
+    private static List<GraphicsCard> ReadDisplays()
     {
         var result = new List<GraphicsCard>();
         var seen = new HashSet<string>();
@@ -41,7 +95,7 @@ public sealed record PcHardware(IReadOnlyList<GraphicsCard> Cards, long CardMemo
             result.Add(new GraphicsCard(display.Description, Registry.GetValue(key, "HardwareInformation.qwMemorySize", null) as long? ?? 0,
                 (Registry.GetValue(key, "DriverVersion", null) as string)?.Trim() ?? ""));
         }
-        return [.. result.OrderByDescending(g => g.Memory)];
+        return result;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -62,6 +116,18 @@ public sealed record PcHardware(IReadOnlyList<GraphicsCard> Cards, long CardMemo
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Key;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private unsafe struct AdapterText
+    {
+        public fixed char Name[128];
+        public uint Vendor, Device, SubSystem, Revision;
+        public nuint Memory, SystemMemory, SharedMemory;
+        public long Id;
+        public uint Flags;
+    }
+
+    [DllImport("dxgi.dll")]
+    private static extern int CreateDXGIFactory1(ref Guid id, out nint factory);
     [DllImport("kernel32.dll")]
     private static extern bool GlobalMemoryStatusEx(ref MemoryStatus status);
     [DllImport("user32.dll", EntryPoint = "EnumDisplayDevicesW", CharSet = CharSet.Unicode)]

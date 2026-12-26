@@ -2,6 +2,24 @@
 
 The app shows the part of the newest version in its update window.
 
+## 0.2.10
+
+- **Create Images works with more models:** choose Z-Image Turbo, Qwen-Image 2.1, FLUX.1 schnell or Stable Diffusion 1.5. The app downloads the one you choose with everything that belongs to it
+- **Use your own model files:** Stable Diffusion, SDXL, FLUX.1, Z-Image and Qwen-Image 2.1, as .safetensors or .gguf. You can also choose the text encoder, CLIP and VAE, and set the steps and the guidance
+- **Choose the prompt writer:** the language model that turns your idea into an English prompt is now required, and comes with the first model. Choose the uncensored one, the standard one or your own .gguf file
+- **Tidy folders:** models are now in `data\create-images`, sorted by what they are for. What you have already downloaded moves there by itself, and model files that you put into `models` appear in the app
+- **Sexual content with anyone under 18 is blocked** in Create Images
+- **The graphics card is found over Remote Desktop too**
+
+### Tiếng Việt
+
+- **Tạo ảnh dùng được nhiều mô hình hơn:** chọn Z-Image Turbo, Qwen-Image 2.1, FLUX.1 schnell hoặc Stable Diffusion 1.5. Ứng dụng tải mô hình bạn chọn cùng mọi tệp đi kèm
+- **Dùng tệp mô hình của bạn:** Stable Diffusion, SDXL, FLUX.1, Z-Image và Qwen-Image 2.1, dạng .safetensors hoặc .gguf. Bạn cũng chọn được text encoder, CLIP và VAE, số bước và mức bám sát prompt
+- **Chọn bộ viết prompt:** mô hình ngôn ngữ biến ý tưởng của bạn thành prompt tiếng Anh nay là bắt buộc và được tải cùng mô hình đầu tiên. Chọn bản không kiểm duyệt, bản tiêu chuẩn hoặc tệp .gguf của bạn
+- **Thư mục gọn gàng:** các mô hình nay nằm trong `data\create-images`, xếp theo công dụng. Những gì đã tải sẽ tự chuyển sang đó, và tệp mô hình bạn bỏ vào `models` sẽ hiện trong ứng dụng
+- **Chặn nội dung tình dục có người dưới 18 tuổi** trong Tạo ảnh
+- **Nhận ra card đồ họa cả khi dùng Remote Desktop**
+
 ## 0.2.9
 
 - **New tool: Create Images.** Describe a picture in any language, and the app makes a realistic photo of it on this PC. Nothing is sent to the internet

@@ -34,6 +34,27 @@
       <Setter Property="TextWrapping" Value="NoWrap" />
       <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
+    <Style x:Key="Line" TargetType="ListBoxItem">
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+      <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+      <Setter Property="IsEnabled" Value="{Binding Possible}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="Back" CornerRadius="8" Padding="12,8" Margin="0,0,0,4" BorderThickness="1" BorderBrush="Transparent" Background="Transparent"><ContentPresenter /></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Back" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" /></Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Back" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Back" Property="Opacity" Value="0.45" /></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
   </UserControl.Resources>
   <StackPanel>
     <DockPanel Margin="0,0,0,18">
@@ -69,51 +90,124 @@
       <Border Style="{StaticResource Card}" Margin="0,12,0,0">
         <StackPanel>
           <DockPanel>
-            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="13"><Hyperlink Click="OpenModelPage" Foreground="{DynamicResource AccentBrush}"><Run Text="{c:Tr 'About this model'}" /></Hyperlink></TextBlock>
-            <TextBlock x:Name="ModelTitle" Style="{StaticResource Body}" FontWeight="SemiBold" FontSize="15" />
+            <TextBlock x:Name="WriterMark" DockPanel.Dock="Right" Style="{StaticResource Body}" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+            <TextBlock Text="{c:Tr '1. Prompt writer (required)'}" Style="{StaticResource Body}" FontWeight="SemiBold" FontSize="15" />
           </DockPanel>
-          <TextBlock x:Name="SuggestionText" Style="{StaticResource Muted}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" />
-          <ListBox x:Name="Versions" Margin="0,12,0,0" BorderThickness="0" Background="Transparent" SelectionChanged="VersionSelected" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                   ScrollViewer.CanContentScroll="False" PreviewMouseWheel="PassWheel" AutomationProperties.Name="{c:Tr 'Versions'}">
-            <ListBox.ItemContainerStyle>
-              <Style TargetType="ListBoxItem">
-                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
-                <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
-                <Setter Property="IsEnabled" Value="{Binding Possible}" />
-                <Setter Property="Template">
-                  <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-                      <Border x:Name="Back" CornerRadius="8" Padding="12,8" Margin="0,0,0,4" BorderThickness="1" BorderBrush="Transparent" Background="Transparent"><ContentPresenter /></Border>
-                      <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Back" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" /></Trigger>
-                        <Trigger Property="IsSelected" Value="True">
-                          <Setter TargetName="Back" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
-                          <Setter TargetName="Back" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Back" Property="Opacity" Value="0.45" /></Trigger>
-                      </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                  </Setter.Value>
-                </Setter>
-              </Style>
-            </ListBox.ItemContainerStyle>
+          <TextBlock Text="{c:Tr 'The language model that turns your idea, in Vietnamese or any language, into a detailed English prompt. It runs on this PC.'}" Style="{StaticResource Muted}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" />
+          <TextBlock x:Name="WriterName" Style="{StaticResource Body}" FontWeight="SemiBold" Margin="0,12,0,0" TextWrapping="Wrap" />
+          <WrapPanel x:Name="WriterChoices" Margin="0,10,0,0">
+            <Button x:Name="UsualWriterButton" Content="{c:Tr 'Standard'}" Margin="0,0,8,0" Click="GetWriter" />
+            <Button x:Name="FreeWriterButton" Margin="0,0,8,0" Click="UseFreeWriter" ToolTip="{c:Tr 'Qwen3 4B, changed by others so that it refuses fewer ideas'}" />
+            <Button x:Name="OwnWriterButton" Tag="&#xE8E5;" Content="{c:Tr 'Choose a .gguf file…'}" Click="ChooseWriter" />
+          </WrapPanel>
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+        <StackPanel>
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Tag="&#xE838;" Content="{c:Tr 'Open the model folder'}" Click="OpenModelFolder" />
+            <TextBlock Text="{c:Tr '2. Suggested picture models'}" Style="{StaticResource Body}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
+          </DockPanel>
+          <TextBlock Text="{c:Tr 'Choose one. The app downloads it with everything that belongs to it, and sorts the files into folders.'}" Style="{StaticResource Muted}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" />
+          <ListBox x:Name="Suggestions" ItemContainerStyle="{StaticResource Line}" Margin="0,12,0,0" BorderThickness="0" Background="Transparent" SelectionChanged="SuggestionSelected" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   ScrollViewer.CanContentScroll="False" PreviewMouseWheel="PassWheel" AutomationProperties.Name="{c:Tr '2. Suggested picture models'}">
             <ListBox.ItemTemplate>
               <DataTemplate>
-                <Grid>
-                  <Grid.ColumnDefinitions><ColumnDefinition Width="70" /><ColumnDefinition Width="76" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                  <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" FontWeight="SemiBold" />
-                  <TextBlock Grid.Column="1" Text="{Binding Size}" Style="{StaticResource Muted}" />
-                  <TextBlock Grid.Column="2" Text="{Binding How}" Style="{StaticResource Muted}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Grid.Column="3" Text="{Binding Mark}" Style="{StaticResource Body}" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Margin="12,0,0,0" />
-                </Grid>
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding Mark}" Style="{StaticResource Body}" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                  <StackPanel>
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding About}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Facts}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" />
+                  </StackPanel>
+                </DockPanel>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-          <DockPanel Margin="0,12,0,0" LastChildFill="False">
-            <Button x:Name="GetButton" Style="{StaticResource PrimaryButton}" Tag="&#xE896;" Click="GetModel" IsEnabled="False" />
-            <Button x:Name="DeleteButton" Tag="&#xE74D;" Content="{c:Tr 'Delete'}" Margin="10,0,0,0" Click="DeleteVersion" Visibility="Collapsed" />
+          <DockPanel x:Name="SuggestedArea" Margin="0,12,0,0" LastChildFill="False" Visibility="Collapsed">
+            <Button x:Name="GetSuggestedButton" Style="{StaticResource PrimaryButton}" Click="GetSuggested" />
+            <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="13"><Hyperlink Click="OpenModelPage" Foreground="{DynamicResource AccentBrush}"><Run Text="{c:Tr 'About this model'}" /></Hyperlink></TextBlock>
           </DockPanel>
+          <StackPanel x:Name="VersionArea" Margin="0,14,0,0">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="13"><Hyperlink Click="OpenModelPage" Foreground="{DynamicResource AccentBrush}"><Run Text="{c:Tr 'About this model'}" /></Hyperlink></TextBlock>
+              <TextBlock x:Name="ModelTitle" Style="{StaticResource Body}" FontWeight="SemiBold" FontSize="15" />
+            </DockPanel>
+            <TextBlock x:Name="SuggestionText" Style="{StaticResource Muted}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" />
+            <ListBox x:Name="Versions" ItemContainerStyle="{StaticResource Line}" Margin="0,12,0,0" BorderThickness="0" Background="Transparent" SelectionChanged="VersionSelected" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     ScrollViewer.CanContentScroll="False" PreviewMouseWheel="PassWheel" AutomationProperties.Name="{c:Tr 'Versions'}">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="70" /><ColumnDefinition Width="76" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1" Text="{Binding Size}" Style="{StaticResource Muted}" />
+                    <TextBlock Grid.Column="2" Text="{Binding How}" Style="{StaticResource Muted}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="3" Text="{Binding Mark}" Style="{StaticResource Body}" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Margin="12,0,0,0" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <DockPanel Margin="0,12,0,0" LastChildFill="False">
+              <Button x:Name="GetButton" Style="{StaticResource PrimaryButton}" Tag="&#xE896;" Click="GetModel" IsEnabled="False" />
+              <Button x:Name="DeleteButton" Tag="&#xE74D;" Content="{c:Tr 'Delete'}" Margin="10,0,0,0" Click="DeleteVersion" Visibility="Collapsed" />
+            </DockPanel>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+        <StackPanel>
+          <DockPanel>
+            <Button x:Name="AddButton" DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Tag="&#xE710;" Content="{c:Tr 'Add a model file…'}" Click="AddOwn" />
+            <TextBlock Text="{c:Tr '3. Your own models'}" Style="{StaticResource Body}" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center" />
+          </DockPanel>
+          <TextBlock Text="{c:Tr 'Use a model file that is already on this PC: Stable Diffusion, SDXL, FLUX.1, Z-Image or Qwen-Image 2.1, as .safetensors or .gguf. The file stays where it is. Files that you put into the model folder appear here by themselves.'}" Style="{StaticResource Muted}" FontSize="13" Margin="0,4,0,0" TextWrapping="Wrap" />
+          <ListBox x:Name="OwnModels" ItemContainerStyle="{StaticResource Line}" Margin="0,12,0,0" BorderThickness="0" Background="Transparent" SelectionChanged="OwnSelected" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   ScrollViewer.CanContentScroll="False" PreviewMouseWheel="PassWheel" Visibility="Collapsed" AutomationProperties.Name="{c:Tr 'Your own models'}">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <DockPanel ToolTip="{Binding Path}">
+                  <TextBlock DockPanel.Dock="Right" Text="{Binding Mark}" Style="{StaticResource Body}" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Margin="12,0,0,0" VerticalAlignment="Center" />
+                  <StackPanel>
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" FontWeight="SemiBold" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Facts}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </DockPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel x:Name="OwnOptions" Visibility="Collapsed">
+            <StackPanel x:Name="OwnParts">
+              <StackPanel x:Name="ClipArea">
+                <TextBlock Text="CLIP" Style="{StaticResource Label}" Margin="0,8,0,4" />
+                <DockPanel>
+                  <Button x:Name="ClipReset" DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Tag="&#xE7A7;" Click="ResetClip" ToolTip="{c:Tr 'Use the download of the app'}" AutomationProperties.Name="{c:Tr 'Use the download of the app'}" />
+                  <Button x:Name="ClipChoose" DockPanel.Dock="Right" Tag="&#xE8E5;" Content="{c:Tr 'Choose…'}" Margin="12,0,0,0" Click="ChooseClip" />
+                  <TextBlock x:Name="ClipFile" Style="{StaticResource Body}" FontSize="13" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                </DockPanel>
+              </StackPanel>
+              <TextBlock Text="{c:Tr 'Text encoder'}" Style="{StaticResource Label}" Margin="0,8,0,4" />
+              <DockPanel>
+                <Button x:Name="TextReset" DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Tag="&#xE7A7;" Click="ResetText" ToolTip="{c:Tr 'Use the download of the app'}" AutomationProperties.Name="{c:Tr 'Use the download of the app'}" />
+                <Button x:Name="TextChoose" DockPanel.Dock="Right" Tag="&#xE8E5;" Content="{c:Tr 'Choose…'}" Margin="12,0,0,0" Click="ChooseText" />
+                <TextBlock x:Name="TextFile" Style="{StaticResource Body}" FontSize="13" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+              </DockPanel>
+              <TextBlock Text="VAE" Style="{StaticResource Label}" Margin="0,10,0,4" />
+              <DockPanel>
+                <Button x:Name="DecoderReset" DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Tag="&#xE7A7;" Click="ResetDecoder" ToolTip="{c:Tr 'Use the download of the app'}" AutomationProperties.Name="{c:Tr 'Use the download of the app'}" />
+                <Button x:Name="DecoderChoose" DockPanel.Dock="Right" Tag="&#xE8E5;" Content="{c:Tr 'Choose…'}" Margin="12,0,0,0" Click="ChooseDecoder" />
+                <TextBlock x:Name="DecoderFile" Style="{StaticResource Body}" FontSize="13" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+              </DockPanel>
+            </StackPanel>
+            <TextBlock Text="{c:Tr 'Steps: more take longer and show finer details'}" Style="{StaticResource Label}" />
+            <WrapPanel x:Name="StepOptions" />
+            <TextBlock Text="{c:Tr 'Guidance: higher follows the prompt more strictly. Turbo models need 1 to 2'}" Style="{StaticResource Label}" Margin="0,8,0,6" />
+            <WrapPanel x:Name="GuidanceOptions" />
+            <DockPanel Margin="0,12,0,0" LastChildFill="False">
+              <Button x:Name="UseOwnButton" Style="{StaticResource PrimaryButton}" Click="UseOwn" />
+              <Button x:Name="ForgetButton" Tag="&#xE738;" Content="{c:Tr 'Remove from the list'}" Margin="10,0,0,0" Click="ForgetOwn" />
+            </DockPanel>
+          </StackPanel>
         </StackPanel>
       </Border>
     </StackPanel>
