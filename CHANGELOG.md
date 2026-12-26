@@ -2,6 +2,14 @@
 
 The app shows the part of the newest version in its update window.
 
+## 0.2.12
+
+- **Add strickly enable/disable
+
+### Tiếng Việt
+
+- **Thêm nút mở/tắt kiểm tra nghiêm ngặt của promt
+
 ## 0.2.11
 
 - **Choosing a model in Create Images is simpler:** all models are in one list, with the details and one button beside it. Each model is there only once, and the one in use is selected when you open the page

@@ -36,6 +36,8 @@ public sealed class AppSettings
     public bool LiveEffects { get; set; } = true;
     /// <summary>Let the screen refresh in step with videos that fill it.</summary>
     public bool MatchScreen { get; set; } = true;
+    /// <summary>The Strictly switch in Settings. It is only saved: nothing uses it yet.</summary>
+    public bool Strictly { get; set; }
     /// <summary>Show no picture on the left side, not even the default one.</summary>
     public bool HideSidePicture { get; set; }
     /// <summary>Look for a newer version of the app every few hours.</summary>
@@ -94,7 +96,6 @@ public sealed class AppSettings
     /// <summary>Whether the prompt guard is enabled. When on, ideas and prompts are checked before drawing.</summary>
     public string OwnTaxCode { get; set; } = "";
 
-    public bool Strictly { get; set; } = false;
     private DispatcherTimer? saveTimer;
 
     /// <summary>Raised when the options were replaced by a backup.</summary>
@@ -106,6 +107,7 @@ public sealed class AppSettings
         (Theme, Accent, LiveEffects, HideSidePicture) = (other.Theme, other.Accent, other.LiveEffects, other.HideSidePicture);
         CheckForUpdates = other.CheckForUpdates;
         MatchScreen = other.MatchScreen;
+        Strictly = other.Strictly;
         Language = other.Language ?? Language; // Older backups have none.
         (CheckAlbumsOnOpen, KeepLoadingAlbums, DownloadVideos) = (other.CheckAlbumsOnOpen, other.KeepLoadingAlbums, other.DownloadVideos);
         AlbumUpdateMinutes = other.AlbumUpdateMinutes;

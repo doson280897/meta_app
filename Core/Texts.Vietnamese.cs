@@ -124,6 +124,7 @@ public static partial class Texts
         ["Motion"] = "Chuyển động",
         ["Live effects"] = "Hiệu ứng động",
         ["Full screen videos"] = "Video toàn màn hình",
+        ["Strictly"] = "Nghiêm ngặt",
         ["Match the screen to the video"] = "Chỉnh màn hình theo video",
         ["Videos move evenly, because the screen uses a refresh rate that fits them, such as 60 Hz. It can go black for a moment, and changes back afterwards."] = "Video chuyển động đều hơn vì màn hình dùng tần số quét phù hợp, ví dụ 60 Hz. Màn hình có thể tối đi một chút, và sẽ trở lại như cũ sau đó.",
         ["Waves that rise when the app is busy, and moving charts and cards. They pause when you use another window."] =
