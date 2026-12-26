@@ -4,12 +4,20 @@ The app shows the part of the newest version in its update window.
 
 ## 0.2.9
 
+- **New tool: Create Images.** Describe a picture in any language, and the app makes a realistic photo of it on this PC. Nothing is sent to the internet
+- **It fits your PC:** the tool looks at your graphics card, memory and disk, gets the current list of models and suggests the version that runs best. The first download is about 6 GB
+- **Short ideas are enough:** it turns a few Vietnamese or English words into a detailed photo prompt, which you can change
+- **Small graphics cards work too:** a model that is too large is brought in piece by piece and the picture is finished in tiles. It takes longer, but the picture is the same
 - **Graphics card on the left side:** App GPU and App VRAM show how much of the graphics card and its memory Meta App uses
 - **System Monitor shows video memory** with its own chart, also in the floating window, and whether the graphics card is busy with 3D or video
 - **Smoother videos in full screen:** the screen now refreshes in step with the video, such as 60 Hz instead of 75 Hz, so no picture stays longer than the others. It changes back when you leave the full screen. You can turn this off in Settings
 
 ### Tiếng Việt
 
+- **Công cụ mới: Tạo ảnh.** Mô tả bức ảnh bằng tiếng Việt hay ngôn ngữ nào cũng được, ứng dụng sẽ tạo ảnh như thật ngay trên máy này. Không gửi gì lên mạng
+- **Phù hợp với máy của bạn:** công cụ kiểm tra card đồ họa, bộ nhớ và ổ đĩa, lấy danh sách mô hình hiện có rồi đề xuất bản chạy tốt nhất. Lần đầu cần tải khoảng 6 GB
+- **Chỉ cần ý tưởng ngắn:** vài từ tiếng Việt hoặc tiếng Anh được viết thành prompt chi tiết như ảnh thật, bạn có thể sửa lại
+- **Card đồ họa nhỏ vẫn dùng được:** mô hình quá lớn sẽ được nạp từng phần và ảnh được hoàn thiện theo từng ô. Lâu hơn, nhưng ảnh vẫn như vậy
 - **Card đồ họa ở bên trái:** GPU ứng dụng và VRAM ứng dụng cho biết Meta App đang dùng bao nhiêu card đồ họa và bộ nhớ của nó
 - **Công cụ theo dõi hệ thống hiện bộ nhớ đồ họa (VRAM)** với biểu đồ riêng, cả trong cửa sổ nổi, và cho biết card đang bận với 3D hay video
 - **Video toàn màn hình mượt hơn:** màn hình dùng tần số quét phù hợp với video, ví dụ 60 Hz thay vì 75 Hz, nên không khung hình nào bị giữ lâu hơn. Khi bạn thoát toàn màn hình, tần số cũ được trả lại. Có thể tắt trong Cài đặt

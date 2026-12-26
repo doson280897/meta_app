@@ -130,25 +130,10 @@ public sealed partial class HardwareInfo
                 string.Join(" + ", sticks.Select(s => s.Model).Where(m => m.Length > 0).Distinct())));
     }
 
-    public static List<(Device Device, long Memory)> ReadGpus()
-    {
-        var result = new List<(Device, long)>();
-        var seen = new HashSet<string>();
-        for (uint i = 0; ; i++)
-        {
-            var display = new DisplayDevice { Size = Marshal.SizeOf<DisplayDevice>() };
-            if (!EnumDisplayDevices(null, i, ref display, 0)) break;
-            // One card appears once per screen output. Its registry key also holds the driver details.
-            var key = display.Key.Replace(@"\Registry\Machine", "HKEY_LOCAL_MACHINE", StringComparison.OrdinalIgnoreCase);
-            if (display.Name.Length == 0 || key.Length == 0 || !seen.Add(display.DeviceId + display.Description)) continue;
-            var memory = Registry.GetValue(key, "HardwareInformation.qwMemorySize", null) as long? ?? 0;
-            var driver = Text(key, "DriverVersion");
-            result.Add((new Device(Tidy(CpuNoise().Replace(display.Description, " ")), Join(", ",
-                memory > 0 ? F($"{Format.Bytes(memory)} video memory") : null,
-                driver.Length > 0 ? F($"driver {driver}") : null)), memory));
-        }
-        return [.. result.OrderByDescending(g => g.Item2)];
-    }
+    private static List<(Device Device, long Memory)> ReadGpus() => [.. PcHardware.ReadCards().Select(card =>
+        (new Device(Tidy(CpuNoise().Replace(card.Name, " ")), Join(", ",
+            card.Memory > 0 ? F($"{Format.Bytes(card.Memory)} video memory") : null,
+            card.Driver.Length > 0 ? F($"driver {card.Driver}") : null)), card.Memory))];
 
     /// <param name="number">The Windows disk number, as in "Disk 0".</param>
     public static Device ReadDisk(string number)
@@ -188,19 +173,6 @@ public sealed partial class HardwareInfo
         return DeviceIoControl(disk, code, input, input.Length, output, size, out var read, 0) ? output[..read] : [];
     }
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct DisplayDevice
-    {
-        public int Size;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Name;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Description;
-        public int Flags;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceId;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Key;
-    }
-
-    [DllImport("user32.dll", EntryPoint = "EnumDisplayDevicesW", CharSet = CharSet.Unicode)]
-    private static extern bool EnumDisplayDevices(string? device, uint index, ref DisplayDevice display, uint flags);
     [DllImport("kernel32.dll", SetLastError = true)]
     private static extern bool GetLogicalProcessorInformation(nint buffer, ref uint size);
     [DllImport("kernel32.dll")]

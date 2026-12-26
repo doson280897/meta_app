@@ -3,7 +3,8 @@ namespace MetaApp.Core;
 /// <summary>What programs use of the graphics card, from the counters that Task Manager uses too.</summary>
 public static class GpuUsage
 {
-    public const string EngineCounter = @"\GPU Engine(*)\Utilization Percentage", ProcessMemoryCounter = @"\GPU Process Memory(*)\Dedicated Usage";
+    public const string EngineCounter = @"\GPU Engine(*)\Utilization Percentage", ProcessMemoryCounter = @"\GPU Process Memory(*)\Dedicated Usage",
+        AdapterMemoryCounter = @"\GPU Adapter Memory(*)\Dedicated Usage";
 
     private static readonly Lock Gate = new();
     private static PdhQuery? query;

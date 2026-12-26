@@ -107,7 +107,7 @@ public static class SystemSampler
         private readonly PdhQuery pdh = new();
         private readonly nint cpu, cpuSpeed, gpu, gpuMemory, diskIdle, diskRead, diskWrite;
         private readonly double baseGhz;
-        private readonly long gpuMemoryTotal = HardwareInfo.ReadGpus().Select(g => g.Memory).FirstOrDefault();
+        private readonly long gpuMemoryTotal = PcHardware.ReadCards().Select(c => c.Memory).FirstOrDefault();
         private Dictionary<string, (long Down, long Up)> lastBytes = [];
         private long lastNetworkTime, lastDriveTime;
         private IReadOnlyList<DriveUsage> drives = [];
@@ -118,7 +118,7 @@ public static class SystemSampler
             if (cpu == 0) cpu = pdh.Add(@"\Processor Information(_Total)\% Processor Time");
             cpuSpeed = pdh.Add(@"\Processor Information(_Total)\% Processor Performance");
             gpu = pdh.Add(GpuUsage.EngineCounter);
-            gpuMemory = pdh.Add(@"\GPU Adapter Memory(*)\Dedicated Usage");
+            gpuMemory = pdh.Add(GpuUsage.AdapterMemoryCounter);
             diskIdle = pdh.Add(@"\PhysicalDisk(*)\% Idle Time");
             diskRead = pdh.Add(@"\PhysicalDisk(*)\Disk Read Bytes/sec");
             diskWrite = pdh.Add(@"\PhysicalDisk(*)\Disk Write Bytes/sec");

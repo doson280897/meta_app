@@ -83,6 +83,10 @@ public sealed class AppSettings
     public bool ProductsInOneList { get; set; }
     /// <summary>Show only the invoices until one is clicked.</summary>
     public bool ProductsFolded { get; set; }
+    /// <summary>Turn a short idea into a detailed prompt before a picture is made.</summary>
+    public bool WritePrompts { get; set; } = true;
+    public string PictureShape { get; set; } = "Portrait";
+    public string PictureSize { get; set; } = "Standard";
     /// <summary>The browser of the YouTube tool has an account. The account itself is only in the browser's own storage.</summary>
     public bool YouTubeSignedIn { get; set; }
     /// <summary>The same for the NhacCuaTui tool.</summary>
@@ -111,6 +115,7 @@ public sealed class AppSettings
         ShortAlbumNames = other.ShortAlbumNames;
         DownloadsAtOnce = other.DownloadsAtOnce;
         (InvoiceNamePattern, RenameInvoicesHere, InvoiceColumns) = (other.InvoiceNamePattern, other.RenameInvoicesHere, other.InvoiceColumns);
+        (WritePrompts, PictureShape, PictureSize) = (other.WritePrompts, other.PictureShape, other.PictureSize);
         (SheetPerInvoice, OwnTaxCode) = (other.SheetPerInvoice, other.OwnTaxCode);
         (ProductColumns, ProductsInOneList, ProductsFolded) = (other.ProductColumns, other.ProductsInOneList, other.ProductsFolded);
         (Monitor.AlwaysOnTop, Monitor.Opacity, Monitor.IntervalSeconds) = (other.Monitor.AlwaysOnTop, other.Monitor.Opacity, other.Monitor.IntervalSeconds);

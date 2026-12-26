@@ -16,6 +16,7 @@
     <ProjectReference Include="../Tools/Monitor/MetaApp.Monitor.csproj" />
     <ProjectReference Include="../Tools/Albums/MetaApp.Albums.csproj" />
     <ProjectReference Include="../Tools/Invoices/MetaApp.Invoices.csproj" />
+    <ProjectReference Include="../Tools/Pictures/MetaApp.Pictures.csproj" />
     <ProjectReference Include="../Tools/YouTube/MetaApp.YouTube.csproj" />
     <ProjectReference Include="../Tools/NhacCuaTui/MetaApp.NhacCuaTui.csproj" />
   </ItemGroup>

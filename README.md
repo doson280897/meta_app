@@ -3,6 +3,7 @@
 A portable Windows app with several tools in one window, in English and Vietnamese:
 
 - **Albums**: view and download image albums from web pages
+- **Create Images**: makes realistic pictures from a description in any language, on this PC. It suggests the model that fits the hardware
 - **Rename Invoices**: names Vietnamese e-invoices (XML, PDF, HTML, ZIP) by date, number and more
 - **YouTube**: watch with your account or as a guest
 - **NhacCuaTui**: listen to music from nhaccuatui.com with your account
@@ -13,6 +14,8 @@ A portable Windows app with several tools in one window, in English and Vietname
 ## Use it
 
 Download `MetaApp.exe` from [Releases](https://github.com/doson280897/meta_app/releases) into a folder of its own and start it. Nothing is installed. Settings and data are kept in the `data` folder beside it. Needs 64-bit Windows 10 or 11.
+
+Create Images downloads what it needs into `data\ai` when you ask for it: [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) and [llama.cpp](https://github.com/ggml-org/llama.cpp) (both MIT), and the models [Z-Image Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) and Qwen3 4B (both Apache 2.0).
 
 ## Work on it
 
