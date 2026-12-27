@@ -61,19 +61,41 @@ internal static partial class PromptWriter
     /// <param name="own">The system prompt of the user. Empty uses the usual one.</param>
     /// <param name="adult">The 18+ switch is on.</param>
     /// <param name="details">What the user wants in every picture, see <see cref="PhotoDetails"/>.</param>
-    public static string RulesFor(string idea, bool brief = false, string own = "", bool adult = false, string details = "")
+    /// <param name="pony">For a model that is made from Pony Diffusion.</param>
+    public static string RulesFor(string idea, bool brief = false, string own = "", bool adult = false, string details = "", bool pony = false)
     {
-        var rules = own.Length == 0 ? UsualRules : own;
-        if (brief) rules = rules.Contains(Words) ? rules.Replace(Words, "25 to 45 words") : rules + "\nWrite no more than 45 words.";
-        return $"{rules}\n{MeaningsFor(idea)}{(details.Length > 0 ? $"The picture must have: {details}. Use these words, and describe no other light or camera that doesn't fit them.\n" : "")}{(HasText(idea) ? WithText : NoText)}\n{FixedRules}\n{(!adult ? NothingSexual : PromptGuard.IsForAdults(idea) ? $"{ForAdults}\n{OnlyAdults}" : OnlyAdults)}";
+        // Who writes own rules decides about the length too.
+        var rules = own.Length > 0 ? own : pony ? PonyPrompt.UsualRules : brief ? UsualRules.Replace(Words, "25 to 45 words") : UsualRules;
+        return $"{rules}\n{MeaningsFor(idea)}{(details.Length > 0 ? $"The picture must have: {details}. Use these words, and describe no other light or camera that doesn't fit them.\n" : "")}{(HasText(idea) ? WithText : NoText)}\n{(!pony ? FixedRules : adult ? PonyPrompt.Fixed : $"{PonyPrompt.Fixed} {PonyPrompt.OnlySafe}")}\n{(!adult ? NothingSexual : PromptGuard.IsForAdults(idea) ? $"{ForAdults}\n{OnlyAdults}" : OnlyAdults)}";
     }
     private const string Words = "60 to 120 words";
 
     /// <summary>What to save for a text from the box: nothing when it is empty or the usual one, so that improvements of the usual one arrive.</summary>
-    public static string OwnRules(string text)
+    public static string OwnRules(string text, bool pony = false)
     {
         static string Lines(string rules) => rules.ReplaceLineEndings("\n").Trim();
-        return Lines(text) is var own && own == Lines(UsualRules) ? "" : own;
+        return Lines(text) is var own && own == Lines(Usual(pony)) ? "" : own;
+    }
+
+    public static string Usual(bool pony) => pony ? PonyPrompt.UsualRules : UsualRules;
+
+    /// <summary>What the user wrote for this kind of model. Empty uses the usual one.</summary>
+    public static string Saved(bool pony) => pony ? AppSettings.Current.PonyRules : AppSettings.Current.PromptRules;
+
+    public static void Save(string own, bool pony)
+    {
+        if (Saved(pony) == own) return;
+        if (pony) AppSettings.Current.PonyRules = own;
+        else AppSettings.Current.PromptRules = own;
+        AppSettings.Current.SaveSoon();
+    }
+
+    /// <summary>Before 0.2.15 there was one text for all models. One for Pony spoils the prompts of the others.</summary>
+    public static void MovePonyRules()
+    {
+        if (AppSettings.Current.PonyRules.Length > 0 || !Saved(false).Contains("Pony Diffusion", StringComparison.OrdinalIgnoreCase)) return;
+        Save(Saved(false), true);
+        Save("", false);
     }
 
     /// <summary>Removes what language models like to put around an answer.</summary>
@@ -85,12 +107,15 @@ internal static partial class PromptWriter
         return string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
     }
 
-    public static async Task<string> WriteAsync(string idea, string program, string model, bool useCard, bool brief, Action<LocalServer?> running, CancellationToken stop)
+    public static async Task<string> WriteAsync(string idea, string program, string model, bool useCard, bool brief, Action<LocalServer?> running, CancellationToken stop, bool pony = false)
     {
         // Enough for about 500 words, because the rules of the user can ask for a long prompt.
-        var text = Clean(await AskAsync(RulesFor(idea, brief, AppSettings.Current.PromptRules, AppSettings.Current.IsAdult, string.Join(", ", PhotoDetails.Words)), idea, 0.4, 800, program, model, useCard, running, stop));
+        var answer = await AskAsync(RulesFor(idea, brief, Saved(pony), AppSettings.Current.IsAdult, string.Join(", ", PhotoDetails.Words), pony), idea, 0.4, 800, program, model, useCard, running, stop);
+        var (positive, negative) = PonyPrompt.Split(answer);
+        var text = Clean(positive);
+        if (pony && !AppSettings.Current.IsAdult) text = PonyPrompt.MakeSafe(text);
         if (text.Trim('.', ' ') is "NO") throw new EngineException(Texts.T("The prompt writer refused this idea. Try it in other words."));
-        return text.Length > 0 ? text : idea;
+        return text.Length > 0 ? PonyPrompt.Join(text, Clean(negative)) : idea;
     }
 
     private const string PersonQuestion = """

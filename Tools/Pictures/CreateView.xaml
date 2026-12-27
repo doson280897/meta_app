@@ -221,8 +221,8 @@
                         <TextBlock x:Name="ClipFile" Style="{StaticResource Body}" FontSize="13" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                       </DockPanel>
                     </StackPanel>
-                    <TextBlock Text="{c:Tr 'Text encoder'}" Style="{StaticResource Label}" Margin="0,8,0,4" />
-                    <DockPanel>
+                    <TextBlock x:Name="TextLabel" Text="{c:Tr 'Text encoder'}" Style="{StaticResource Label}" Margin="0,8,0,4" />
+                    <DockPanel x:Name="TextArea">
                       <Button x:Name="TextReset" DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Tag="&#xE7A7;" Click="ResetText" ToolTip="{c:Tr 'Use the download of the app'}" AutomationProperties.Name="{c:Tr 'Use the download of the app'}" />
                       <Button x:Name="TextChoose" DockPanel.Dock="Right" Tag="&#xE8E5;" Content="{c:Tr 'Choose…'}" Margin="12,0,0,0" Click="ChooseText" />
                       <TextBlock x:Name="TextFile" Style="{StaticResource Body}" FontSize="13" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
@@ -252,7 +252,7 @@
           <TextBlock x:Name="WriterName" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" />
           <DockPanel Margin="0,14,0,6">
             <Button x:Name="ResetRulesButton" DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Tag="&#xE7A7;" Content="{c:Tr 'Use the original'}" Click="ResetRules" />
-            <TextBlock Text="{c:Tr 'System prompt: how your idea becomes an English prompt'}" Style="{StaticResource Label}" Margin="0" VerticalAlignment="Center" />
+            <TextBlock x:Name="RulesLabel" Style="{StaticResource Label}" Margin="0" VerticalAlignment="Center" />
           </DockPanel>
           <TextBox x:Name="Rules" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="180" MaxHeight="360" VerticalScrollBarVisibility="Auto" FontSize="12.5" Padding="10,8" TextChanged="RulesChanged" LostKeyboardFocus="RulesLeft"
                    AutomationProperties.Name="{c:Tr 'System prompt: how your idea becomes an English prompt'}" />

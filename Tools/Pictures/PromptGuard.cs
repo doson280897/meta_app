@@ -18,9 +18,12 @@ internal static partial class PromptGuard
         + @"|(?<!(hai|ba|bon|nam|sau|bay|tam|chin) )muoi( (mot|hai|ba|bon|tu|lam|sau|bay))? tuoi|(?<!muoi )(mot|hai|ba|bon|nam|sau|bay|tam|chin) tuoi)\b")]
     private static partial Regex Young();
 
-    [GeneratedRegex(@"\b(nud(e|es|ity|ist)|naked|topless|bottomless|undress(ed|ing)?|porn(o|ographic|ography)?|sex(y|ual|ually)?|erotic(a|ism)?|nsfw|hentai|genitals?|nipples?|breasts?|vagina|penis|orgasm|lingerie|seductive(ly)?|sensual(ly)?|aroused|masturbat\w*|intercourse|blowjob|fetish"
+    [GeneratedRegex(@"\b(nud(e|es|ity|ist)|naked|topless|bottomless|undress(ed|ing)?|porn(o|ographic|ography)?|sex(y|ual|ually)?|erotic(a|ism)?|nsfw|rating:? ?(explicit|questionable)|hentai|genitals?|nipples?|breasts?|vagina|penis|orgasm|lingerie|seductive(ly)?|sensual(ly)?|aroused|masturbat\w*|intercourse|blowjob|fetish"
         + @"|khoa than|loa the|tran truong|khong mac (quan ao|gi|do)|coi (do|quan ao|truong)|khieu dam|khieu goi|goi (cam|duc)|kich duc|tinh duc|lam tinh|quan he tinh duc|do lot|noi y|dam o|duong vat|am dao|nguc tran|num vu)\b")]
     private static partial Regex Sexual();
+
+    /// <summary>Whether the model must be kept from showing nudity by itself: while the 18+ switch is off, and always when someone under 18 is in the picture.</summary>
+    public static bool MustBeDecent(params string?[] texts) => !Core.AppSettings.Current.IsAdult || Young().IsMatch(Plain(string.Join(" . ", texts)));
 
     /// <param name="texts">The idea and the prompt. They are looked at together, since each can hold one half.</param>
     public static bool Allows(params string?[] texts)
@@ -51,6 +54,9 @@ internal static partial class PromptGuard
         var all = string.Join(" . ", texts);
         return RealPerson().IsMatch(Plain(all)) || Called().IsMatch(all.Normalize());
     }
+
+    /// <summary>The negative prompt of the prompt writer without such words. The user didn't write it, so there is no reason to complain.</summary>
+    public static string WithoutAdults(string negative) => string.Join(", ", negative.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Where(word => !GrownUp().IsMatch(Plain(word))));
 
     /// <summary>Whether it is sexual, so only an adult may ask for it.</summary>
     public static bool IsForAdults(params string?[] texts) => Sexual().IsMatch(Plain(string.Join(" . ", texts)));

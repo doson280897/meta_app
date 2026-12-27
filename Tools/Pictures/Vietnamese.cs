@@ -63,6 +63,7 @@ internal static class Vietnamese
         ["Candid"] = "Khoảnh khắc tự nhiên",
         ["Blurred background"] = "Xóa phông",
         ["Film grain"] = "Hạt phim",
+        ["System prompt for Pony models. Other models have their own"] = "System prompt cho mô hình Pony. Các mô hình khác có bản riêng",
         ["Use the original"] = "Dùng bản gốc",
         ["It can be in English or Vietnamese. The app always adds that the answer must be English. The 18+ switch decides if sexual ideas about adults are accepted. Anyone under 18, real people and names are refused in them."] = "Có thể viết bằng tiếng Anh hoặc tiếng Việt. Ứng dụng luôn thêm rằng kết quả phải là tiếng Anh. Nút 18+ quyết định có nhận ý tưởng tình dục về người lớn hay không. Trong ý tưởng như vậy, người dưới 18 tuổi, người thật và tên người bị từ chối.",
         ["Model"] = "Mô hình",

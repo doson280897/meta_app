@@ -31,13 +31,19 @@ internal sealed record OwnModel(string Path, ModelKind Kind, long Size, int Step
     {
         ModelKind.Flux => [PartKind.Clip, PartKind.Text, PartKind.Decoder],
         ModelKind.ZImage or ModelKind.QwenImage => [PartKind.Text, PartKind.Decoder],
+        // The VAE inside these files is often missing its colors, or makes black pictures.
+        ModelKind.StableDiffusionXL when IsPony => [PartKind.Decoder],
         _ => [],
     };
+
+    /// <summary>Made from Pony Diffusion V6 XL. The file looks like any SDXL model, so only the name tells.</summary>
+    [JsonIgnore]
+    public bool IsPony => Kind == ModelKind.StableDiffusionXL && ModelFile.IsPonyName(Path);
 
     [JsonIgnore]
     public string Name => System.IO.Path.GetFileNameWithoutExtension(Path);
     [JsonIgnore]
-    public string KindName => Kind switch { ModelKind.StableDiffusion => "Stable Diffusion", ModelKind.StableDiffusionXL => "SDXL", ModelKind.QwenImage => "Qwen-Image 2.1", ModelKind.Flux => "FLUX.1", _ => "Z-Image" };
+    public string KindName => Kind switch { ModelKind.StableDiffusion => "Stable Diffusion", ModelKind.StableDiffusionXL => IsPony ? "Pony (SDXL)" : "SDXL", ModelKind.QwenImage => "Qwen-Image 2.1", ModelKind.Flux => "FLUX.1", _ => "Z-Image" };
     [JsonIgnore]
     public bool Exists => File.Exists(Path);
     [JsonIgnore]
@@ -54,6 +60,10 @@ internal static partial class ModelFile
     [GeneratedRegex("turbo|lightning|hyper|lcm|dmd|distill|[-_. ][1-8][-_ ]?steps?(?![a-z0-9])", RegexOptions.IgnoreCase)]
     private static partial Regex Fast();
 
+    [GeneratedRegex("pony|pdxl", RegexOptions.IgnoreCase)]
+    private static partial Regex Pony();
+    public static bool IsPonyName(string path) => Pony().IsMatch(Path.GetFileName(path));
+
     /// <exception cref="EngineException">The file can't be used. The message says why.</exception>
     public static OwnModel Open(string path)
     {
@@ -64,6 +74,7 @@ internal static partial class ModelFile
         if (kind == ModelKind.Flux && !parts.Keys.Any(n => n.Contains("guidance_in."))) steps = 4;
         var complete = kind == ModelKind.Flux && parts.Keys.Any(n => n.StartsWith("text_encoders.t5xxl.", StringComparison.Ordinal)) && parts.Keys.Any(n => n.StartsWith("vae.", StringComparison.Ordinal) || n.StartsWith("first_stage_model.", StringComparison.Ordinal));
         var model = new OwnModel(Path.GetFullPath(path), kind, new FileInfo(path).Length, steps, guidance, Complete: complete);
+        if (model.IsPony && !Fast().IsMatch(model.Name)) model = model with { Steps = 30, Guidance = 6, Method = "euler_a" };
         // What the app offers has parts that suit it, also when there are others in the folder.
         return ModelCatalog.SuggestedAt(model.Path) is null ? FindParts(model) : model;
     }
@@ -91,6 +102,7 @@ internal static partial class ModelFile
         (PartKind.Text, ModelKind.QwenImage) => "Qwen3-VL 8B",
         (PartKind.Text, _) => "Qwen3 4B",
         (_, ModelKind.QwenImage) => "Qwen-Image 2.1 VAE",
+        (_, ModelKind.StableDiffusionXL) => "SDXL VAE",
         _ => "FLUX.1 VAE (ae)",
     };
 
@@ -102,7 +114,8 @@ internal static partial class ModelFile
         if (part == PartKind.Clip) return Find("text_model.embeddings.token_embedding.weight") is [_, 768] && Find("vision_model.embeddings.class_embedding") is null;
         if (part == PartKind.Text && kind == ModelKind.Flux) return (Find("encoder.block.0.layer.0.SelfAttention.q.weight") ?? Find("enc.blk.0.attn_q.weight")) is [4096, 4096];
         if (part == PartKind.Text) return (Find("embed_tokens.weight") ?? Find("token_embd.weight")) is [_, var width] && width == (kind == ModelKind.QwenImage ? 4096 : 2560);
-        return kind == ModelKind.QwenImage ? Find("decoder.conv1.weight") is not null && Find("conv2.weight") is [64, 64, ..] : Find("decoder.conv_in.weight") is [_, 16, _, _];
+        return kind == ModelKind.QwenImage ? Find("decoder.conv1.weight") is not null && Find("conv2.weight") is [64, 64, ..]
+            : Find("decoder.conv_in.weight") is [_, var channels, _, _] && channels == (kind == ModelKind.StableDiffusionXL ? 4 : 16);
     }
 
     /// <summary>Uses a text encoder and a VAE that lie beside the model, or in the neighbour folders that ComfyUI has for them.</summary>
@@ -116,7 +129,9 @@ internal static partial class ModelFile
             {
                 try
                 {
-                    var found = Directory.EnumerateFiles(place).Where(f => IsModelName(f) && !f.Equals(model.Path, StringComparison.OrdinalIgnoreCase)).Order().Take(60).FirstOrDefault(f =>
+                    var found = Directory.EnumerateFiles(place).Where(f => IsModelName(f) && !f.Equals(model.Path, StringComparison.OrdinalIgnoreCase)
+                        // The VAE of Stable Diffusion 1.5 looks the same inside, but makes wrong colors.
+                        && (model.Kind != ModelKind.StableDiffusionXL || Path.GetFileName(f).Contains("xl", StringComparison.OrdinalIgnoreCase))).Order().Take(60).FirstOrDefault(f =>
                     {
                         try { return Fits(ReadFile(f), part, model.Kind); }
                         catch (EngineException) { return false; }

@@ -87,6 +87,8 @@ public sealed class AppSettings
     public bool WritePrompts { get; set; } = true;
     /// <summary>The user's own system prompt for turning an idea into an English prompt. Empty uses the one of the app.</summary>
     public string PromptRules { get; set; } = "";
+    /// <summary>The same for Pony models, which need another kind of prompt.</summary>
+    public string PonyRules { get; set; } = "";
     /// <summary>The user says to be 18 or older, so Create Images may make sexual pictures of adults. Pictures of anyone under 18 stay blocked.
     /// A backup doesn't bring this along, because someone else can be using the other PC.</summary>
     public bool IsAdult { get; set; }
@@ -128,7 +130,7 @@ public sealed class AppSettings
         DownloadsAtOnce = other.DownloadsAtOnce;
         (InvoiceNamePattern, RenameInvoicesHere, InvoiceColumns) = (other.InvoiceNamePattern, other.RenameInvoicesHere, other.InvoiceColumns);
         (WritePrompts, PictureShape, PictureSize, PictureNegative) = (other.WritePrompts, other.PictureShape, other.PictureSize, other.PictureNegative);
-        (PromptRules, PictureDetails, PictureAlways) = (other.PromptRules ?? "", other.PictureDetails ?? [], other.PictureAlways ?? "");
+        (PromptRules, PonyRules, PictureDetails, PictureAlways) = (other.PromptRules ?? "", other.PonyRules ?? "", other.PictureDetails ?? [], other.PictureAlways ?? "");
         (SheetPerInvoice, OwnTaxCode) = (other.SheetPerInvoice, other.OwnTaxCode);
         (ProductColumns, ProductsInOneList, ProductsFolded) = (other.ProductColumns, other.ProductsInOneList, other.ProductsFolded);
         (Monitor.AlwaysOnTop, Monitor.Opacity, Monitor.IntervalSeconds) = (other.Monitor.AlwaysOnTop, other.Monitor.Opacity, other.Monitor.IntervalSeconds);

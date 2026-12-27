@@ -68,6 +68,10 @@ internal static partial class ModelCatalog
     public static readonly WebFile QwenDecoder = new("qwen_image_2.1_vae_bf16.safetensors", new(QwenParts + "vae/qwen_image_2.1_vae_bf16.safetensors"),
         675509688, "bb21f7473051e1ac368515dd3f2e15cd44d7a11748ee8823e1ddca3e4876b7c9");
 
+    /// <summary>The VAE of SDXL, corrected so that it never makes black pictures (MIT).</summary>
+    public static readonly WebFile SdxlDecoder = new("sdxl_vae_fp16_fix.safetensors", new(Host + "madebyollin/sdxl-vae-fp16-fix/resolve/207b116dae70ace3637169f1ddd2434b91b3a8cd/sdxl_vae.safetensors"),
+        334641162, "235745af8d86bf4a4c1b5b4f529868b37019a10f7c0b2e79ad0abca3a22bc6e1");
+
     /// <summary>What FLUX.1 needs beside its own file and the VAE, which is the one of Z-Image (all Apache 2.0).</summary>
     public static readonly WebFile FluxClip = new("clip_l.safetensors", new(Host + "comfyanonymous/flux_text_encoders/resolve/6af2a98e3f615bdfa612fbd85da93d1ed5f69ef5/clip_l.safetensors"),
         246144152, "660c6f5b1abae9dc498ac2d21e1347d2abdb0cf6c0c0c8576cd796491d9a6cdd");
