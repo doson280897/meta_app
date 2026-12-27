@@ -130,9 +130,13 @@
         </DockPanel>
       </Border>
 
-      <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+      <WrapPanel Margin="0,12,0,6">
+        <RadioButton x:Name="ModelTab" GroupName="SetupTab" Style="{StaticResource Option}" Content="{c:Tr 'Picture model'}" IsChecked="True" Checked="TabChanged" />
+        <RadioButton x:Name="WriterTab" GroupName="SetupTab" Style="{StaticResource Option}" Content="{c:Tr 'Prompt writer'}" Checked="TabChanged" />
+      </WrapPanel>
+
+      <Border x:Name="ModelPage" Style="{StaticResource Card}">
         <StackPanel>
-          <TextBlock Text="{c:Tr 'Picture model'}" Style="{StaticResource Body}" FontWeight="SemiBold" FontSize="15" />
           <TextBlock Text="{c:Tr 'Choose one. The app downloads it with everything that belongs to it, and sorts the files into folders.'}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
           <Grid Margin="0,8,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition x:Name="ListColumn" Width="340" /><ColumnDefinition x:Name="DetailColumn" Width="*" /></Grid.ColumnDefinitions>
@@ -178,6 +182,7 @@
                   <TextBlock x:Name="DetailName" Style="{StaticResource Body}" FontWeight="SemiBold" FontSize="18" />
                 </DockPanel>
                 <TextBlock x:Name="DetailFacts" Style="{StaticResource Body}" FontSize="13" Margin="0,4,0,0" />
+                <TextBlock x:Name="DetailSizes" Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0" />
                 <TextBlock x:Name="DetailAbout" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                 <TextBlock x:Name="PageLink" FontSize="13" Margin="0,4,0,0"><Hyperlink Click="OpenModelPage" Foreground="{DynamicResource AccentBrush}"><Run Text="{c:Tr 'About this model'}" /></Hyperlink></TextBlock>
 
@@ -206,10 +211,6 @@
                 </WrapPanel>
 
                 <StackPanel x:Name="OwnOptions" Margin="0,6,0,0" Visibility="Collapsed">
-                  <TextBlock Text="{c:Tr 'Steps: more take longer and show finer details'}" Style="{StaticResource Label}" />
-                  <WrapPanel x:Name="StepOptions" />
-                  <TextBlock Text="{c:Tr 'Guidance: higher follows the prompt more strictly. Turbo models need 1 to 2'}" Style="{StaticResource Label}" Margin="0,8,0,6" />
-                  <WrapPanel x:Name="GuidanceOptions" />
                   <Button x:Name="PartsButton" Style="{StaticResource QuietButton}" Content="{c:Tr 'Text encoder and VAE'}" HorizontalAlignment="Left" Margin="-8,8,0,0" Click="ToggleParts" />
                   <StackPanel x:Name="OwnParts">
                     <StackPanel x:Name="ClipArea">
@@ -240,9 +241,8 @@
         </StackPanel>
       </Border>
 
-      <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+      <Border x:Name="WriterPage" Style="{StaticResource Card}" Visibility="Collapsed">
         <StackPanel>
-          <TextBlock Text="{c:Tr 'Prompt writer'}" Style="{StaticResource Body}" FontWeight="SemiBold" FontSize="15" />
           <TextBlock Text="{c:Tr 'The language model that turns your idea, in Vietnamese or any language, into a detailed English prompt. It runs on this PC.'}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
           <WrapPanel x:Name="WriterChoices" Margin="0,10,0,0">
             <RadioButton x:Name="UsualWriterButton" GroupName="Writer" Style="{StaticResource Option}" Content="{c:Tr 'Standard'}" Click="GetWriter" />
@@ -250,9 +250,23 @@
             <RadioButton x:Name="OwnWriterButton" GroupName="Writer" Style="{StaticResource Option}" Content="{c:Tr 'Choose a .gguf file…'}" Click="ChooseWriter" />
           </WrapPanel>
           <TextBlock x:Name="WriterName" Style="{StaticResource Muted}" FontSize="12" Margin="0,2,0,0" />
+          <DockPanel Margin="0,14,0,6">
+            <Button x:Name="ResetRulesButton" DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Tag="&#xE7A7;" Content="{c:Tr 'Use the original'}" Click="ResetRules" />
+            <TextBlock Text="{c:Tr 'System prompt: how your idea becomes an English prompt'}" Style="{StaticResource Label}" Margin="0" VerticalAlignment="Center" />
+          </DockPanel>
+          <TextBox x:Name="Rules" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="180" MaxHeight="360" VerticalScrollBarVisibility="Auto" FontSize="12.5" Padding="10,8" TextChanged="RulesChanged" LostKeyboardFocus="RulesLeft"
+                   AutomationProperties.Name="{c:Tr 'System prompt: how your idea becomes an English prompt'}" />
+          <TextBlock Text="{c:Tr 'It can be in English or Vietnamese. The app always adds that the answer must be English. The 18+ switch decides if sexual ideas about adults are accepted. Anyone under 18, real people and names are refused in them.'}" Style="{StaticResource Muted}" FontSize="12" Margin="0,6,0,0" />
         </StackPanel>
       </Border>
     </StackPanel>
+
+    <Border x:Name="AdultArea" Style="{StaticResource Card}" Visibility="{Binding Visibility, ElementName=Setup}">
+      <StackPanel>
+        <CheckBox x:Name="AdultSetup" Style="{StaticResource Switch}" Content="{c:Tr '18+ content (I am 18 or older)'}" />
+        <TextBlock Text="{c:Tr 'Allows sexual content with adults. Anyone under 18 in such a picture is always blocked.'}" Style="{StaticResource Muted}" Margin="0,8,0,0" />
+      </StackPanel>
+    </Border>
 
     <Grid x:Name="Desk" Visibility="Collapsed">
       <Grid.ColumnDefinitions><ColumnDefinition x:Name="LeftColumn" Width="360" /><ColumnDefinition x:Name="RightColumn" Width="*" /></Grid.ColumnDefinitions>
@@ -263,15 +277,6 @@
           <TextBox x:Name="Idea" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="84" MaxHeight="180" VerticalScrollBarVisibility="Auto" FontSize="14" Padding="10,8" MaxLength="2000"
                    TextChanged="IdeaChanged" PreviewKeyDown="IdeaKeyDown" AutomationProperties.Name="{c:Tr 'Your idea, in any language'}" />
           <CheckBox x:Name="Improve" Style="{StaticResource Switch}" Content="{c:Tr 'Write a detailed photo prompt'}" Margin="0,12,0,0" IsChecked="True" Checked="ImproveChanged" Unchecked="ImproveChanged" />
-          <TextBlock Text="{c:Tr 'Shape'}" Style="{StaticResource Label}" />
-          <WrapPanel x:Name="Shapes" />
-          <TextBlock Text="{c:Tr 'Size'}" Style="{StaticResource Label}" Margin="0,8,0,6" />
-          <WrapPanel x:Name="Sizes" />
-          <TextBlock Text="{c:Tr 'How many'}" Style="{StaticResource Label}" Margin="0,8,0,6" />
-          <WrapPanel x:Name="Counts" />
-          <CheckBox x:Name="KeepSeed" Style="{StaticResource Switch}" Content="{c:Tr 'Keep the composition'}" ToolTip="{c:Tr 'Start from the same random pattern as the picture shown, to change only details.'}" Margin="0,10,0,0" />
-          <Button x:Name="CreateButton" Style="{StaticResource PrimaryButton}" Tag="&#xE790;" Content="{c:Tr 'Create'}" Height="42" HorizontalAlignment="Stretch" Margin="0,16,0,0" Click="Create" />
-          <TextBlock x:Name="TimeText" Style="{StaticResource Muted}" FontSize="12" HorizontalAlignment="Center" Margin="0,8,0,0" />
           <StackPanel x:Name="PromptArea">
             <DockPanel Margin="0,10,0,6">
               <Button x:Name="WriteButton" DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Tag="&#xE70F;" Content="{c:Tr 'Write it now'}" Click="WritePrompt" />
@@ -280,6 +285,55 @@
             <TextBox x:Name="Prompt" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="220" VerticalScrollBarVisibility="Auto" FontSize="12.5" Padding="10,8" MaxLength="4000" Visibility="Collapsed" TextChanged="PromptChanged"
                      AutomationProperties.Name="{c:Tr 'Prompt'}" />
           </StackPanel>
+          <TextBlock Text="{c:Tr 'Shape'}" Style="{StaticResource Label}" />
+          <WrapPanel x:Name="Shapes" />
+          <TextBlock Text="{c:Tr 'Size'}" Style="{StaticResource Label}" Margin="0,8,0,6" />
+          <WrapPanel x:Name="Sizes" />
+          <TextBlock Text="{c:Tr 'How many'}" Style="{StaticResource Label}" Margin="0,8,0,6" />
+          <WrapPanel x:Name="Counts" />
+
+          <!-- What programs for Stable Diffusion call the sampling settings. Each model has its own. -->
+          <DockPanel Margin="-8,8,0,0">
+            <Button x:Name="SettingsButton" DockPanel.Dock="Left" Style="{StaticResource QuietButton}" Tag="&#xE70D;" Content="{c:Tr 'Generation settings'}" Click="ToggleSettings" />
+            <TextBlock x:Name="SettingsText" Style="{StaticResource Muted}" FontSize="12" Margin="4,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+          </DockPanel>
+          <StackPanel x:Name="SettingsArea" Visibility="Collapsed">
+            <TextBlock Text="{c:Tr 'Negative prompt: what should not be in the picture'}" Style="{StaticResource Label}" Margin="0,6,0,6" />
+            <TextBox x:Name="Negative" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="52" MaxHeight="120" VerticalScrollBarVisibility="Auto" FontSize="12.5" Padding="10,8" MaxLength="1000" TextChanged="NegativeChanged" AutomationProperties.Name="{c:Tr 'Negative prompt: what should not be in the picture'}" />
+            <TextBlock x:Name="NegativeHint" Style="{StaticResource Muted}" FontSize="12" Margin="0,4,0,0" />
+            <DockPanel Margin="0,12,0,0" ToolTip="{c:Tr 'More steps take longer and show finer details. Turbo models need only 4 to 8.'}">
+              <TextBlock x:Name="StepsText" DockPanel.Dock="Right" Style="{StaticResource Fact}" FontSize="13" />
+              <TextBlock Text="{c:Tr 'Steps'}" Style="{StaticResource Label}" Margin="0" VerticalAlignment="Center" />
+            </DockPanel>
+            <Slider x:Name="Steps" Minimum="1" Maximum="50" SmallChange="1" LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="SamplingMoved" AutomationProperties.Name="{c:Tr 'Steps'}" />
+            <DockPanel Margin="0,8,0,0" ToolTip="{c:Tr 'Higher follows the prompt more strictly. Turbo models need 1 to 2.'}">
+              <TextBlock x:Name="GuidanceText" DockPanel.Dock="Right" Style="{StaticResource Fact}" FontSize="13" />
+              <TextBlock Text="{c:Tr 'Guidance (CFG)'}" Style="{StaticResource Label}" Margin="0" VerticalAlignment="Center" />
+            </DockPanel>
+            <Slider x:Name="Guidance" Minimum="1" Maximum="15" SmallChange="0.5" LargeChange="1" TickFrequency="0.5" IsSnapToTickEnabled="True" ValueChanged="SamplingMoved" AutomationProperties.Name="{c:Tr 'Guidance (CFG)'}" />
+            <Grid Margin="0,8,0,0">
+              <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition /></Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="{c:Tr 'Sampler'}" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                <ComboBox x:Name="Method" Height="36" HorizontalAlignment="Stretch" VerticalContentAlignment="Center" DisplayMemberPath="Name" SelectedValuePath="Value" SelectionChanged="SamplingChosen" AutomationProperties.Name="{c:Tr 'Sampler'}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="{c:Tr 'Scheduler'}" Style="{StaticResource Label}" Margin="0,0,0,6" />
+                <ComboBox x:Name="Scheduler" Height="36" HorizontalAlignment="Stretch" VerticalContentAlignment="Center" DisplayMemberPath="Name" SelectedValuePath="Value" SelectionChanged="SamplingChosen" AutomationProperties.Name="{c:Tr 'Scheduler'}" />
+              </StackPanel>
+            </Grid>
+            <CheckBox x:Name="Snapshot" Style="{StaticResource Switch}" Content="{c:Tr 'Everyday photo'}" ToolTip="{c:Tr 'Looks like a casual photo instead of a studio picture. Downloads 152 MB the first time.'}" Margin="0,12,0,0" Checked="SnapshotChanged" Unchecked="SnapshotChanged" />
+            <TextBlock Text="{c:Tr 'Seed: the same number gives the same composition. Empty is random'}" Style="{StaticResource Label}" Margin="0,12,0,6" />
+            <DockPanel>
+              <Button x:Name="ReuseSeedButton" DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="&#xE72C;" Margin="6,0,0,0" Click="ReuseSeed" ToolTip="{c:Tr 'Use the seed of the picture shown, to change only details'}" AutomationProperties.Name="{c:Tr 'Use the seed of the picture shown, to change only details'}" />
+              <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Tag="&#xE8B1;" Margin="6,0,0,0" Click="RandomSeed" ToolTip="{c:Tr 'Random'}" AutomationProperties.Name="{c:Tr 'Random'}" />
+              <TextBox x:Name="Seed" FontSize="13" Height="36" Padding="10,0" VerticalContentAlignment="Center" MaxLength="10" TextChanged="SeedChanged" AutomationProperties.Name="{c:Tr 'Seed: the same number gives the same composition. Empty is random'}" />
+            </DockPanel>
+            <Button Style="{StaticResource QuietButton}" Tag="&#xE7A7;" Content="{c:Tr 'Reset to the usual settings of this model'}" HorizontalAlignment="Left" Margin="-8,8,0,0" Click="ResetSampling" />
+          </StackPanel>
+          <CheckBox x:Name="Adult" Style="{StaticResource Switch}" Content="{c:Tr 'I am 18 or older'}" ToolTip="{c:Tr 'Allows sexual content with adults. Anyone under 18 in such a picture is always blocked.'}" Margin="0,10,0,0" />
+          <Button x:Name="CreateButton" Style="{StaticResource PrimaryButton}" Tag="&#xE790;" Content="{c:Tr 'Create'}" Height="42" HorizontalAlignment="Stretch" Margin="0,16,0,0" Click="Create" />
+          <TextBlock x:Name="TimeText" Style="{StaticResource Muted}" FontSize="12" HorizontalAlignment="Center" Margin="0,8,0,0" />
         </StackPanel>
       </Border>
       <StackPanel x:Name="Right" Grid.Column="1" Margin="14,0,0,0">

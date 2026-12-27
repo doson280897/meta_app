@@ -11,6 +11,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using MetaApp.Core;
 using Microsoft.Win32;
 using static MetaApp.Core.Texts;
@@ -24,13 +25,14 @@ public partial class CreateView : UserControl
     private static readonly (string Name, double Pixels)[] SizeList = [("Quick", 0.4), ("Standard", 1.0), ("Large", 1.6)];
     /// <summary>Stable Diffusion 1.5 and 2 learned from small pictures, and repeat things in larger ones.</summary>
     private static readonly (string Name, double Pixels)[] SmallSizeList = [("Quick", 0.25), ("Standard", 0.4), ("Large", 0.6)];
-    private static readonly string[] StepList = ["4", "8", "15", "20", "25", "40"], GuidanceList = ["1", "1.5", "2", "3.5", "5", "7", "9"];
 
     private PcHardware? pc;
     private ModelCatalog.Offer? offer;
     private IReadOnlyList<Choice> choices = [];
     private Choice? best;
     private bool setupOpen, partsOpen, updating;
+    /// <summary>Saves the settings when a slider rests.</summary>
+    private readonly DispatcherTimer samplingTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private string promptFor = "";
     private Picture? shown;
     private byte[]? previewShown;
@@ -42,9 +44,12 @@ public partial class CreateView : UserControl
         AddOptions(Shapes, "Shape", ShapeList.Select(s => s.Name), AppSettings.Current.PictureShape);
         AddOptions(Sizes, "Size", SizeList.Select(s => s.Name), AppSettings.Current.PictureSize);
         AddOptions(Counts, "Count", ["1", "2", "4"], "1");
-        AddOptions(StepOptions, "Steps", StepList, "25", KeepOwnOptions);
-        AddOptions(GuidanceOptions, "Guidance", GuidanceList, "5", KeepOwnOptions);
+        Negative.Text = AppSettings.Current.PictureNegative;
+        Rules.MaxLength = PromptWriter.MostRules;
+        samplingTimer.Tick += (_, _) => KeepSampling();
         Improve.IsChecked = AppSettings.Current.WritePrompts;
+        AdultSwitch.Connect(Adult);
+        AdultSwitch.Connect(AdultSetup);
         SizeChanged += (_, e) => Arrange(e.NewSize.Width);
         Studio.Changed += ShowState;
         Studio.Made += ShowNew;
@@ -163,7 +168,7 @@ public partial class CreateView : UserControl
     private static bool HasUsual => Studio.Installed.Version is { Length: > 0 } version && File.Exists(Path.Combine(StudioFolders.Models, version));
     private static string KeyInUse => Studio.Own?.Path ?? "";
     private string? SelectedKey => (Models.SelectedItem as ModelRow)?.Key;
-    private SuggestedModel? SelectedSuggestion => SelectedKey is { } key ? ModelCatalog.Suggested.FirstOrDefault(m => IsSame(m.Path, key)) : null;
+    private SuggestedModel? SelectedSuggestion => SelectedKey is { } key ? ModelCatalog.SuggestedAt(key) : null;
     private OwnModel? SelectedOwn => SelectedKey is { Length: > 0 } key ? OwnAt(key) : null;
 
     private static bool IsSame(string path, string other) => path.Equals(other, StringComparison.OrdinalIgnoreCase);
@@ -179,9 +184,10 @@ public partial class CreateView : UserControl
         ModelRow Row(string name, string facts, bool here, string key, string mark = "") => new(name, facts, IsUsed(key) ? T("In use") : mark, here ? T("On this PC") : T("Can be downloaded"), key);
         var here = HasUsual || choices.Any(c => Studio.Has(c.Version));
         var version = choices.FirstOrDefault(IsUsed) ?? best;
-        List<ModelRow> rows = [Row(ModelCatalog.ModelName, version is null ? "" : Join(Format.Bytes(version.Version.File.Size), How(version)), here, "", T("Suggested"))];
-        rows.AddRange(ModelCatalog.Suggested.Select(m => Row(m.Name, Join(Format.Bytes(m.File.Size), HowOwn(OwnAt(m.Path) ?? m.Model, File.Exists(m.Path))), File.Exists(m.Path), m.Path)));
-        rows.AddRange(Studio.Installed.Own.Where(o => !ModelCatalog.Suggested.Any(m => IsSame(m.Path, o.Path))).Select(o => Row(o.Name, Join(o.KindName, Format.Bytes(o.Size), HowOwn(o, true)), true, o.Path)));
+        List<ModelRow> rows = [Row(ModelCatalog.ModelName, version is null ? "" : Join(Total(Studio.Pieces(version.Version, offer)), How(version)), here, "", T("Suggested"))];
+        var fitting = pc is null ? null : ModelCatalog.SuggestedFor(pc);
+        rows.AddRange(ModelCatalog.Suggested.Select(m => Row(m.Name, Join(Total(Studio.Pieces(OwnAt(m.Path) ?? m.Model, offer)), HowOwn(OwnAt(m.Path) ?? m.Model, File.Exists(m.Path))), File.Exists(m.Path), m.Path, m == fitting ? T("For this PC") : "")));
+        rows.AddRange(Studio.Installed.Own.Where(o => ModelCatalog.SuggestedAt(o.Path) is null).Select(o => Row(o.Name, Join(o.KindName, Total(Studio.Pieces(o, offer)), HowOwn(o, true)), true, o.Path)));
         rows = [.. rows.OrderByDescending(r => r.Group == T("On this PC"))];
 
         var wanted = select ?? SelectedKey ?? KeyInUse;
@@ -198,6 +204,13 @@ public partial class CreateView : UserControl
         ShowDetail();
     }
 
+    /// <summary>The size with all files. A model that isn't complete yet also tells how much of it is here.</summary>
+    private static string Total(IReadOnlyList<Studio.Piece> pieces)
+    {
+        var all = Format.Bytes(pieces.Sum(p => p.Size));
+        return pieces[0].Here && pieces.Any(p => !p.Here) ? F($"{Format.Bytes(pieces.Where(p => p.Here).Sum(p => p.Size))} of {all} on this PC") : all;
+    }
+
     private string HowOwn(OwnModel own, bool expected)
     {
         if (expected && !own.Exists) return T("The file isn't there any more");
@@ -209,7 +222,7 @@ public partial class CreateView : UserControl
     private static (Fit Fit, double Slower) FitOf(OwnModel own, PcHardware pc)
     {
         long text = 0;
-        try { text = own.Text is { } path ? new FileInfo(path).Length : own.Kind switch { ModelKind.QwenImage => ModelCatalog.QwenText.Size, ModelKind.Flux when !own.Complete => ModelCatalog.FluxText.Size, _ => 0 }; }
+        try { text = own.Text is { } path ? new FileInfo(path).Length : own.Kind switch { ModelKind.QwenImage => Studio.QwenTextOf(own, pc).Size, ModelKind.Flux when !own.Complete => ModelCatalog.FluxText.Size, _ => 0 }; }
         catch (IOException) { }
         return Suggestion.Check(pc, own.Size, text);
     }
@@ -228,9 +241,12 @@ public partial class CreateView : UserControl
 
         DetailName.Text = row.Name;
         DetailMark.Text = row.Mark;
-        DetailFacts.Text = usual && version is not null ? Join(version.Version.Name, Format.Bytes(version.Version.File.Size), How(version)) : row.Facts;
+        DetailFacts.Text = usual && version is not null ? Join(version.Version.Name, Total(Studio.Pieces(version.Version, offer)), How(version)) : row.Facts;
         DetailFacts.Visibility = If(DetailFacts.Text.Length > 0);
-        DetailAbout.Text = usual ? T("Realistic and quick, the best start for most PCs. Free for any use") : suggested is not null ? T(suggested.About) : row.Key;
+        DetailAbout.Text = usual ? T("Realistic and quick, the best start for most PCs. Free for any use") : suggested is { Card: > 0 } ? $"{T(suggested.About)}. {T("Follows long prompts closely and writes text in pictures. Slower. For research and non-commercial use")}" : suggested is not null ? T(suggested.About) : row.Key;
+        var pieces = (own ?? suggested?.Model) is { } shownModel ? Studio.Pieces(shownModel, offer) : version is not null ? Studio.Pieces(version.Version, offer) : [];
+        DetailSizes.Text = Join([.. pieces.Select(s => $"{s.Part switch { null => T("Model"), PartKind.Text => T("Text encoder"), PartKind.Clip => "CLIP", _ => "VAE" }} {Format.Bytes(s.Size)}")]);
+        DetailSizes.Visibility = If(pieces.Count > 1);
         PageLink.Visibility = If(usual || suggested is not null);
         VersionArea.Visibility = If(usual);
 
@@ -243,21 +259,23 @@ public partial class CreateView : UserControl
         UseButton.Tag = used || missing == 0 ? "\uE73E" : "\uE896";
         DeleteButton.Visibility = If(usual && version is not null && !used && Studio.Has(version.Version));
         ForgetButton.Visibility = If(own is not null && suggested is null);
-        AddButton.IsEnabled = DeleteButton.IsEnabled = ForgetButton.IsEnabled = OwnParts.IsEnabled = StepOptions.IsEnabled = GuidanceOptions.IsEnabled = !Studio.IsBusy;
+        AddButton.IsEnabled = DeleteButton.IsEnabled = ForgetButton.IsEnabled = OwnParts.IsEnabled = !Studio.IsBusy;
 
-        OwnOptions.Visibility = If(own is not null);
+        OwnOptions.Visibility = If(own is { Parts.Count: > 0 });
         if (own is null) return;
-        updating = true;
-        Choose(StepOptions, own.Steps.ToString(CultureInfo.InvariantCulture));
-        Choose(GuidanceOptions, own.Guidance.ToString(CultureInfo.InvariantCulture));
-        updating = false;
-        PartsButton.Visibility = If(own.Parts.Count > 0);
         PartsButton.Tag = partsOpen ? "\uE70E" : "\uE70D";
-        OwnParts.Visibility = If(own.Parts.Count > 0 && partsOpen);
+        OwnParts.Visibility = If(partsOpen);
         ClipArea.Visibility = If(own.Parts.Contains(PartKind.Clip));
         ShowPart(own, PartKind.Clip, ClipFile, ClipReset);
         ShowPart(own, PartKind.Text, TextFile, TextReset);
         ShowPart(own, PartKind.Decoder, DecoderFile, DecoderReset);
+    }
+
+    private void TabChanged(object sender, RoutedEventArgs e)
+    {
+        if (WriterPage is null) return; // The page is still being made.
+        ModelPage.Visibility = ModelTab.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        WriterPage.Visibility = ModelTab.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void ToggleParts(object sender, RoutedEventArgs e)
@@ -269,6 +287,7 @@ public partial class CreateView : UserControl
     /// <summary>Downloads what the selected model still needs, and makes pictures with it from now on.</summary>
     private async void UseSelected(object sender, RoutedEventArgs e)
     {
+        KeepSampling();
         if (SelectedKey is not { } key || Studio.IsBusy) return;
         if (key.Length == 0)
         {
@@ -310,7 +329,7 @@ public partial class CreateView : UserControl
     private static void ShowPart(OwnModel own, PartKind part, TextBlock text, Button reset)
     {
         var path = own.PartOf(part);
-        text.Text = path is null ? F($"{ModelFile.Wanted(part, own.Kind)}, downloaded by the app") : Path.GetFileName(path);
+        text.Text = path is null ? F($"{(part == PartKind.Text && own.Kind == ModelKind.QwenImage ? Path.GetFileNameWithoutExtension(Studio.QwenTextOf(own).Name) : ModelFile.Wanted(part, own.Kind))}, downloaded by the app") : Path.GetFileName(path);
         text.ToolTip = path;
         reset.Visibility = path is null ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -366,12 +385,6 @@ public partial class CreateView : UserControl
         ShowModels(own.Path);
     }
 
-    private void KeepOwnOptions()
-    {
-        if (updating || SelectedOwn is not { } own) return;
-        Studio.Keep(own with { Steps = int.Parse(Chosen(StepOptions), CultureInfo.InvariantCulture), Guidance = double.Parse(Chosen(GuidanceOptions), CultureInfo.InvariantCulture) });
-    }
-
     private void ForgetOwn(object sender, RoutedEventArgs e)
     {
         if (SelectedOwn is not { } own) return;
@@ -425,12 +438,35 @@ public partial class CreateView : UserControl
         WriterName.Text = !Studio.CanWrite ? F($"Not on this PC yet. It is downloaded together with the first model ({Format.Bytes(ModelCatalog.FreeWriter.Size)}), or now with one of these buttons.") : Path.GetFileNameWithoutExtension(writer.Length == 0 ? Studio.Installed.Text : writer);
         WriterName.ToolTip = writer.Length > 0 ? writer : null;
         WriterChoices.IsEnabled = !Studio.IsBusy;
+        if (!Rules.IsKeyboardFocused) ShowRules();
         FreeWriterButton.Content = File.Exists(free) ? T("Uncensored") : F($"Uncensored, download {Format.Bytes(ModelCatalog.FreeWriter.Size)}");
         // A click selects a button at once, but what counts is what is really used.
         UsualWriterButton.IsChecked = UsesUsualWriter;
         FreeWriterButton.IsChecked = UsesFreeWriter;
         OwnWriterButton.IsChecked = Studio.CanWrite && !UsesUsualWriter && !UsesFreeWriter;
     }
+
+    private void ShowRules()
+    {
+        var own = AppSettings.Current.PromptRules;
+        ResetRulesButton.IsEnabled = own.Length > 0;
+        if (PromptWriter.OwnRules(Rules.Text) == own && Rules.Text.Length > 0) return;
+        Rules.Text = own.Length == 0 ? PromptWriter.UsualRules : own;
+    }
+
+    private void RulesChanged(object sender, TextChangedEventArgs e)
+    {
+        var own = PromptWriter.OwnRules(Rules.Text);
+        ResetRulesButton.IsEnabled = own.Length > 0;
+        if (AppSettings.Current.PromptRules == own) return;
+        AppSettings.Current.PromptRules = own;
+        AppSettings.Current.SaveSoon();
+    }
+
+    /// <summary>An empty box means the original, so it shows that again.</summary>
+    private void RulesLeft(object sender, KeyboardFocusChangedEventArgs e) => ShowRules();
+
+    private void ResetRules(object sender, RoutedEventArgs e) => Rules.Text = PromptWriter.UsualRules;
 
     private static bool UsesUsualWriter => Studio.CanWrite && Studio.Installed.Writer.Length == 0;
     private static bool UsesFreeWriter => Studio.CanWrite && Studio.Installed.Writer == Studio.FreeWriterPath;
@@ -464,6 +500,7 @@ public partial class CreateView : UserControl
     {
         var idea = Idea.Text.Trim();
         if (Studio.IsBusy || !Studio.IsReady) return;
+        KeepSampling();
         if (idea.Length == 0)
         {
             Idea.Focus();
@@ -473,14 +510,115 @@ public partial class CreateView : UserControl
         // A prompt that was written for this idea, or changed by hand since then, is used as it is.
         var prompt = !improve ? idea : promptFor == idea && Prompt.Text.Trim() is { Length: > 0 } ready ? ready : null;
         var (width, height) = PictureSize();
-        var seed = KeepSeed.IsChecked == true && shown is not null ? shown.Seed : Random.Shared.Next(1, int.MaxValue - 10);
-        await Try(() => Studio.DrawAsync(new(idea, prompt, width, height, seed, int.Parse(Chosen(Counts)))));
+        var seed = long.TryParse(Seed.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var chosen) ? chosen : Random.Shared.Next(1, int.MaxValue - 10);
+        await Try(() => Studio.DrawAsync(new(idea, prompt, width, height, seed, int.Parse(Chosen(Counts)), Negative.Text)));
     }
 
     private async void WritePrompt(object sender, RoutedEventArgs e)
     {
         var idea = Idea.Text.Trim();
         if (idea.Length > 0 && !Studio.IsBusy && Studio.IsReady && Studio.CanWrite) await Try(() => Studio.WriteAsync(idea));
+    }
+
+    // ---- How the picture is made
+
+    /// <summary>A sampler or scheduler to choose.</summary>
+    public sealed record Named(string Value, string Name);
+
+    private void ToggleSettings(object sender, RoutedEventArgs e)
+    {
+        SettingsArea.Visibility = SettingsArea.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        SettingsButton.Tag = SettingsArea.Visibility == Visibility.Visible ? "\uE70E" : "\uE70D";
+    }
+
+    private void FillSampling()
+    {
+        var before = updating;
+        updating = true;
+        Method.ItemsSource = new[] { new Named("", T("Automatic")) }.Concat(Sampling.Methods.Select(m => new Named(m.Value, m.Name))).ToList();
+        Scheduler.ItemsSource = new[] { new Named("", T("Automatic")) }.Concat(Sampling.Schedulers.Select(s => new Named(s.Value, s.Name))).ToList();
+        updating = before;
+    }
+
+    private Sampling ChosenSampling => new((int)Steps.Value, Guidance.Value, Method.SelectedValue as string ?? "", Scheduler.SelectedValue as string ?? "", Snapshot.IsChecked == true);
+
+    /// <summary>Called often. What the user is changing just now stays.</summary>
+    private void ShowSampling()
+    {
+        SettingsArea.IsEnabled = !Studio.IsBusy;
+        ReuseSeedButton.IsEnabled = shown is not null;
+        Snapshot.Visibility = Studio.IsQwen ? Visibility.Visible : Visibility.Collapsed;
+        if (!samplingTimer.IsEnabled)
+        {
+            var before = updating;
+            updating = true;
+            var sampling = Studio.Sampling;
+            (Steps.Value, Guidance.Value, Method.SelectedValue, Scheduler.SelectedValue, Snapshot.IsChecked) = (sampling.Steps, sampling.Guidance, sampling.Method, sampling.Scheduler, sampling.Snapshot);
+            updating = before;
+        }
+        ShowSamplingTexts();
+    }
+
+    private void ShowSamplingTexts()
+    {
+        var sampling = ChosenSampling;
+        StepsText.Text = $"{sampling.Steps}";
+        GuidanceText.Text = $"{sampling.Guidance:0.#}";
+        SettingsText.Text = Describe(sampling);
+        Negative.IsEnabled = Studio.UsesNegative(sampling);
+        NegativeHint.Text = Negative.IsEnabled ? "" : Studio.Own is { Kind: ModelKind.Flux } ? T("FLUX has no negative prompt.") : T("Only works with a guidance above 1.");
+        NegativeHint.Visibility = Negative.IsEnabled ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private static string Describe(Sampling sampling) => Join(F($"{sampling.Steps} steps"), $"CFG {sampling.Guidance:0.#}", sampling.Title, sampling.Snapshot ? T("Everyday photo") : "");
+
+    private void SamplingMoved(object sender, RoutedPropertyChangedEventArgs<double> e) => SamplingChanged();
+    private void SamplingChosen(object sender, SelectionChangedEventArgs e) => SamplingChanged();
+    private void SnapshotChanged(object sender, RoutedEventArgs e) => SamplingChanged();
+
+    private void SamplingChanged()
+    {
+        if (updating || !IsInitialized) return;
+        samplingTimer.Stop();
+        samplingTimer.Start();
+        ShowSamplingTexts();
+    }
+
+    private void KeepSampling()
+    {
+        if (!samplingTimer.IsEnabled) return;
+        samplingTimer.Stop();
+        Studio.Keep(ChosenSampling);
+    }
+
+    private void ResetSampling(object sender, RoutedEventArgs e)
+    {
+        samplingTimer.Stop();
+        TryNow(Studio.ResetSampling);
+        ShowSampling();
+    }
+
+    private void NegativeChanged(object sender, TextChangedEventArgs e)
+    {
+        if (AppSettings.Current.PictureNegative == Negative.Text) return;
+        AppSettings.Current.PictureNegative = Negative.Text;
+        AppSettings.Current.SaveSoon();
+    }
+
+    /// <summary>Only digits, also when something else is pasted.</summary>
+    private void SeedChanged(object sender, TextChangedEventArgs e)
+    {
+        var digits = string.Concat(Seed.Text.Where(char.IsAsciiDigit));
+        if (digits == Seed.Text) return;
+        Seed.Text = digits;
+        Seed.CaretIndex = digits.Length;
+    }
+
+    private void RandomSeed(object sender, RoutedEventArgs e) => Seed.Text = "";
+
+    private void ReuseSeed(object sender, RoutedEventArgs e)
+    {
+        if (shown is not null) Seed.Text = shown.Seed.ToString(CultureInfo.InvariantCulture);
     }
 
     private void ShowPrompt(string prompt)
@@ -565,6 +703,7 @@ public partial class CreateView : UserControl
         ShowModels();
         ShowWriter();
         ShowWriters();
+        ShowSampling();
         Busy.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         BusyText.Text = Studio.Line;
         BusyMeter.Value = Studio.Progress * 100;
@@ -600,6 +739,7 @@ public partial class CreateView : UserControl
     private void ShowTexts()
     {
         ShowFacts();
+        FillSampling();
         ShowState();
         Show(shown);
     }
@@ -644,12 +784,12 @@ public partial class CreateView : UserControl
         if (picture is null || previewShown is null) Shown.Source = picture is null ? null : Load(PictureLibrary.PathOf(picture), 0);
         Empty.Visibility = Shown.Source is null ? Visibility.Visible : Visibility.Collapsed;
         Tools.Visibility = picture is null ? Visibility.Collapsed : Visibility.Visible;
-        KeepSeed.IsEnabled = picture is not null;
+        ReuseSeedButton.IsEnabled = picture is not null;
         if (picture is null) return;
         AutomationProperties.SetName(Shown, picture.Idea);
         ShownIdea.Text = picture.Idea;
         ShownIdea.ToolTip = new TextBlock { Text = picture.Prompt, TextWrapping = TextWrapping.Wrap, MaxWidth = 420 };
-        ShownFacts.Text = $"{picture.Width} × {picture.Height}  ·  {F($"{picture.Seconds:0} s")}  ·  {picture.Model}";
+        ShownFacts.Text = Join($"{picture.Width} × {picture.Height}", F($"{picture.Seconds:0} s"), picture.Model, picture.Sampling is { } sampling ? Describe(sampling) : "", F($"Seed {picture.Seed}"));
     }
 
     private static BitmapSource? Load(string path, int height)
@@ -707,6 +847,13 @@ public partial class CreateView : UserControl
             Improve.IsChecked = true;
             ShowPrompt(shown.Prompt);
         }
+        // The settings of one model are wrong for another.
+        if (shown.Sampling is { } sampling && shown.Model == Studio.ModelTitle && !Studio.IsBusy)
+        {
+            samplingTimer.Stop();
+            Negative.Text = shown.Negative;
+            Studio.Keep(sampling);
+        }
         Idea.Focus();
     }
 
@@ -746,7 +893,7 @@ public partial class CreateView : UserControl
         (Detail.BorderThickness, Detail.Padding, Detail.Margin) = stacked ? (new Thickness(0, 1, 0, 0), new Thickness(0, 16, 0, 0), new Thickness(0, 12, 0, 0)) : (new Thickness(1, 0, 0, 0), new Thickness(20, 8, 0, 0), new Thickness(20, 0, 0, 0));
     }
 
-    private void AddOptions(Panel panel, string group, IEnumerable<string> names, string chosen, Action? changed = null)
+    private void AddOptions(Panel panel, string group, IEnumerable<string> names, string chosen)
     {
         foreach (var name in names)
         {
@@ -756,11 +903,6 @@ public partial class CreateView : UserControl
             option.IsChecked = name == chosen;
             option.Checked += (_, _) =>
             {
-                if (changed is not null)
-                {
-                    changed();
-                    return;
-                }
                 (AppSettings.Current.PictureShape, AppSettings.Current.PictureSize) = (Chosen(Shapes), Chosen(Sizes));
                 AppSettings.Current.SaveSoon();
                 ShowTime();
@@ -769,10 +911,6 @@ public partial class CreateView : UserControl
         }
         if (Chosen(panel).Length == 0) ((RadioButton)panel.Children[0]).IsChecked = true;
     }
-
-    /// <summary>The value nearest to this one.</summary>
-    private static void Choose(Panel panel, string value) => panel.Children.OfType<RadioButton>()
-        .MinBy(o => Math.Abs(double.Parse((string)o.Tag, CultureInfo.InvariantCulture) - double.Parse(value, CultureInfo.InvariantCulture)))!.IsChecked = true;
 
     private static string Chosen(Panel panel) => panel.Children.OfType<RadioButton>().FirstOrDefault(o => o.IsChecked == true)?.Tag as string ?? "";
 

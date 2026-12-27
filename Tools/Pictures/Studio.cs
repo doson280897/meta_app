@@ -28,12 +28,14 @@ internal sealed class Installed
     public string OwnInUse { get; set; } = "";
     /// <summary>Path of the language model that the user chose to write prompts. Empty uses the usual one.</summary>
     public string Writer { get; set; } = "";
+    /// <summary>How the app's own model makes pictures. Null uses what it was made for. Models of the user have their own.</summary>
+    public Sampling? Usual { get; set; }
     /// <summary>Models in the folder that the user removed from the list.</summary>
     public List<string> Hidden { get; set; } = [];
 }
 
 /// <param name="Shape">Width to height.</param>
-internal sealed record Order(string Idea, string? Prompt, int Width, int Height, long Seed, int Count);
+internal sealed record Order(string Idea, string? Prompt, int Width, int Height, long Seed, int Count, string Negative = "");
 
 internal enum StudioState { Idle, Downloading, Writing, Starting, Drawing }
 
@@ -41,7 +43,9 @@ internal enum StudioState { Idle, Downloading, Writing, Starting, Drawing }
 internal static class Studio
 {
     private const int UsualSteps = 8;
-    private const long LargeModel = 8L << 30;
+    private const long LargeModel = 8L << 30, LargeText = 12L << 30;
+    /// <summary>Of this PC and of its graphics card. Asked for often, and it doesn't change.</summary>
+    private static readonly Lazy<(long Pc, long Card)> Memory = new(() => ((long)PcHardware.ReadMemory().Total, PcHardware.ReadCards().FirstOrDefault()?.Memory ?? 0));
     // The engines are fixed to the versions this app was tested with, because their options change often.
     private static readonly WebFile Engine = new("engine.zip", new("https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1307-0a45f1e/sd-master-0a45f1e-bin-win-vulkan-x64.zip"),
         32977078, "c5243240d92027d2b59e835e8e863d83bfad5494b2ba551707189767ef56b8f8");
@@ -80,9 +84,32 @@ internal static class Studio
     public static OwnModel? Own => Installed.OwnInUse.Length == 0 ? null : Installed.Own.FirstOrDefault(m => m.Path == Installed.OwnInUse);
     public static string ModelTitle => Own?.Name ?? $"{ModelCatalog.ModelName} {ShortVersion}";
     private static string ModelKey => Own?.Path ?? Installed.Version;
-    private static int Steps => Own?.Steps ?? UsualSteps;
-    /// <summary>FLUX gets its guidance as a number of its own, and must not calculate each step twice for it.</summary>
-    private static double PromptGuidance => Own is { Kind: not ModelKind.Flux } own ? own.Guidance : 1;
+    public static bool IsQwen => Own is { Kind: ModelKind.QwenImage };
+    private static bool UsesSnapshot => IsQwen && Sampling.Snapshot;
+    private static bool IsFlux => Own is { Kind: ModelKind.Flux };
+
+    /// <summary>How the model in use makes pictures.</summary>
+    public static Sampling Sampling => Own?.Sampling ?? Installed.Usual ?? new(UsualSteps, 1);
+
+    /// <summary>A negative prompt needs a second pass for each step, which only happens with guidance.</summary>
+    public static bool UsesNegative(Sampling sampling) => !IsFlux && sampling.Guidance > 1;
+
+    public static void Keep(Sampling sampling)
+    {
+        if (sampling == Sampling) return;
+        if (Own is { } own)
+        {
+            Keep(own.With(sampling));
+            return;
+        }
+        Installed.Usual = sampling;
+        SaveInstalled();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Goes back to what the model was made for.</summary>
+    /// <exception cref="EngineException">The file of the model can't be read.</exception>
+    public static void ResetSampling() => Keep(Own is { } own ? ModelFile.Open(own.Path).Sampling : new(UsualSteps, 1));
 
     private static bool HasEngine => File.Exists(Path.Combine(EngineFolder, "sd-server.exe"));
     private static bool HasWriter => File.Exists(Path.Combine(WriterFolder, "llama-server.exe"));
@@ -101,11 +128,23 @@ internal static class Studio
     {
         (_, PartKind.Clip) => ModelCatalog.FluxClip.Name,
         (ModelKind.Flux, PartKind.Text) => ModelCatalog.FluxText.Name,
-        (ModelKind.QwenImage, PartKind.Text) => ModelCatalog.QwenText.Name,
+        (ModelKind.QwenImage, PartKind.Text) => QwenTextOf(own).Name,
         (ModelKind.QwenImage, _) => ModelCatalog.QwenDecoder.Name,
         (_, PartKind.Text) => Installed.Text,
         _ => Installed.Decoder,
     });
+
+    /// <summary>The text encoder that suits the graphics card this model is made for.</summary>
+    public static WebFile QwenTextOf(OwnModel own, PcHardware? pc = null)
+    {
+        var (memory, card) = pc is null ? Memory.Value : (pc.Memory, pc.Card?.Memory ?? 0);
+        var suggested = ModelCatalog.SuggestedAt(own.Path);
+        var text = suggested?.Text ?? ModelCatalog.QwenText;
+        if (text.Size > LargeText && !Suggestion.CardHoldsText(card, text.Size) && !Suggestion.MemoryHoldsText(memory, text.Size))
+            text = suggested!.Card < 8 ? ModelCatalog.QwenTextSmall : ModelCatalog.QwenText;
+        // The usual one is more exact than the smaller one. Who has it already, or most of it, needs no other.
+        return text.Size < ModelCatalog.QwenText.Size && Missing([InModels(ModelCatalog.QwenText)]) <= Missing([InModels(text)]) ? ModelCatalog.QwenText : text;
+    }
 
     private static bool Has(string file) => file.Length > 0 && File.Exists(InFolder(file));
     /// <summary>The full path of a file that the app downloads.</summary>
@@ -159,18 +198,36 @@ internal static class Studio
         foreach (var part in own.Parts)
         {
             if (own.PartOf(part) is not null || File.Exists(PartPath(own, part))) continue;
-            var file = (own.Kind, part) switch
-            {
-                (_, PartKind.Clip) => ModelCatalog.FluxClip,
-                (ModelKind.Flux, PartKind.Text) => ModelCatalog.FluxText,
-                (ModelKind.QwenImage, PartKind.Text) => ModelCatalog.QwenText,
-                (ModelKind.QwenImage, _) => ModelCatalog.QwenDecoder,
-                (_, PartKind.Text) => offer?.Text,
-                _ => offer?.Decoder,
-            };
-            parts.Add(InModels(file ?? throw new EngineException(T("The list of models can't be reached. Check the internet connection and press Detect again."))));
+            parts.Add(InModels(FileOf(own, part, offer) ?? throw new EngineException(T("The list of models can't be reached. Check the internet connection and press Detect again."))));
         }
         return parts;
+    }
+
+    /// <summary>What the app downloads for this part. Null when that isn't known without the internet.</summary>
+    private static WebFile? FileOf(OwnModel own, PartKind part, ModelCatalog.Offer? offer) => (own.Kind, part) switch
+    {
+        (_, PartKind.Clip) => ModelCatalog.FluxClip,
+        (ModelKind.Flux, PartKind.Text) => ModelCatalog.FluxText,
+        (ModelKind.QwenImage, PartKind.Text) => QwenTextOf(own),
+        (ModelKind.QwenImage, _) => ModelCatalog.QwenDecoder,
+        (_, PartKind.Text) => offer?.Text,
+        _ => offer?.Decoder,
+    };
+
+    /// <summary>One of the files that a model needs. The model itself has no part.</summary>
+    public sealed record Piece(PartKind? Part, long Size, bool Here);
+
+    /// <summary>All files that a model needs, the model itself first. What isn't known without the internet is left out.</summary>
+    public static IReadOnlyList<Piece> Pieces(OwnModel own, ModelCatalog.Offer? offer)
+    {
+        static Piece Look(PartKind? part, string path, long expected) => new FileInfo(path) is { Exists: true } file ? new(part, file.Length, true) : new(part, expected, false);
+        return [Look(null, own.Path, own.Size), .. own.Parts.Select(p => Look(p, PartPath(own, p), FileOf(own, p, offer)?.Size ?? 0)).Where(p => p.Size > 0)];
+    }
+
+    public static IReadOnlyList<Piece> Pieces(ModelVersion version, ModelCatalog.Offer? offer)
+    {
+        static Piece Look(PartKind? part, WebFile file) => new(part, file.Size, Has(FileName(file)));
+        return offer is null ? [Look(null, version.File)] : [Look(null, version.File), Look(PartKind.Text, offer.Text), Look(PartKind.Decoder, offer.Decoder)];
     }
 
     private static long Missing(IEnumerable<(WebFile File, string Path)> parts) => parts.Sum(p => p.File.Size - FileDownload.Have(p.File, p.Path));
@@ -369,20 +426,56 @@ internal static class Studio
     private static async Task<string> WriteCoreAsync(string idea, CancellationToken stop)
     {
         Set(StudioState.Writing, T("Writing the prompt…"), 0);
-        var strict = AppSettings.Current.Strictly;
-        if (strict && !PromptGuard.Allows(idea)) throw new EngineException(T("This idea can't be used."));
+        Check(idea);
         StopDrawer(); // Both together need too much memory.
-        var prompt = await PromptWriter.WriteAsync(idea, Path.Combine(WriterFolder, "llama-server.exe"), Installed.Writer.Length > 0 ? Installed.Writer : InFolder(Installed.Text), !Installed.OnProcessor,
+        await CheckPeopleAsync(idea, "", stop);
+        var prompt = await PromptWriter.WriteAsync(idea, WriterProgram, WriterModel, !Installed.OnProcessor,
             brief: Own is { Kind: ModelKind.StableDiffusion or ModelKind.StableDiffusionXL }, s => writer = s, stop);
+        nobodyReal.Add((idea, prompt)); // The idea was checked, and the prompt comes from it.
         Written?.Invoke(prompt);
         return prompt;
+    }
+
+    private static string WriterProgram => Path.Combine(WriterFolder, "llama-server.exe");
+    private static string WriterModel => Installed.Writer.Length > 0 ? Installed.Writer : InFolder(Installed.Text);
+
+    /// <summary>What was checked already, so that more pictures of it don't wait for the check again.</summary>
+    private static readonly HashSet<(string Idea, string Prompt)> nobodyReal = [];
+
+    /// <exception cref="EngineException">It is a sexual picture of a real person. The 18+ switch doesn't change that.</exception>
+    private static async Task CheckPeopleAsync(string idea, string prompt, CancellationToken stop)
+    {
+        if (!PromptGuard.IsForAdults(idea, prompt) || nobodyReal.Contains((idea, prompt))) return;
+        var real = PromptGuard.SaysRealPerson(idea, prompt);
+        if (!real && CanWrite)
+        {
+            StopDrawer();
+            real = await PromptWriter.IsRealPersonAsync($"{idea}\n{prompt}".Trim(), WriterProgram, WriterModel, !Installed.OnProcessor, s => writer = s, stop);
+        }
+        if (real) throw new EngineException(T("Sexual pictures of real people can't be made. Describe a made-up adult instead, without a name."));
+        nobodyReal.Add((idea, prompt));
+    }
+
+    /// <exception cref="EngineException">No picture may be made of it. No setting changes that for anyone under 18 in the picture.</exception>
+    private static void Check(params string?[] texts)
+    {
+        if (!PromptGuard.Allows(texts)) throw new EngineException(T("This idea can't be used."));
+        if (!AppSettings.Current.IsAdult && PromptGuard.IsForAdults(texts)) throw new EngineException(T("Sexual content is off. If you are 18 or older, you can turn it on with the switch above the Create button."));
     }
 
     public static Task DrawAsync(Order order) => RunAsync(StudioState.Starting, async stop =>
     {
         var prompt = order.Prompt ?? await WriteCoreAsync(order.Idea, stop);
-        var strict = AppSettings.Current.Strictly;
-        if (strict && !PromptGuard.Allows(order.Idea, prompt)) throw new EngineException(T("This idea can't be used."));
+        Check(order.Idea, prompt);
+        await CheckPeopleAsync(order.Idea, prompt, stop);
+        var negative = UsesNegative(Sampling) ? order.Negative.Trim() : "";
+        if (!PromptGuard.AllowsNegative(negative, order.Idea, prompt)) throw new EngineException(T("The negative prompt can't leave out adults here. Remove words such as \"adult\" or \"old\"."));
+        order = order with { Negative = negative };
+        if (UsesSnapshot && !Has(ModelCatalog.Snapshot.Name))
+        {
+            await FetchAsync([InModels(ModelCatalog.Snapshot)], stop);
+            StopDrawer(); // It looks for the folder when it starts.
+        }
         for (var i = 0; i < order.Count; i++) await DrawOneAsync(order, prompt, order.Seed + i, i, stop);
     });
 
@@ -390,7 +483,8 @@ internal static class Studio
     {
         var which = order.Count > 1 ? F($"Picture {index + 1} of {order.Count}: ") : "";
         double Part(double part) => (index + part) / order.Count;
-        var (steps, key) = (Steps, ModelKey);
+        var (sampling, key) = (Sampling, ModelKey);
+        var steps = sampling.Steps;
         if (drawer is not { Running: true } || drawerModel != key)
         {
             Set(StudioState.Starting, which + T("Loading the model…"), Part(0));
@@ -405,10 +499,12 @@ internal static class Studio
         {
             using (var answer = await server.Client.PostAsJsonAsync("sdcpp/v1/img_gen", new
             {
-                prompt, width = order.Width, height = order.Height, seed, batch_count = 1, output_format = "png", preview = "proj", preview_interval = 1, embed_image_metadata = true,
+                // The engine would load any file that a prompt names between < and >.
+                prompt = prompt.Replace('<', ' '), negative_prompt = order.Negative.Replace('<', ' '), lora = UsesSnapshot ? new[] { new { path = ModelCatalog.Snapshot.Name, multiplier = 1 } } : [],
+                width = order.Width, height = order.Height, seed, batch_count = 1, output_format = "png", preview = "proj", preview_interval = 1, embed_image_metadata = true,
                 // This VAE needs so much memory for a whole picture that the graphics card stopped. Tiles take about 3 seconds.
                 vae_tiling_params = new { enabled = Own is { Kind: ModelKind.QwenImage or ModelKind.Flux } },
-                sample_params = new { sample_steps = steps, guidance = new { txt_cfg = PromptGuidance, distilled_guidance = Own is { Kind: ModelKind.Flux } flux ? flux.Guidance : 3.5 }, custom_sigmas = Own is { Kind: ModelKind.QwenImage, Steps: 8, Guidance: 1 } ? QwenTurboSigmas : [] },
+                sample_params = sampling.ForEngine(IsFlux, Own is { Kind: ModelKind.QwenImage } && sampling is { Steps: 8, Guidance: 1, Scheduler: "" } ? QwenTurboSigmas : []),
             }, stop))
             {
                 answer.EnsureSuccessStatusCode();
@@ -435,7 +531,7 @@ internal static class Studio
                 if (now.Status == "cancelled") throw new OperationCanceledException();
                 if (now.Status == "completed")
                 {
-                    var picture = await PictureLibrary.AddAsync(now.Image!, new("", order.Idea, prompt, order.Width, order.Height, seed, now.Seconds, ModelTitle, DateTime.Now));
+                    var picture = await PictureLibrary.AddAsync(now.Image!, new("", order.Idea, prompt, order.Width, order.Height, seed, now.Seconds, ModelTitle, DateTime.Now, order.Negative, sampling));
                     if (pace.Measured)
                     {
                         Installed.Speed[key] = pace.Step / (order.Width * order.Height / 1e6);
@@ -483,7 +579,6 @@ internal static class Studio
                 { } own => ["-m", own.Path],
             },
             "--listen-ip", "127.0.0.1", "--listen-port", $"{port}", "--api-key", password, "--no-media-view",
-            "--cfg-scale", PromptGuidance.ToString("0.0#", CultureInfo.InvariantCulture), "--steps", $"{Steps}",
             // Gives the memory back when no picture follows.
             "--weight-residency-ttl", "45",
         ];
@@ -493,6 +588,10 @@ internal static class Studio
         // the steps failed each time without this, and never with 2.5 GB left free. The model is brought in piece by piece then.
         // Smaller Qwen-Image and FLUX files need it too: their text encoder is large, and the card stopped when the picture was finished.
         else if (Own is { Size: > LargeModel } or { Kind: ModelKind.QwenImage or ModelKind.Flux }) options.AddRange(["--max-vram", "-2.5"]);
+        // The processor reads a prompt in 15 seconds with the exact text encoder. The smaller ones would take 90 there, and 5 on the card, also in pieces on a small one.
+        if (!Installed.OnProcessor && Own is { Kind: ModelKind.QwenImage } used && new FileInfo(PartPath(used, PartKind.Text)) is { Exists: true, Length: > LargeText } text
+            && !Suggestion.CardHoldsText(Memory.Value.Card, text.Length)) options.AddRange(["--backend", "te=cpu"]);
+        if (IsQwen && Has(ModelCatalog.Snapshot.Name)) options.AddRange(["--lora-model-dir", StudioFolders.Additions]);
         return options;
     }
 
@@ -500,7 +599,7 @@ internal static class Studio
 
     /// <summary>Seconds that a picture of this size takes, from the last one, with loading the model. Null before the first one.</summary>
     public static double? Estimate(int width, int height) =>
-        Installed.Speed.TryGetValue(ModelKey, out var speed) ? speed * width * height / 1e6 * (Steps + 0.4) + 12 : null;
+        Installed.Speed.TryGetValue(ModelKey, out var speed) ? speed * width * height / 1e6 * (Sampling.Steps + 0.4) + 12 : null;
 
     public static void StopDrawer()
     {

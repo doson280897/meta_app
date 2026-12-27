@@ -12,6 +12,8 @@ internal static class StudioFolders
     public static string Texts => Path.Combine(Root, "text_encoders");
     public static string Decoders => Path.Combine(Root, "vae");
     public static string Writers => Path.Combine(Root, "prompt_writers");
+    /// <summary>Only for the one addition that the app itself downloads.</summary>
+    public static string Additions => Path.Combine(Root, "loras");
     public static string Programs => Path.Combine(Root, "programs");
     public static string Settings => Path.Combine(Root, "settings.json");
 
@@ -47,6 +49,7 @@ internal static class StudioFolders
         var name = Path.GetFileName(file).ToLowerInvariant();
         return name.StartsWith("ae.") || name.Contains("vae") ? Decoders
             : name.StartsWith("huihui") ? Writers
+            : name.StartsWith("casual_snapshot") ? Additions
             : name.StartsWith("qwen3") || name.StartsWith("t5") || name.StartsWith("clip_l") ? Texts : Models;
     }
 

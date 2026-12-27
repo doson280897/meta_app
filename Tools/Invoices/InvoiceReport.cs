@@ -239,8 +239,10 @@ public sealed class InvoiceReport
 
     public static string LabelOf(string column) => Labels.TryGetValue(column, out var label) ? label : column.StartsWith("TTKhac > ") ? "Khác - " + column[9..] : column;
 
+    private IReadOnlyList<string>? columns;
+
     /// <summary>Every column that has a value in at least one invoice, in the order of their names.</summary>
-    public IReadOnlyList<string> Columns() =>
+    public IReadOnlyList<string> Columns() => columns ??=
         [.. DefaultColumns.Concat(Rows.SelectMany(r => r.Invoice.Fields.Keys.Concat(r.Invoice.Items.SelectMany(i => i.Fields.Keys)))).Distinct().OrderBy(LabelOf, StringComparer.Create(new CultureInfo("vi-VN"), true))];
 
     /// <summary>The value for a cell: a number or date where it is one, otherwise text.</summary>

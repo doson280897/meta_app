@@ -124,7 +124,6 @@ public static partial class Texts
         ["Motion"] = "Chuyển động",
         ["Live effects"] = "Hiệu ứng động",
         ["Full screen videos"] = "Video toàn màn hình",
-        ["Strictly"] = "Nghiêm ngặt",
         ["Match the screen to the video"] = "Chỉnh màn hình theo video",
         ["Videos move evenly, because the screen uses a refresh rate that fits them, such as 60 Hz. It can go black for a moment, and changes back afterwards."] = "Video chuyển động đều hơn vì màn hình dùng tần số quét phù hợp, ví dụ 60 Hz. Màn hình có thể tối đi một chút, và sẽ trở lại như cũ sau đó.",
         ["Waves that rise when the app is busy, and moving charts and cards. They pause when you use another window."] =
@@ -190,7 +189,6 @@ public static partial class Texts
         ["Update now"] = "Cập nhật ngay",
         ["Couldn't check for updates"] = "Không kiểm tra được bản cập nhật",
         ["This is a development version. Update it with git."] = "Đây là bản đang phát triển. Hãy cập nhật bằng git.",
-        ["{0:N0} of {1:N0} MB"] = "{0:N0} trên {1:N0} MB",
         ["Downloading version {0}"] = "Đang tải phiên bản {0}",
         ["The download was stopped."] = "Đã dừng tải.",
         ["Not updated: {0}"] = "Chưa cập nhật được: {0}",
@@ -220,7 +218,6 @@ public static partial class Texts
         ["Preparing the update…"] = "Đang chuẩn bị cập nhật…",
         ["{0} of {1}"] = "{0} trên {1}",
         ["Check for updates automatically"] = "Tự động kiểm tra cập nhật",
-        ["Fixes and improvements."] = "Sửa lỗi và cải tiến.",
         ["Update available: {0}"] = "Có bản cập nhật: {0}",
         ["Update to {0}"] = "Cập nhật lên {0}",
         ["Looks on GitHub every few hours and shows a red dot at the bottom right when there is a newer version."] = "Kiểm tra trên GitHub vài giờ một lần và hiện chấm đỏ ở góc dưới bên phải khi có phiên bản mới.",

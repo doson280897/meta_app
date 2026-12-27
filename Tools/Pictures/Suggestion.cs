@@ -19,6 +19,11 @@ internal static class Suggestion
     /// <summary>A version that takes this many times longer is not suggested when there is a faster one.</summary>
     private const double MostSlower = 1.5;
 
+    /// <summary>The graphics card has room for the whole text encoder. In pieces, a large one made the card stop later, in the middle of the picture.</summary>
+    public static bool CardHoldsText(long card, long size) => card >= size + 4 * GB;
+    /// <summary>The processor can read the prompt with it. With 28 GB of memory for a text encoder of 16 GB, that worked only sometimes.</summary>
+    public static bool MemoryHoldsText(long memory, long size) => memory >= size + 12 * GB;
+
     /// <summary>What the graphics card has for the model.</summary>
     public static long Room(PcHardware pc) =>
         pc.Card is not { Memory: var all } || !pc.HasVulkan || all < LeastCard ? 0 : all - Math.Clamp(pc.CardMemoryUsed, 300 * MB, UsualUse(all)) - WorkRoom;
@@ -41,6 +46,7 @@ internal static class Suggestion
         var memory = pc.Memory - KeepMemory;
         var room = Room(pc);
         if (room <= 0) return memory >= Math.Max(size, textSize) ? (Fit.Processor, 1) : (Fit.No, 1);
+        if (textSize > Math.Max(room, memory)) return (Fit.No, 1);
         if (size <= room) return (Fit.Whole, 1);
         // The part that doesn't fit is brought in again for every step. Measured: 16% missing takes 2 times as long, 35% takes 4 times.
         return memory >= size ? (Fit.Pieces, 1 + 8.0 * (size - room) / size) : (Fit.No, 1);

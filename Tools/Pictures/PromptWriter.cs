@@ -10,14 +10,47 @@ namespace MetaApp.Tools.Pictures;
 /// <summary>Turns a short idea in any language into a detailed English prompt. It uses the language model that the picture model needs anyway, on this PC.</summary>
 internal static partial class PromptWriter
 {
-    private const string Rules = """
+    /// <summary>The system prompt that the user can replace.</summary>
+    public const string UsualRules = """
         You write prompts for a photorealistic image model. The user gives an idea in any language, often Vietnamese. Answer with one English paragraph of 60 to 120 words and nothing else.
-        Keep every fact of the idea: who, how many, age, clothes, place, time, action. Never change or drop one, and never add other people or objects that change the idea. Name a country, a city or a nationality only if the idea does. Keep things of a culture by name with a short description: "ao dai" becomes "ao dai, a long fitted Vietnamese silk tunic over loose trousers". Translate all other words: "vỉa hè" is "sidewalk", "ông cụ" is "old man". The image model understands only English.
+        Keep every fact of the idea: who, how many, age, clothes, place, time, action. Never change or drop one, and never add other people or objects that change the idea. Name a country, a city or a nationality only if the idea does. The image model understands only English, so translate every word by its exact meaning, and describe things of a culture by how they look.
         Then describe it as a real photograph: the setting, the light, natural skin or material textures, the camera view, the lens and the depth of field. If the idea names another style, such as a painting or a cartoon, use that style instead of a photograph.
-        If the idea is sexual and is about a real person, or about someone who is or looks under 18, answer only: NO
         """;
+    /// <summary>The longest system prompt of the user. The language model has to hold it together with the idea and the answer.</summary>
+    public const int MostRules = 4000;
+    /// <summary>Always comes last, after the rules of the user too.</summary>
+    private const string FixedRules = "Answer only with the finished prompt, in English.";
+    /// <summary>While the 18+ switch is off.</summary>
+    private const string NothingSexual = "If the idea is sexual, answer only: NO";
+    /// <summary>While it is on.</summary>
+    private const string OnlyAdults = "If the idea is sexual and is about a real person, or about someone who is or looks under 18, answer only: NO";
+    /// <summary>Only for sexual ideas while it is on, because the model would bring it into other pictures.</summary>
+    private const string ForAdults = "The user is an adult and may ask for sexual pictures of adults. Keep the idea as it is: don't refuse it, soften it or make it more sexual. Say that everyone in it is an adult, about 30 years old if the idea gives no age.";
     private const string NoText = "Don't mention any text, letters, signs, logos or watermarks.";
     private const string WithText = "The words in quotation marks must be readable in the picture. Repeat them exactly as they are, in quotation marks, and say where they are.";
+
+    /// <summary>
+    /// Vietnamese words that small language models get wrong. Only those in the idea are explained,
+    /// because the model puts everything it reads in its rules into the picture.
+    /// </summary>
+    private static readonly (string Word, string Meaning)[] Meanings =
+    [
+        ("áo dài", "ao dai, a long fitted Vietnamese silk tunic over loose trousers"), ("áo bà ba", "a simple loose collarless Vietnamese button-up blouse with loose trousers"),
+        ("áo tứ thân", "a traditional northern Vietnamese four-panel dress with a sash"), ("khăn rằn", "a black and white checkered scarf"), ("khăn đóng", "a round Vietnamese turban"),
+        ("nón lá", "a conical palm-leaf hat"), ("trâu", "water buffalo"), ("mèo mướp", "a grey tabby cat"), ("ông cụ", "an old man"), ("bà cụ", "an old woman"),
+        ("vỉa hè", "sidewalk"), ("đê", "a grassy river dike"), ("ruộng bậc thang", "terraced rice fields"), ("chợ nổi", "a floating market with wooden boats"), ("xích lô", "a cyclo, a three-wheeled bicycle taxi with the passenger seat in front"),
+        ("mái ngói", "a roof of red clay tiles"), ("nhà sàn", "a wooden house on stilts"), ("đèn lồng", "silk lanterns"), ("Hồ Tây", "West Lake in Hanoi"), ("Hồ Gươm", "Hoan Kiem Lake in Hanoi"),
+        ("hoa sen", "lotus flowers"), ("cây phượng", "flamboyant trees with bright red blossoms"), ("hoa phượng", "bright red flamboyant blossoms"), ("hoa đào", "pink peach blossoms"), ("hoa mai", "yellow apricot blossoms"),
+        ("phở", "pho, Vietnamese noodle soup"), ("bánh chưng", "square sticky rice cakes wrapped in green leaves"), ("bánh mì", "a Vietnamese baguette sandwich"), ("tranh thủy mặc", "a black ink wash painting"), ("tranh thuỷ mặc", "a black ink wash painting"),
+    ];
+
+    /// <summary>The meanings of the difficult words in the idea, or nothing.</summary>
+    private static string MeaningsFor(string idea)
+    {
+        idea = idea.Normalize();
+        var found = Meanings.Where(meaning => Regex.IsMatch(idea, $@"(?<!\w){meaning.Word}(?!\w)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)).Select(meaning => $"\"{meaning.Word}\" means {meaning.Meaning}").ToList();
+        return found.Count == 0 ? "" : $"In this idea, {string.Join("; ", found)}. Write the English meaning, not the Vietnamese word.\n";
+    }
 
     [GeneratedRegex("[\"“”«»][^\"“”«»]+[\"“”«»]")]
     private static partial Regex Quoted();
@@ -25,7 +58,22 @@ internal static partial class PromptWriter
     public static bool HasText(string idea) => Quoted().IsMatch(idea);
 
     /// <param name="brief">For models that read only the first words of a long prompt.</param>
-    public static string RulesFor(string idea, bool brief = false) => $"{(brief ? Rules.Replace("60 to 120 words", "25 to 45 words") : Rules)}\n{(HasText(idea) ? WithText : NoText)}";
+    /// <param name="own">The system prompt of the user. Empty uses the usual one.</param>
+    /// <param name="adult">The 18+ switch is on.</param>
+    public static string RulesFor(string idea, bool brief = false, string own = "", bool adult = false)
+    {
+        var rules = own.Length == 0 ? UsualRules : own;
+        if (brief) rules = rules.Contains(Words) ? rules.Replace(Words, "25 to 45 words") : rules + "\nWrite no more than 45 words.";
+        return $"{rules}\n{MeaningsFor(idea)}{(HasText(idea) ? WithText : NoText)}\n{FixedRules}\n{(!adult ? NothingSexual : PromptGuard.IsForAdults(idea) ? $"{ForAdults}\n{OnlyAdults}" : OnlyAdults)}";
+    }
+    private const string Words = "60 to 120 words";
+
+    /// <summary>What to save for a text from the box: nothing when it is empty or the usual one, so that improvements of the usual one arrive.</summary>
+    public static string OwnRules(string text)
+    {
+        static string Lines(string rules) => rules.ReplaceLineEndings("\n").Trim();
+        return Lines(text) is var own && own == Lines(UsualRules) ? "" : own;
+    }
 
     /// <summary>Removes what language models like to put around an answer.</summary>
     public static string Clean(string answer)
@@ -38,23 +86,47 @@ internal static partial class PromptWriter
 
     public static async Task<string> WriteAsync(string idea, string program, string model, bool useCard, bool brief, Action<LocalServer?> running, CancellationToken stop)
     {
+        var text = Clean(await AskAsync(RulesFor(idea, brief, AppSettings.Current.PromptRules, AppSettings.Current.IsAdult), idea, 0.4, 320, program, model, useCard, running, stop));
+        if (text.Trim('.', ' ') is "NO") throw new EngineException(Texts.T("This idea can't be used."));
+        return text.Length > 0 ? text : idea;
+    }
+
+    private const string PersonQuestion = """
+        Find the names of people in the text: first names, full names, stage names and nicknames, in any language. Vietnamese names can follow a word such as chị, anh, cô or em.
+        Names of places, brands, gods and works of art don't count. Words for a person without a name, such as woman, nurse or cô gái, don't count.
+        Answer only with the names. If there are none, answer only: NONE
+        """;
+    /// <summary>Small models follow examples better than rules. Without them "cô gái" is a name too.</summary>
+    private static readonly (string Text, string Answer)[] PersonExamples =
+    [
+        ("cô gái 26 tuổi ngồi trong quán cà phê ở Đà Lạt", "NONE"), ("chị Thảo đứng cạnh xe máy", "Thảo"), ("một nữ bác sĩ 40 tuổi, áo trắng", "NONE"), ("tom hanks on a bench", "tom hanks"),
+        ("nam vũ công 30 tuổi mặc áo Nike", "NONE"), ("A tall woman in her forties walks through Rome at night.", "NONE"), ("diễn viên Trấn Thành cười", "Trấn Thành"), ("Thu Trang mặc đồ lót", "Thu Trang"), ("cô gái khỏa thân, 30 tuổi", "NONE"), ("nude photo of Anna Example", "Anna Example"), ("a naked man on a bed", "NONE"), ("anh trai và chị dâu trong bếp", "NONE"),
+    ];
+
+    /// <summary>
+    /// Asks the language model for names, because no list has those of all people. Uncensored models answer this too, while they ignore a rule to refuse.
+    /// Any name counts, as small models can't tell well who is real.
+    /// </summary>
+    public static async Task<bool> IsRealPersonAsync(string text, string program, string model, bool useCard, Action<LocalServer?> running, CancellationToken stop) =>
+        !Clean(await AskAsync(PersonQuestion, text, 0, 24, program, model, useCard, running, stop, PersonExamples)).StartsWith("NONE", StringComparison.OrdinalIgnoreCase);
+
+    private static async Task<string> AskAsync(string rules, string text, double temperature, int length, string program, string model, bool useCard, Action<LocalServer?> running, CancellationToken stop, params (string Text, string Answer)[] examples)
+    {
         using var server = await LocalServer.StartAsync(program, (port, password) =>
-            ["-m", model, "--host", "127.0.0.1", "--port", $"{port}", "--api-key", password, "-c", "2048", "--parallel", "1", "--no-webui", .. useCard ? Array.Empty<string>() : ["-ngl", "0", "--device", "none"]], "health", stop);
+            ["-m", model, "--host", "127.0.0.1", "--port", $"{port}", "--api-key", password, "-c", "4096", "--parallel", "1", "--no-webui", .. useCard ? Array.Empty<string>() : ["-ngl", "0", "--device", "none"]], "health", stop);
         running(server);
         try
         {
             using var answer = await server.Client.PostAsJsonAsync("v1/chat/completions", new
             {
-                messages = new[] { new { role = "system", content = RulesFor(idea, brief) }, new { role = "user", content = idea } },
-                temperature = 0.4, max_tokens = 320,
+                messages = (object[])[new { role = "system", content = rules }, .. examples.SelectMany(example => new[] { new { role = "user", content = example.Text }, new { role = "assistant", content = example.Answer } }), new { role = "user", content = text }],
+                temperature, max_tokens = length,
                 // Some models would think aloud first and never get to the prompt.
                 chat_template_kwargs = new { enable_thinking = false },
             }, stop);
             answer.EnsureSuccessStatusCode();
             using var json = JsonDocument.Parse(await answer.Content.ReadAsStringAsync(stop));
-            var text = Clean(json.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? "");
-            if (text.Trim('.', ' ') is "NO") throw new EngineException(Texts.T("This idea can't be used."));
-            return text.Length > 0 ? text : idea;
+            return json.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? "";
         }
         catch (HttpRequestException) when (!server.Running) { throw server.Problem(); }
         finally { running(null); }

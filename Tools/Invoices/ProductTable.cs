@@ -295,7 +295,9 @@ public static partial class ProductTable
                         for (var s = Math.Max(0, i - 40); s <= i; s++)
                         {
                             var y = anchors[a - 1];
-                            var own = s == i ? pitch * 3 : Math.Abs(way switch { 0 => (lines[s] + lines[i - 1]) / 2, 1 => lines[s], _ => lines[i - 1] } - y) + (i > s + 1 && Gap(s, i) is var gap && gap > pitch * 1.6 ? gap : 0);
+                            var own = s == i ? pitch * 3 : Math.Abs(way switch { 0 => (lines[s] + lines[i - 1]) / 2, 1 => lines[s], _ => lines[i - 1] } - y);
+                            if (costs[a - 1, s] + own >= cost) continue; // A gap only makes it worse.
+                            own += i > s + 1 && Gap(s, i) is var gap && gap > pitch * 1.6 ? gap : 0;
                             if (costs[a - 1, s] + own < cost) (cost, start) = (costs[a - 1, s] + own, s);
                         }
                     (costs[a, i], from[a, i]) = (cost, start);

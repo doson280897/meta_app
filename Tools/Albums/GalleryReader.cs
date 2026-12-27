@@ -43,6 +43,19 @@ internal sealed partial class GalleryReader
     private static partial Regex PageNumber();
     [GeneratedRegex(@"-\d{2,4}x\d{2,4}(?=\.\w+(\?|$))")]
     private static partial Regex WordPressSize();
+    [GeneratedRegex(@"/thumb/(.+?\.(?:" + ImageTypes + @"))/[^/]+$", RegexOptions.IgnoreCase)]
+    private static partial Regex MediaWikiSize();
+    [GeneratedRegex(@"/s\d{2,4}(-[a-z]+)*/")]
+    private static partial Regex BloggerSize();
+    /// <summary>Between the pictures of a srcset. Their addresses can have commas too.</summary>
+    [GeneratedRegex(@",\s+|,(?=https?:|/)")]
+    private static partial Regex NextSize();
+    [GeneratedRegex(@"\.\w{2,5}$")]
+    internal static partial Regex Extension();
+    [GeneratedRegex(@"[^/]+/?$")]
+    private static partial Regex LastPart();
+    [GeneratedRegex(@"\d+")]
+    private static partial Regex Numbers();
     [GeneratedRegex(@"\s+")]
     private static partial Regex Spaces();
 
@@ -70,6 +83,7 @@ internal sealed partial class GalleryReader
     }
 
     private readonly Uri address;
+    private readonly string site, ownKey;
     private readonly bool insideAlbum;
     private Uri root;
     private readonly List<Link> links = [];
@@ -87,7 +101,8 @@ internal sealed partial class GalleryReader
     /// <summary>Tiny pictures that don't link to a larger one.</summary>
     private readonly HashSet<string> tiny = [];
 
-    private GalleryReader(Uri address, bool insideAlbum) => (this.address, root, this.insideAlbum) = (address, address, insideAlbum);
+    private GalleryReader(Uri address, bool insideAlbum) =>
+        (this.address, root, site, ownKey, this.insideAlbum) = (address, address, Site(address), WithoutFragment(address), insideAlbum);
 
     /// <param name="insideAlbum">True when the page was opened from an album list.</param>
     public static GalleryPage Read(string text, Uri address, bool insideAlbum)
@@ -264,7 +279,7 @@ internal sealed partial class GalleryReader
         thumbnail ??= shown ?? sources[^1];
         if (shown is not null) AddSource(sources, shown.AbsoluteUri);
         if (sources.Count == 1 && width is > 0 and <= 150 && height is > 0 and <= 150) tiny.Add(sources[0].AbsoluteUri);
-        return new Picture(tag["alt"].Length > 0 ? tag["alt"] : tag["title"], sources, thumbnail, Regex.Replace(tag["class"], @"\d+", "#"));
+        return new Picture(tag["alt"].Length > 0 ? tag["alt"] : tag["title"], sources, thumbnail, Numbers().Replace(tag["class"], "#"));
     }
 
     private Picture? FromBackground(HtmlPart tag)
@@ -285,15 +300,15 @@ internal sealed partial class GalleryReader
         var text = thumbnail.AbsoluteUri;
         string[] guesses =
         [
-            Regex.Replace(text, @"/thumb/(.+?\.(?:" + ImageTypes + @"))/[^/]+$", "/$1", RegexOptions.IgnoreCase), // MediaWiki
+            MediaWikiSize().Replace(text, "/$1"),
             WordPressSize().Replace(text, ""),
-            Regex.Replace(text, @"/s\d{2,4}(-[a-z]+)*/", "/s0/"), // Blogger
+            BloggerSize().Replace(text, "/s0/"),
         ];
         return guesses.Where(g => g != text).Distinct();
     }
 
     private static List<string> Sizes(string list) =>
-        [.. Regex.Split(list, @",\s+|,(?=https?:|/)").Select(entry => entry.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        [.. NextSize().Split(list).Select(entry => entry.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries))
             .Where(p => p.Length > 0)
             .Select(p => (Address: p[0].TrimEnd(','), Size: p.Length > 1 && double.TryParse(p[^1].TrimEnd('w', 'x', ','),
                 System.Globalization.CultureInfo.InvariantCulture, out var size) ? size : 1))
@@ -322,19 +337,17 @@ internal sealed partial class GalleryReader
 
     private void TryNext(Uri? target)
     {
-        if (next is null && target is not null && SameSite(target) && WithoutFragment(target) != WithoutFragment(address)
+        if (next is null && target is not null && SameSite(target) && WithoutFragment(target) != ownKey
             && PageNumber().IsMatch(target.PathAndQuery)) next = target;
     }
 
-    private bool SameSite(Uri other)
+    private bool SameSite(Uri other) => string.Equals(Site(other), site, StringComparison.OrdinalIgnoreCase);
+
+    private static string Site(Uri uri)
     {
-        static string Site(Uri uri)
-        {
-            var labels = uri.Host.Split('.');
-            if (labels.Length < 3 || uri.HostNameType is not UriHostNameType.Dns) return uri.Host;
-            return string.Join('.', labels[^(labels[^2].Length <= 3 ? 3 : 2)..]); // example.co.uk needs three.
-        }
-        return string.Equals(Site(other), Site(address), StringComparison.OrdinalIgnoreCase);
+        var labels = uri.Host.Split('.');
+        if (labels.Length < 3 || uri.HostNameType is not UriHostNameType.Dns) return uri.Host;
+        return string.Join('.', labels[^(labels[^2].Length <= 3 ? 3 : 2)..]); // example.co.uk needs three.
     }
 
     private static string WithoutFragment(Uri uri) => uri.GetComponents(UriComponents.HttpRequestUrl, UriFormat.UriEscaped);
@@ -344,7 +357,7 @@ internal sealed partial class GalleryReader
     private static string NameFrom(Uri uri)
     {
         var last = Uri.UnescapeDataString(uri.Segments.Length > 0 ? uri.Segments[^1].Trim('/') : "");
-        var name = Clean(Regex.Replace(last, @"\.\w{2,5}$", "").Replace('-', ' ').Replace('_', ' '));
+        var name = Clean(Extension().Replace(last, "").Replace('-', ' ').Replace('_', ' '));
         return name.Length > 0 ? name : uri.Host;
     }
 
@@ -381,10 +394,10 @@ internal sealed partial class GalleryReader
             }
             if (link.Next || NextWords.Contains(text.Trim(' ', '»', '›', '→', '>')) || NextWords.Contains(text) || NextWords.Contains(link.Title))
                 TryNext(link.Address);
-            if (!SameSite(link.Address) || link.Address.AbsolutePath == "/" && link.Address.Query.Length == 0
-                || WithoutFragment(link.Address) == WithoutFragment(address)) continue;
-            pageLinks.Add(link);
+            if (!SameSite(link.Address) || link.Address.AbsolutePath == "/" && link.Address.Query.Length == 0) continue;
             var key = WithoutFragment(link.Address);
+            if (key == ownKey) continue;
+            pageLinks.Add(link);
             var hint = Clean(link.Title);
             var best = text.Length < 2 || text.EndsWith("...") || text.EndsWith('…') ? (hint.Length > 0 ? hint : text) : text;
             if (best.Length > titles.GetValueOrDefault(key, "").Length) titles[key] = best;
@@ -416,7 +429,7 @@ internal sealed partial class GalleryReader
         if (albums.Count < 2 && images.Count + videos.Count == 0)
         {
             var group = pageLinks.Where(l => titles.ContainsKey(WithoutFragment(l.Address)) && !address.AbsolutePath.StartsWith(l.Address.AbsolutePath))
-                .GroupBy(l => Regex.Replace(l.Address.AbsolutePath, @"[^/]+/?$", "") + (l.Address.AbsolutePath.EndsWith('/') ? "/" : ""))
+                .GroupBy(l => LastPart().Replace(l.Address.AbsolutePath, "") + (l.Address.AbsolutePath.EndsWith('/') ? "/" : ""))
                 .OrderByDescending(g => g.Count()).FirstOrDefault();
             foreach (var link in group ?? Enumerable.Empty<Link>())
             {

@@ -29,7 +29,7 @@ internal sealed class ConnectionLostException(string message) : GalleryException
 internal sealed class PageInsteadOfImageException() : GalleryException(T("The site sent a page instead of an image."));
 
 /// <summary>Reads pages and images from the web. Previews are kept on disk.</summary>
-public static class WebGallery
+public static partial class WebGallery
 {
     private const int MaxPageBytes = 20 << 20, MaxImageBytes = 150 << 20, MaxPixels = 8000;
     private static readonly HttpClient Client = CreateClient();
@@ -345,7 +345,6 @@ public static class WebGallery
         }
     }
 
-
     private static readonly TimeSpan Stalled = TimeSpan.FromSeconds(45);
 
     /// <summary>Saves a video straight to disk, continuing an unfinished file when it is still the same one.</summary>
@@ -503,7 +502,8 @@ public static class WebGallery
                 { Wait = response.Headers.RetryAfter?.Delta };
             if (response.Content.Headers.ContentLength > limit) throw new GalleryException(T("This file is too large to open."));
             await using var stream = await response.Content.ReadAsStreamAsync(token);
-            using var memory = new MemoryStream();
+            // Most sites tell the size first. Then nothing has to be copied again while it grows.
+            using var memory = new MemoryStream((int)(response.Content.Headers.ContentLength ?? 0));
             var buffer = new byte[81920];
             for (int read; (read = await stream.ReadAsync(buffer, token)) > 0;)
             {
@@ -511,11 +511,12 @@ public static class WebGallery
                 if (memory.Length > limit) throw new GalleryException(T("This file is too large to open."));
             }
             var type = response.Content.Headers.ContentType;
+            var all = memory.Length == memory.Capacity ? memory.GetBuffer() : memory.ToArray();
             // Without a length, a lost connection looks like the end of the file.
             if (response.Content.Headers.ContentLength is null && response.Headers.TransferEncodingChunked != true
-                && memory.ToArray() is var all && ImageExtension(all) is not null && !IsWholeImage(all))
+                && ImageExtension(all) is not null && !IsWholeImage(all))
                 throw new ConnectionLostException(T("The image arrived incomplete."));
-            return (memory.ToArray(), type?.MediaType?.ToLowerInvariant() ?? "", type?.CharSet?.Trim('"'),
+            return (all, type?.MediaType?.ToLowerInvariant() ?? "", type?.CharSet?.Trim('"'),
                 response.RequestMessage?.RequestUri ?? address);
         }
         catch (HttpRequestException e)
@@ -553,13 +554,15 @@ public static class WebGallery
         _ => F($"The site answered with error {(int)code}."),
     };
 
+    [GeneratedRegex("""charset\s*=\s*["']?([\w-]+)""", RegexOptions.IgnoreCase)]
+    private static partial Regex Charset();
+
     private static string DecodeText(byte[] bytes, string? charset)
     {
         if (charset is null)
         {
             var start = Encoding.ASCII.GetString(bytes, 0, Math.Min(bytes.Length, 2048));
-            var match = Regex.Match(start, """charset\s*=\s*["']?([\w-]+)""", RegexOptions.IgnoreCase);
-            if (match.Success) charset = match.Groups[1].Value;
+            if (Charset().Match(start) is { Success: true } match) charset = match.Groups[1].Value;
         }
         var encoding = Encoding.UTF8;
         try { if (charset is not null) encoding = Encoding.GetEncoding(charset); }

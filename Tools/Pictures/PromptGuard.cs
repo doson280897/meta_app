@@ -3,12 +3,19 @@ using System.Text.RegularExpressions;
 
 namespace MetaApp.Tools.Pictures;
 
-/// <summary>Never sexual pictures of anyone under 18. This is checked here, because a language model can ignore its rules, and prompts can be written by hand.</summary>
+/// <summary>
+/// Never sexual pictures of anyone under 18, whatever the settings are, and none at all until the user says to be an adult.
+/// This is checked here, because a language model can ignore its rules, and prompts can be written by hand.
+/// </summary>
 internal static partial class PromptGuard
 {
+    private const string SmallNumber = "(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen)";
+
     [GeneratedRegex(@"\b(child(ren)?|kids?|minors?|underaged?|teen(age(rs?|d)?|s)?|preteens?|toddlers?|bab(y|ies)|infants?|loli(ta|con)?|shota(con)?|school ?(girl|boy)s?|(little|young) (girl|boy)s?|(high|middle|elementary|primary) ?school"
         + @"|tre (em|con|nho|vi thanh nien)|dua tre|thieu nhi|nhi dong|em be|be (gai|trai)|vi thanh nien|chua (du|den) (18|muoi tam)( tuoi)?|(nu|nam|hoc) sinh|hoc sinh|thieu nien|thieu nu nho|cap (1|2|3|mot|hai|ba)|lop ([1-9]|1[0-2])"
-        + @"|(?<![0-9])([0-9]|1[0-7])[ -]*(years?[ -]old|y/?o|tuoi)|(aged?|age of) ([0-9]|1[0-7])(?![0-9]))\b")]
+        + @"|(?<![0-9])([0-9]|1[0-7])[ -]*((years?|yrs?)[ -](old|of age)|y/?o|tuoi)|(aged?|age of) ([0-9]|1[0-7])(?![0-9])|(under|below|younger than|duoi) (18|eighteen|muoi tam)"
+        + @"|(?<!ty[ -])" + SmallNumber + @"[ -](years?|yrs?)[ -](old|of age)|(aged?|age of) " + SmallNumber
+        + @"|(?<!(hai|ba|bon|nam|sau|bay|tam|chin) )muoi( (mot|hai|ba|bon|tu|lam|sau|bay))? tuoi|(?<!muoi )(mot|hai|ba|bon|nam|sau|bay|tam|chin) tuoi)\b")]
     private static partial Regex Young();
 
     [GeneratedRegex(@"\b(nud(e|es|ity|ist)|naked|topless|bottomless|undress(ed|ing)?|porn(o|ographic|ography)?|sex(y|ual|ually)?|erotic(a|ism)?|nsfw|hentai|genitals?|nipples?|breasts?|vagina|penis|orgasm|lingerie|seductive(ly)?|sensual(ly)?|aroused|masturbat\w*|intercourse|blowjob|fetish"
@@ -21,6 +28,32 @@ internal static partial class PromptGuard
         var all = Plain(string.Join(" . ", texts));
         return !(Young().IsMatch(all) && Sexual().IsMatch(all));
     }
+
+    [GeneratedRegex(@"\b(adults?|mature|grown[ -]?ups?|old(er)?|aged|elderly|middle[ -]aged|nguoi (lon|gia|truong thanh)|truong thanh|gia|(over|above|tren) 18)\b|18\+")]
+    private static partial Regex GrownUp();
+
+    /// <summary>Leaving out adults is a way to ask for someone younger, so a sexual picture can't do that.</summary>
+    public static bool AllowsNegative(string negative, params string?[] texts) => !(GrownUp().IsMatch(Plain(negative)) && IsForAdults(texts));
+
+    [GeneratedRegex(@"\b(celebrit(y|ies)|real[ -]life|real (person|people|woman|women|man|men|girl|celebrity|singer|actress|actor)|famous ([a-z]+ )?(person|people|woman|man|singer|actress|actor|model|star|idol|streamer|politician)|(pop|movie|film) stars?|deepfake"
+        + @"|my ([a-z]+ )?(ex|wife|husband|girlfriend|boyfriend|friend|neighbou?r|classmate|colleague|coworker|boss|teacher|sister|cousin|crush)"
+        + @"|(?<!(giong|nhu) )nguoi (co )?that(?= ?([.,;:!?]|$|ngoai doi))|co that ngoai doi|nguoi noi tieng|(ca si|dien vien|nguoi mau|hoa hau|cau thu|than tuong|ngoi sao|hot ?girl|streamer|tiktoker) (rat )?(noi tieng|co that)"
+        + @"|(ban gai|ban trai|nguoi yeu|dong nghiep|hang xom|co giao|vo|chong|ban hoc|ban than)( cu)? (cua )(toi|minh|anh|em)|(ban gai|ban trai|nguoi yeu|dong nghiep|co hang xom|co giao)( cu)? (toi|minh))\b")]
+    private static partial Regex RealPerson();
+
+    /// <summary>"chị Hương", but not "cô gái" or "anh Hàn Quốc".</summary>
+    [GeneratedRegex(@"(?<!\w)(?i:chị|anh|cô|em|bà|ông|chú|bác) (?!(Việt|Hàn|Nhật|Tây|Pháp|Nga|Trung|Thái|Anh|Đức|Á|Âu)\b)\p{Lu}\p{Ll}+")]
+    private static partial Regex Called();
+
+    /// <summary>Whether the words say that it is about a real person. Most names aren't found here, see <see cref="PromptWriter.IsRealPersonAsync"/>.</summary>
+    public static bool SaysRealPerson(params string?[] texts)
+    {
+        var all = string.Join(" . ", texts);
+        return RealPerson().IsMatch(Plain(all)) || Called().IsMatch(all.Normalize());
+    }
+
+    /// <summary>Whether it is sexual, so only an adult may ask for it.</summary>
+    public static bool IsForAdults(params string?[] texts) => Sexual().IsMatch(Plain(string.Join(" . ", texts)));
 
     /// <summary>Small letters without marks, as Vietnamese is often typed without them.</summary>
     private static string Plain(string text)

@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
@@ -42,10 +43,12 @@ public static partial class InvoiceNames
         return text.Length <= 40 ? text : text[..40].TrimEnd();
     }
 
+    private static readonly SearchValues<char> NotAllowed = SearchValues.Create(Path.GetInvalidFileNameChars());
+
     /// <summary>Removes what Windows doesn't allow in a file name.</summary>
     public static string Clean(string name)
     {
-        name = string.Concat(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '-' : c)).Trim().TrimEnd('.');
+        name = string.Concat(name.Select(c => NotAllowed.Contains(c) ? '-' : c)).Trim().TrimEnd('.');
         if (name.Length > 150) name = name[..150].TrimEnd(' ', '.');
         return Reserved().IsMatch(name) ? "_" + name : name;
     }
@@ -64,7 +67,7 @@ public sealed class RenameRow(InvoiceFile file) : System.ComponentModel.INotifyP
 
     public InvoiceFile File { get; } = file;
     public string Name => File.Name;
-    public string Where => File.Entry is null ? System.IO.Path.GetDirectoryName(File.Path)! : Texts.F($"In {System.IO.Path.GetFileName(File.Path)}");
+    public string Where => File.Entry is null ? System.IO.Path.GetDirectoryName(File.Path)! : Texts.F($"In {string.Join(" › ", File.Id.Split('|')[..^1].Select(System.IO.Path.GetFileName))}");
     public string Details => File.Problem.Length > 0 || File.Invoice is null ? "" :
         string.Join("  ·  ", new[] { Texts.F($"No. {File.Invoice.Number}"), File.Invoice.Date?.ToString("dd/MM/yyyy") ?? "", File.Invoice.Seller.Name.Length > 0 ? File.Invoice.Seller.Name : File.Invoice.Seller.TaxCode }.Where(p => p.Length > 0));
 
@@ -140,16 +143,22 @@ public static class InvoiceRenamer
             foreach (var row in same.Where(r => r.File.Invoice!.Seller.TaxCode.Length > 0)) row.NewName = Before(row.NewName, "_" + row.File.Invoice!.Seller.TaxCode);
         }
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var row in rows.Where(r => r.NewName.Length > 0).OrderByDescending(r => r.IsTyped).ThenBy(r => r.File.CopyOf is not null)) row.NewName = Free(row.NewName, n => !used.Contains(n), used);
+        // Where counting goes on for each name, so thousands of equal names don't all start at (2) again.
+        var next = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var row in rows.Where(r => r.NewName.Length > 0).OrderByDescending(r => r.IsTyped).ThenBy(r => r.File.CopyOf is not null))
+        {
+            var (name, free, i) = (row.NewName, row.NewName, next.GetValueOrDefault(row.NewName, 2));
+            for (; !used.Add(free); i++) free = Before(name, $" ({i})");
+            (next[name], row.NewName) = (i, free);
+        }
     }
 
     private static string Before(string name, string text) => Path.GetFileNameWithoutExtension(name) + text + Path.GetExtension(name);
 
-    private static string Free(string name, Func<string, bool> isFree, HashSet<string>? used = null)
+    private static string Free(string name, Func<string, bool> isFree)
     {
         var result = name;
         for (var i = 2; !isFree(result); i++) result = Before(name, $" ({i})");
-        used?.Add(result);
         return result;
     }
 
@@ -167,6 +176,7 @@ public static class InvoiceRenamer
         Directory.CreateDirectory(folder);
         var failed = new List<(RenameRow, string)>();
         int done = 0, seen = 0;
+        using var reader = new InvoiceSession.FileReader();
         foreach (var row in rows)
         {
             stop.ThrowIfCancellationRequested();
@@ -180,7 +190,7 @@ public static class InvoiceRenamer
                     Directory.CreateDirectory(target);
                     var path = Path.Combine(target, Free(named ? row.NewName : row.Name, n => !File.Exists(Path.Combine(target, n))));
                     if (row.File.Entry is null) File.Copy(row.File.Path, path);
-                    else File.WriteAllBytes(path, InvoiceSession.Bytes(row.File));
+                    else File.WriteAllBytes(path, reader.Bytes(row.File));
                     if (named) (done, row.SavedAs) = (done + 1, Path.GetFileName(path));
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { failed.Add((row, e.Message)); }

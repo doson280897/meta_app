@@ -365,8 +365,27 @@ public static partial class AlbumLibrary
         [.. Downloads.Where(d => Directory.Exists(d.Value.Folder)).Select(d => (new Uri(d.Key), Path.GetFileName(d.Value.Folder)))];
 
     /// <summary>Whether nothing is left to download, including videos when they are wanted.</summary>
-    public static bool IsSaved(Uri album) =>
-        FindDownload(album) is { Complete: true } found && (found.Videos || !AppSettings.Current.DownloadVideos);
+    public static bool IsSaved(Uri album) => FindDownload(album) is { } found && IsComplete(found);
+
+    private static bool IsComplete(DownloadedAlbum album) => album.Complete && (album.Videos || !AppSettings.Current.DownloadVideos);
+
+    /// <summary>For how many of these albums <see cref="IsSaved"/> is true. A list can have thousands, so this looks into the folder
+    /// of the site once instead of asking Windows for each album.</summary>
+    public static int CountSaved(IEnumerable<AlbumLink> albums)
+    {
+        var folders = albums.Select(a => Downloads.GetValueOrDefault(a.Address.AbsoluteUri)).OfType<DownloadedAlbum>().Where(IsComplete).Select(d => d.Folder).ToList();
+        // A few of many are quicker to ask for.
+        if (folders.Count < Downloads.Count / 20) return folders.Count(Directory.Exists);
+        return folders.GroupBy(Path.GetDirectoryName, StringComparer.OrdinalIgnoreCase).Sum(site =>
+        {
+            try
+            {
+                var there = Directory.EnumerateDirectories(site.Key ?? "").Select(Path.GetFileName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                return site.Count(f => there.Contains(Path.GetFileName(f)));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException) { return site.Count(Directory.Exists); }
+        });
+    }
 
     /// <summary>Gives the album's folder and contents list, creating them the first time.</summary>
     public static (string Folder, AlbumManifest Manifest) OpenAlbum(Uri album, string title)
@@ -481,13 +500,15 @@ public static partial class AlbumLibrary
 
     [GeneratedRegex(@"[\\/:*?""<>|\x00-\x1F]+")]
     private static partial Regex Forbidden();
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Spaces();
     [GeneratedRegex(@"^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$", RegexOptions.IgnoreCase)]
     private static partial Regex Reserved();
 
     /// <summary>Turns a title into a folder name Windows accepts.</summary>
     public static string SafeName(string title)
     {
-        var name = Regex.Replace(Forbidden().Replace(title, " "), @"\s+", " ").Trim(' ', '.', '…');
+        var name = Spaces().Replace(Forbidden().Replace(title, " "), " ").Trim(' ', '.', '…');
         if (name.Length > 100) name = name[..(char.IsHighSurrogate(name[99]) ? 99 : 100)].Trim(' ', '.');
         return name.Length == 0 ? "Album" : Reserved().IsMatch(name) ? "_" + name : name;
     }

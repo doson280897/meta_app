@@ -86,12 +86,13 @@ public static partial class InvoiceSession
         found.RemoveAll(f => !ids.Add(f.Id));
 
         var done = 0;
-        Parallel.ForEach(found, new ParallelOptions { CancellationToken = stop, MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, 8) }, file =>
+        Parallel.ForEach(found, new ParallelOptions { CancellationToken = stop, MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, 8) }, () => new FileReader(), (file, _, reader) =>
         {
-            try { InvoiceReader.Read(file, Bytes(file)); }
+            try { InvoiceReader.Read(file, reader.Bytes(file)); }
             catch (Exception e) when (e is IOException or InvalidDataException or UnauthorizedAccessException) { file.Problem = $"Can't be opened: {e.Message}"; }
             progress.Report((Interlocked.Increment(ref done), found.Count));
-        });
+            return reader;
+        }, reader => reader.Dispose());
         List<InvoiceFile> all = [.. known, .. found];
         Connect(all, known);
         return (all, () =>
@@ -138,19 +139,41 @@ public static partial class InvoiceSession
 
     public static byte[] Bytes(InvoiceFile file)
     {
-        if (file.Entry is null)
-            return new FileInfo(file.Path).Length > MostBytes ? throw new IOException("the file is too large") : File.ReadAllBytes(file.Path);
-        using var zip = ZipFile.OpenRead(file.Path);
-        var parts = file.Entry.Split('|');
-        var bytes = Content(Entry(zip, parts[0]));
-        foreach (var part in parts.Skip(1))
-        {
-            using var inner = new ZipArchive(new MemoryStream(bytes));
-            bytes = Content(Entry(inner, part));
-        }
-        return bytes;
+        using var reader = new FileReader();
+        return reader.Bytes(file);
+    }
 
-        static ZipArchiveEntry Entry(ZipArchive zip, string name) => zip.GetEntry(name) ?? throw new IOException("it is no longer in the ZIP file");
+    /// <summary>
+    /// Reads files one after the other. Their ZIP file stays open: opening it means reading the names of everything in it, and doing
+    /// that again for every file takes much longer the more there are. Each thread needs its own.
+    /// </summary>
+    internal sealed class FileReader : IDisposable
+    {
+        /// <summary>A ZIP file, the one inside it that is used now, and so on.</summary>
+        private readonly List<(string Name, ZipArchive Zip)> open = [];
+
+        public byte[] Bytes(InvoiceFile file)
+        {
+            if (file.Entry is null)
+                return new FileInfo(file.Path).Length > MostBytes ? throw new IOException("the file is too large") : File.ReadAllBytes(file.Path);
+            string[] names = [file.Path, .. file.Entry.Split('|')];
+            var zips = names.Length - 1;
+            var same = 0;
+            while (same < Math.Min(open.Count, zips) && open[same].Name == names[same]) same++;
+            Close(same);
+            for (var i = same; i < zips; i++) open.Add((names[i], i == 0 ? ZipFile.OpenRead(file.Path) : new(new MemoryStream(Inside(names[i])))));
+            return Inside(names[^1]);
+        }
+
+        private byte[] Inside(string name) => Content(open[^1].Zip.GetEntry(name) ?? throw new IOException("it is no longer in the ZIP file"));
+
+        /// <summary>Closes all but the outer ones.</summary>
+        private void Close(int keep)
+        {
+            for (; open.Count > keep; open.RemoveAt(open.Count - 1)) open[^1].Zip.Dispose();
+        }
+
+        public void Dispose() => Close(0);
     }
 
     private static byte[] Content(ZipArchiveEntry entry)
@@ -184,10 +207,11 @@ public static partial class InvoiceSession
     /// <summary>Finds identical files, and gives PDF and HTML files the full details from the XML of the same invoice.</summary>
     private static void Connect(List<InvoiceFile> files, IReadOnlyList<InvoiceFile> known)
     {
+        var before = known.ToHashSet();
         foreach (var same in files.Where(f => f.Hash.Length > 0).GroupBy(f => f.Hash))
         {
             // "invoice.xml" is the original of "invoice (1).xml".
-            var original = same.FirstOrDefault(f => known.Contains(f) && f.CopyOf is null) ?? same.OrderBy(f => f.Name.Length).First();
+            var original = same.FirstOrDefault(f => before.Contains(f) && f.CopyOf is null) ?? same.OrderBy(f => f.Name.Length).First();
             foreach (var copy in same.Where(f => f != original)) copy.CopyOf = original;
         }
 

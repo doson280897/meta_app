@@ -1,15 +1,8 @@
-using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.IO;
 using System.Windows;
-using System.Windows.Threading;
-using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Input;
-using System.Windows.Media;
 using MetaApp.Core;
-using Microsoft.Win32;
 using static MetaApp.Core.Texts;
 
 namespace MetaApp.Tools.Albums;
@@ -29,13 +22,14 @@ public partial class AlbumsView
     /// <summary>The open album is saved, so the button opens its folder.</summary>
     private bool opensFolder;
 
-    private void ShowDownloadButton()
+    /// <param name="counted">How many albums of the list are saved, if that was counted just now.</param>
+    private void ShowDownloadButton(int? counted = null)
     {
         if (current is not { } page) return;
         DownloadButton.Visibility = page.Data.Albums.Count + page.Data.Images.Count + page.Data.Videos.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (page.ShowAlbums)
         {
-            var count = ToDownload().Count;
+            var count = page.Data.Albums.Count - (counted ?? AlbumLibrary.CountSaved(page.Data.Albums));
             var more = page.Data.Next is not null;
             DownloadButton.IsEnabled = count > 0 || more;
             // The number goes in the tip and the menu, so the button keeps its size while albums load.

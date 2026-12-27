@@ -132,13 +132,15 @@ public static partial class ExcelFile
         }
         xml.WriteStartElement("sheetData", Main);
         var links = new List<(string Cell, string Target)>();
+        string[] columns = [.. Enumerable.Range(0, width).Select(Column)];
         for (var y = 0; y < sheet.Rows.Count; y++)
         {
+            var row = (y + 1).ToString(CultureInfo.InvariantCulture);
             xml.WriteStartElement("row", Main);
-            xml.WriteAttributeString("r", (y + 1).ToString(CultureInfo.InvariantCulture));
+            xml.WriteAttributeString("r", row);
             for (var x = 0; x < sheet.Rows[y].Length; x++)
             {
-                var name = Column(x) + (y + 1).ToString(CultureInfo.InvariantCulture);
+                var name = columns[x] + row;
                 WriteCell(xml, name, sheet.Rows[y][x]);
                 if (sheet.Rows[y][x].Link is { } target) links.Add((name, target));
             }

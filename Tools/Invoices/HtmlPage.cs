@@ -71,7 +71,7 @@ public static partial class HtmlPage
                     if (!isEnd && open.Peek() is Table own)
                     {
                         if (own.Rows.Count == 0) own.Rows.Add([]);
-                        var cell = new Flow { Columns = Span(token.Value, "colspan"), Rows = Span(token.Value, "rowspan") };
+                        var cell = new Flow { Columns = Span(ColumnSpan().Match(token.Value)), Rows = Span(RowSpan().Match(token.Value)) };
                         own.Rows[^1].Add(cell);
                         open.Push(cell);
                     }
@@ -136,9 +136,11 @@ public static partial class HtmlPage
         parent.Lines.RemoveAll(l => l.Count == 0);
     }
 
-    private static int Span(string tag, string name) => Regex.Match(tag, name + @"\s*=\s*[""']?(\d{1,2})", RegexOptions.IgnoreCase) is { Success: true } m ? Math.Clamp(int.Parse(m.Groups[1].Value), 1, 50) : 1;
+    private static int Span(Match size) => size.Success ? Math.Clamp(int.Parse(size.Groups[1].Value), 1, 50) : 1;
 
     [GeneratedRegex(@"<(/?)([A-Za-z][A-Za-z0-9]*)[^>]*>|[^<]+")] private static partial Regex Token();
+    [GeneratedRegex(@"colspan\s*=\s*[""']?(\d{1,2})", RegexOptions.IgnoreCase)] private static partial Regex ColumnSpan();
+    [GeneratedRegex(@"rowspan\s*=\s*[""']?(\d{1,2})", RegexOptions.IgnoreCase)] private static partial Regex RowSpan();
     [GeneratedRegex(@"[ \t\r\n]+")] private static partial Regex Blanks();
     [GeneratedRegex(@"\t|\u00A0(?: ?\u00A0){2,}")] private static partial Regex Gap();
 }

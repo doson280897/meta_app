@@ -1,6 +1,4 @@
-using System.Globalization;
 using System.IO;
-using System.Runtime.InteropServices.WindowsRuntime;
 using System.Text;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.Content;
@@ -19,21 +17,26 @@ public sealed class Piece(string text, double left, double right, double top, do
     public double Height => Bottom - Top;
     public double Middle => (Top + Bottom) / 2;
     /// <summary>The same text in small letters without accents, character by character, so positions match.</summary>
-    public string Plain { get; } = Fold(text);
+    public string Plain => field ??= Fold(text);
 
     public static string Fold(string text) => string.Create(text.Length, text, (span, source) =>
     {
         for (var i = 0; i < span.Length; i++)
         {
             var c = source[i];
-            if (c > 127)
-            {
-                c = c is 'đ' or 'Đ' or 'ð' or 'Ð' ? 'd' : char.IsWhiteSpace(c) ? ' ' : c;
-                if (c > 127 && c.ToString().Normalize(NormalizationForm.FormD) is [var plain, ..]) c = plain;
-            }
+            if (c > 127) c = Known[c] is not '\0' and var known ? known : Known[c] = WithoutAccent(c);
             span[i] = char.ToLowerInvariant(c);
         }
     });
+
+    /// <summary>Letters without their accent, once they were needed. Asking Windows for each letter of a page takes long.</summary>
+    private static readonly char[] Known = new char[char.MaxValue + 1];
+
+    private static char WithoutAccent(char c)
+    {
+        c = c is 'đ' or 'Đ' or 'ð' or 'Ð' ? 'd' : char.IsWhiteSpace(c) ? ' ' : c;
+        return c > 127 && c.ToString().Normalize(NormalizationForm.FormD) is [var plain, ..] ? plain : c;
+    }
 }
 
 /// <summary>A line drawn on the page, such as the border of a table. A flat one is at a height, an upright one at a distance from the left.</summary>
@@ -55,12 +58,17 @@ public sealed class PageText(IReadOnlyList<IReadOnlyList<Piece>> lines, double w
     public static PageText FromWords(IReadOnlyList<Piece> words, double width, double height, bool recognized = false, IReadOnlyList<Rule>? rules = null)
     {
         var lines = new List<List<Piece>>();
+        double middles = 0, heights = 0; // The sums of the last line.
         foreach (var word in words.Where(w => w.Text.Trim().Length > 0).OrderBy(w => w.Middle))
         {
             // Bold labels and values next to them often sit a little higher or lower.
-            var line = lines.LastOrDefault();
-            if (line is not null && Math.Abs(line.Average(w => w.Middle) - word.Middle) < 0.5 * Math.Min(word.Height, line.Average(w => w.Height))) line.Add(word);
-            else lines.Add([word]);
+            if (lines.LastOrDefault() is { } line && Math.Abs(middles / line.Count - word.Middle) < 0.5 * Math.Min(word.Height, heights / line.Count)) line.Add(word);
+            else
+            {
+                lines.Add([word]);
+                middles = heights = 0;
+            }
+            (middles, heights) = (middles + word.Middle, heights + word.Height);
         }
         return new([.. lines.Select(Join)], width, height) { IsRecognized = recognized, Words = words, Rules = rules ?? [] };
 
@@ -118,24 +126,34 @@ public sealed class PageText(IReadOnlyList<IReadOnlyList<Piece>> lines, double w
         {
             var word = new List<Letter>();
             var shown = new List<Letter>();
+            var right = double.MinValue; // Where the word ends so far.
             foreach (var letter in row.OrderBy(l => l.StartBaseLine.X))
             {
                 if (string.IsNullOrWhiteSpace(letter.Value)) { End(); continue; }
-                // Some programs draw bold text twice, a hair's breadth apart.
-                if (shown.AsEnumerable().Reverse().TakeWhile(l => letter.StartBaseLine.X - l.StartBaseLine.X < 0.35 * Wide(letter)).Any(l => l.Value == letter.Value)) continue;
+                if (IsShown(letter)) continue;
                 shown.Add(letter);
-                if (word.Count > 0 && letter.StartBaseLine.X - word.Max(EndOf) > 0.18 * Size(letter)) End();
+                if (word.Count > 0 && letter.StartBaseLine.X - right > 0.18 * Size(letter)) End();
                 word.Add(letter);
+                right = Math.Max(right, EndOf(letter));
             }
             End();
+
+            // Some programs draw bold text twice, a hair's breadth apart.
+            bool IsShown(Letter letter)
+            {
+                for (var i = shown.Count - 1; i >= 0 && letter.StartBaseLine.X - shown[i].StartBaseLine.X < 0.35 * Wide(letter); i--)
+                    if (shown[i].Value == letter.Value) return true;
+                return false;
+            }
 
             void End()
             {
                 if (word.Count == 0) return;
                 // The size of the font instead of the drawn shape: a colon is as high as its line.
                 var (size, bottom) = (word.Max(Size), height - word[0].StartBaseLine.Y);
-                words.Add(new(string.Concat(word.Select(l => l.Value)).Normalize(NormalizationForm.FormC), word[0].StartBaseLine.X, word.Max(EndOf), bottom - size * 0.75, bottom + size * 0.2));
+                words.Add(new(string.Concat(word.Select(l => l.Value)).Normalize(NormalizationForm.FormC), word[0].StartBaseLine.X, right, bottom - size * 0.75, bottom + size * 0.2));
                 word.Clear();
+                right = double.MinValue;
             }
         }
         return words;

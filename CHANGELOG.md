@@ -2,6 +2,30 @@
 
 The app shows the part of the newest version in its update window.
 
+## 0.2.13
+
+- **Fixed: the block on sexual content with anyone under 18 in Create Images was off unless you turned on the Strictly switch.** It is now always on and can't be turned off, so the switch is gone
+- **New in Create Images: a switch "I am 18 or older".** It is off at first, and then all sexual content is blocked. Adults can turn it on for pictures of adults, there or in the setup of the tool
+- **Create Images works like other Stable Diffusion programs:** the new "Generation settings" beside the prompt have a negative prompt, steps, guidance (CFG), sampler, scheduler and seed. Each model remembers its own, and one button brings back its usual ones
+- **Qwen-Image 2.1 for your graphics card:** versions for cards with 4, 8, 12 and 24 GB of memory, each with the text encoder that suits it. The one for your PC is marked, and "Everyday photo" makes its pictures look like casual photos
+- **Fixed: the sizes of models in Create Images** counted only the main file. They now include the text encoder and the VAE
+- **Your own system prompt:** the "Prompt writer" tab shows how an idea in Vietnamese becomes an English prompt. You can change it, and go back to the original. Words such as "áo bà ba", "trâu" or "cây phượng" are now translated correctly. The prompt writer follows the 18+ switch too. Sexual pictures of real people are refused
+- **Tidier setup:** the picture model and the prompt writer have a tab each. Every new picture keeps the settings it was made with
+- **Invoices open much faster from ZIP files,** and PDF invoices and long album lists are faster too
+- **Fixed: unrecognized invoices from a ZIP file inside a ZIP file** couldn't be copied to the "Not recognized" folder
+
+### Tiếng Việt
+
+- **Đã sửa: tính năng chặn nội dung tình dục có người dưới 18 tuổi trong Tạo ảnh bị tắt nếu bạn không bật nút Nghiêm ngặt.** Nay luôn được bật và không thể tắt, nên nút này đã được bỏ
+- **Mới trong Tạo ảnh: nút "Tôi từ 18 tuổi trở lên".** Ban đầu nút này tắt và mọi nội dung tình dục bị chặn. Người lớn có thể bật để tạo ảnh của người lớn, tại đó hoặc trong phần cài đặt của công cụ
+- **Tạo ảnh hoạt động như các chương trình Stable Diffusion khác:** mục "Cài đặt tạo ảnh" mới bên cạnh prompt có negative prompt, số bước, độ bám prompt (CFG), sampler, scheduler và seed. Mỗi mô hình nhớ cài đặt riêng, và một nút đưa về cài đặt gốc
+- **Qwen-Image 2.1 theo card đồ họa của bạn:** các bản cho card 4, 8, 12 và 24 GB VRAM, mỗi bản kèm text encoder phù hợp. Bản hợp với PC của bạn được đánh dấu, và nút "Ảnh đời thường" làm ảnh trông như ảnh chụp thường ngày
+- **Đã sửa: dung lượng mô hình trong Tạo ảnh** chỉ tính tệp chính. Nay đã gồm cả text encoder và VAE
+- **System prompt của riêng bạn:** thẻ "Bộ viết prompt" cho thấy cách ý tưởng tiếng Việt thành prompt tiếng Anh. Bạn có thể sửa và quay về bản gốc. Những từ như "áo bà ba", "trâu" hay "cây phượng" giờ được dịch đúng. Bộ viết prompt cũng theo nút 18+. Ảnh tình dục về người thật bị từ chối
+- **Phần cài đặt gọn hơn:** mô hình tạo ảnh và bộ viết prompt mỗi loại một thẻ. Mỗi ảnh mới đều lưu cài đặt đã dùng
+- **Mở hóa đơn từ file ZIP nhanh hơn nhiều,** hóa đơn PDF và danh sách album dài cũng nhanh hơn
+- **Đã sửa: hóa đơn không nhận dạng được từ file ZIP nằm trong file ZIP khác** không sao chép được vào thư mục "Not recognized"
+
 ## 0.2.12
 
 - **Add strickly enable/disable
@@ -14,13 +38,13 @@ The app shows the part of the newest version in its update window.
 
 - **Choosing a model in Create Images is simpler:** all models are in one list, with the details and one button beside it. Each model is there only once, and the one in use is selected when you open the page
 - **Less scrolling:** the versions of Z-Image Turbo are small tiles, and the text encoder and VAE are folded away until you need them
-- **Fixed: the block on sexual content with anyone under 18 did not work in 0.2.10.** It is now always on
+- **Fixed: the block on sexual content with anyone under 18 did not work in 0.2.10.** It stayed off by default until 0.2.13
 
 ### Tiếng Việt
 
 - **Chọn mô hình trong Tạo ảnh đơn giản hơn:** mọi mô hình nằm trong một danh sách, bên cạnh là thông tin chi tiết và một nút bấm. Mỗi mô hình chỉ xuất hiện một lần, và mô hình đang dùng được chọn sẵn khi mở trang
 - **Ít phải cuộn hơn:** các phiên bản của Z-Image Turbo là những ô nhỏ, còn text encoder và VAE được thu gọn đến khi bạn cần
-- **Đã sửa: tính năng chặn nội dung tình dục có người dưới 18 tuổi không hoạt động trong bản 0.2.10.** Nay luôn được bật
+- **Đã sửa: tính năng chặn nội dung tình dục có người dưới 18 tuổi không hoạt động trong bản 0.2.10.** Tính năng này vẫn mặc định tắt cho đến bản 0.2.13
 
 ## 0.2.10
 

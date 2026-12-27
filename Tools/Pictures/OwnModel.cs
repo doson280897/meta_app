@@ -20,7 +20,8 @@ internal enum PartKind { Clip, Text, Decoder }
 /// <param name="Decoder">The user's own VAE. Null uses the one that the app downloads.</param>
 /// <param name="Clip">The same for the second, small text encoder of FLUX.</param>
 /// <param name="Complete">The file has its text encoders and VAE inside.</param>
-internal sealed record OwnModel(string Path, ModelKind Kind, long Size, int Steps, double Guidance, string? Text = null, string? Decoder = null, string? Clip = null, bool Complete = false)
+/// <param name="Method">The sampler, see <see cref="Pictures.Sampling"/>.</param>
+internal sealed record OwnModel(string Path, ModelKind Kind, long Size, int Steps, double Guidance, string? Text = null, string? Decoder = null, string? Clip = null, bool Complete = false, string Method = "", string Scheduler = "", bool Snapshot = false)
 {
     public string? PartOf(PartKind part) => part switch { PartKind.Clip => Clip, PartKind.Text => Text, _ => Decoder };
     public OwnModel With(PartKind part, string? path) => part switch { PartKind.Clip => this with { Clip = path }, PartKind.Text => this with { Text = path }, _ => this with { Decoder = path } };
@@ -39,7 +40,9 @@ internal sealed record OwnModel(string Path, ModelKind Kind, long Size, int Step
     public string KindName => Kind switch { ModelKind.StableDiffusion => "Stable Diffusion", ModelKind.StableDiffusionXL => "SDXL", ModelKind.QwenImage => "Qwen-Image 2.1", ModelKind.Flux => "FLUX.1", _ => "Z-Image" };
     [JsonIgnore]
     public bool Exists => File.Exists(Path);
-
+    [JsonIgnore]
+    public Sampling Sampling => new(Steps, Guidance, Method, Scheduler, Snapshot);
+    public OwnModel With(Sampling sampling) => this with { Steps = sampling.Steps, Guidance = sampling.Guidance, Method = sampling.Method, Scheduler = sampling.Scheduler, Snapshot = sampling.Snapshot };
 }
 
 /// <summary>Finds out what a model file is. Only the list of contents at its start is read, and nothing in the file is run.</summary>
@@ -60,7 +63,9 @@ internal static partial class ModelFile
         // FLUX.1 schnell, under whatever name, has no input for the guidance and is made for 4 steps.
         if (kind == ModelKind.Flux && !parts.Keys.Any(n => n.Contains("guidance_in."))) steps = 4;
         var complete = kind == ModelKind.Flux && parts.Keys.Any(n => n.StartsWith("text_encoders.t5xxl.", StringComparison.Ordinal)) && parts.Keys.Any(n => n.StartsWith("vae.", StringComparison.Ordinal) || n.StartsWith("first_stage_model.", StringComparison.Ordinal));
-        return FindParts(new OwnModel(Path.GetFullPath(path), kind, new FileInfo(path).Length, steps, guidance, Complete: complete));
+        var model = new OwnModel(Path.GetFullPath(path), kind, new FileInfo(path).Length, steps, guidance, Complete: complete);
+        // What the app offers has parts that suit it, also when there are others in the folder.
+        return ModelCatalog.SuggestedAt(model.Path) is null ? FindParts(model) : model;
     }
 
     /// <summary>Checks that a file is a language model that can write prompts.</summary>
@@ -147,7 +152,8 @@ internal static partial class ModelFile
     {
         ModelKind.ZImage => name.Contains("base", StringComparison.OrdinalIgnoreCase) ? (25, 3.5) : (8, 1),
         ModelKind.Flux => (name.Contains("schnell", StringComparison.OrdinalIgnoreCase) ? 4 : Fast().IsMatch(name) ? 8 : 20, 3.5),
-        ModelKind.QwenImage => Fast().IsMatch(name) ? (8, 1) : (25, 5),
+        // With 5 the colors were too strong, and evening scenes nearly black.
+        ModelKind.QwenImage => Fast().IsMatch(name) ? (8, 1) : (25, 3),
         _ when Fast().IsMatch(name) => (8, 1.5),
         ModelKind.StableDiffusionXL => (25, 5),
         _ => (25, 7),

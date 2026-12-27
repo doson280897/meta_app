@@ -36,8 +36,6 @@ public sealed class AppSettings
     public bool LiveEffects { get; set; } = true;
     /// <summary>Let the screen refresh in step with videos that fill it.</summary>
     public bool MatchScreen { get; set; } = true;
-    /// <summary>The Strictly switch in Settings. It is only saved: nothing uses it yet.</summary>
-    public bool Strictly { get; set; }
     /// <summary>Show no picture on the left side, not even the default one.</summary>
     public bool HideSidePicture { get; set; }
     /// <summary>Look for a newer version of the app every few hours.</summary>
@@ -87,13 +85,20 @@ public sealed class AppSettings
     public bool ProductsFolded { get; set; }
     /// <summary>Turn a short idea into a detailed prompt before a picture is made.</summary>
     public bool WritePrompts { get; set; } = true;
+    /// <summary>The user's own system prompt for turning an idea into an English prompt. Empty uses the one of the app.</summary>
+    public string PromptRules { get; set; } = "";
+    /// <summary>The user says to be 18 or older, so Create Images may make sexual pictures of adults. Pictures of anyone under 18 stay blocked.
+    /// A backup doesn't bring this along, because someone else can be using the other PC.</summary>
+    public bool IsAdult { get; set; }
+    /// <summary>What shouldn't be in a picture.</summary>
+    public string PictureNegative { get; set; } = "";
     public string PictureShape { get; set; } = "Portrait";
     public string PictureSize { get; set; } = "Standard";
     /// <summary>The browser of the YouTube tool has an account. The account itself is only in the browser's own storage.</summary>
     public bool YouTubeSignedIn { get; set; }
     /// <summary>The same for the NhacCuaTui tool.</summary>
     public bool NhacCuaTuiSignedIn { get; set; }
-    /// <summary>Whether the prompt guard is enabled. When on, ideas and prompts are checked before drawing.</summary>
+    /// <summary>The tax code of the user's company, for telling purchases from sales. Empty finds it by itself.</summary>
     public string OwnTaxCode { get; set; } = "";
 
     private DispatcherTimer? saveTimer;
@@ -107,7 +112,6 @@ public sealed class AppSettings
         (Theme, Accent, LiveEffects, HideSidePicture) = (other.Theme, other.Accent, other.LiveEffects, other.HideSidePicture);
         CheckForUpdates = other.CheckForUpdates;
         MatchScreen = other.MatchScreen;
-        Strictly = other.Strictly;
         Language = other.Language ?? Language; // Older backups have none.
         (CheckAlbumsOnOpen, KeepLoadingAlbums, DownloadVideos) = (other.CheckAlbumsOnOpen, other.KeepLoadingAlbums, other.DownloadVideos);
         AlbumUpdateMinutes = other.AlbumUpdateMinutes;
@@ -119,7 +123,8 @@ public sealed class AppSettings
         ShortAlbumNames = other.ShortAlbumNames;
         DownloadsAtOnce = other.DownloadsAtOnce;
         (InvoiceNamePattern, RenameInvoicesHere, InvoiceColumns) = (other.InvoiceNamePattern, other.RenameInvoicesHere, other.InvoiceColumns);
-        (WritePrompts, PictureShape, PictureSize) = (other.WritePrompts, other.PictureShape, other.PictureSize);
+        (WritePrompts, PictureShape, PictureSize, PictureNegative) = (other.WritePrompts, other.PictureShape, other.PictureSize, other.PictureNegative);
+        PromptRules = other.PromptRules ?? "";
         (SheetPerInvoice, OwnTaxCode) = (other.SheetPerInvoice, other.OwnTaxCode);
         (ProductColumns, ProductsInOneList, ProductsFolded) = (other.ProductColumns, other.ProductsInOneList, other.ProductsFolded);
         (Monitor.AlwaysOnTop, Monitor.Opacity, Monitor.IntervalSeconds) = (other.Monitor.AlwaysOnTop, other.Monitor.Opacity, other.Monitor.IntervalSeconds);

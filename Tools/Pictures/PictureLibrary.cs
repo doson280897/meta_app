@@ -5,7 +5,8 @@ using MetaApp.Core;
 namespace MetaApp.Tools.Pictures;
 
 /// <summary>A picture that was made, and what it was made from.</summary>
-internal sealed record Picture(string File, string Idea, string Prompt, int Width, int Height, long Seed, double Seconds, string Model, DateTime Created);
+/// <param name="Sampling">Null for pictures from before the app remembered it.</param>
+internal sealed record Picture(string File, string Idea, string Prompt, int Width, int Height, long Seed, double Seconds, string Model, DateTime Created, string Negative = "", Sampling? Sampling = null);
 
 /// <summary>The pictures made so far. They are normal PNG files in a folder; the list only remembers what they were made from. Use from the UI thread.</summary>
 internal static class PictureLibrary

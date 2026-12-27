@@ -82,7 +82,8 @@ public static partial class AlbumDownloader
     private enum ListMode { DownloadWhileReading, ReadFirst, Check }
     private sealed record Result(bool Complete, string Problem = "");
 
-    private static readonly LinkedList<Job> Waiting = new();
+    /// <summary>Albums whose turn comes later, by their address. There can be thousands, and each of them is looked up often.</summary>
+    private static readonly OrderedDictionary<Uri, Job> Waiting = [];
     private static readonly List<Job> Active = [];
     /// <summary>Lists to read to the end, so all their albums are downloaded or checked.</summary>
     private static readonly Queue<(SavedPage List, ListMode Mode)> Lists = new();
@@ -148,13 +149,13 @@ public static partial class AlbumDownloader
 
     private static int AlbumsAtOnce => Math.Clamp((AppSettings.Current.DownloadsAtOnce + 2) / 3, 1, 5);
 
-    public static bool IsWaiting(Uri album) => Waiting.Any(w => w.Address == album) || Active.Any(a => a.Address == album);
+    public static bool IsWaiting(Uri album) => Waiting.ContainsKey(album) || Active.Any(a => a.Address == album);
 
     /// <param name="check">Also compare the files on disk with what was downloaded, and replace damaged ones.</param>
     public static void Add(IEnumerable<(Uri Address, string Title)> albums, bool check = false)
     {
         foreach (var (address, title) in albums)
-            if (!IsWaiting(address)) Waiting.AddLast(new Job(address, title, check));
+            if (!IsWaiting(address)) Waiting.Add(address, new(address, title, check));
         SetPaused(false); // Who asks for more wants it to go on.
         if (running is null && Waiting.Count > 0) _ = Run();
         else ShowProgress();
@@ -213,11 +214,12 @@ public static partial class AlbumDownloader
                     reading = null;
                     continue;
                 }
-                while (!Paused && saving.Count < AlbumsAtOnce && Waiting.First is { } first)
+                while (!Paused && saving.Count < AlbumsAtOnce && Waiting.Count > 0)
                 {
-                    Waiting.RemoveFirst();
-                    Active.Add(first.Value);
-                    saving.Add(SaveJob(first.Value, token));
+                    var first = Waiting.GetAt(0).Value;
+                    Waiting.RemoveAt(0);
+                    Active.Add(first);
+                    saving.Add(SaveJob(first, token));
                 }
                 ShowProgress();
                 if (saving.Count == 0 && reading is null && !Paused)
@@ -228,7 +230,7 @@ public static partial class AlbumDownloader
                     Message?.Invoke(F($"Trying {Count(Incomplete.Count, "album")} with missing files again…"));
                     await Task.Delay(3000, token);
                     foreach (var (job, _) in Incomplete.Values)
-                        if (!IsWaiting(job.Address)) Waiting.AddLast(new Job(job.Address, job.Title, false));
+                        if (!IsWaiting(job.Address)) Waiting.Add(job.Address, new(job.Address, job.Title, false));
                     continue;
                 }
                 // The short wait also notices albums that were added meanwhile.
@@ -327,7 +329,7 @@ public static partial class AlbumDownloader
             ListGrew?.Invoke(list);
             foreach (var album in list.Albums.Where(a => AlbumLibrary.FindDownload(a.Address) is not null && !IsWaiting(a.Address)))
             {
-                Waiting.AddLast(new Job(album.Address, album.Title, true));
+                Waiting.Add(album.Address, new(album.Address, album.Title, true));
                 queued++;
             }
             if (queued == 0 && problem.Length == 0) return T("The list is up to date. None of its albums are downloaded, so there are no files to check.");
@@ -367,7 +369,7 @@ public static partial class AlbumDownloader
             {
                 if (!seen.Add(album.Address) || AlbumLibrary.IsSaved(album.Address)) continue;
                 queued++;
-                if (!IsWaiting(album.Address)) Waiting.AddLast(new Job(album.Address, album.Title, false));
+                if (!IsWaiting(album.Address)) Waiting.Add(album.Address, new(album.Address, album.Title, false));
             }
             ListGrew?.Invoke(list);
             listStatus = F($"Loading the list: {Count(list.Albums.Count, "album")} found");

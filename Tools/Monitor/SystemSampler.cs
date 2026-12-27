@@ -132,8 +132,7 @@ public static class SystemSampler
         public Snapshot Read()
         {
             pdh.Collect();
-            var memory = new MemoryStatus { Length = (uint)Marshal.SizeOf<MemoryStatus>() };
-            GlobalMemoryStatusEx(ref memory);
+            var memory = PcHardware.ReadMemory();
             var system = new PerformanceInfo { Size = (uint)Marshal.SizeOf<PerformanceInfo>() };
             GetPerformanceInfo(ref system, system.Size);
             var graphicsMemory = PdhQuery.ReadAll(gpuMemory);
@@ -236,19 +235,7 @@ public static class SystemSampler
         public void Dispose() => pdh.Dispose();
     }
 
-    public static double ReadMemoryLoad()
-    {
-        var memory = new MemoryStatus { Length = (uint)Marshal.SizeOf<MemoryStatus>() };
-        GlobalMemoryStatusEx(ref memory);
-        return memory.Load;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MemoryStatus
-    {
-        public uint Length, Load;
-        public ulong Total, Available, TotalPage, AvailablePage, TotalVirtual, AvailableVirtual, Extended;
-    }
+    public static double ReadMemoryLoad() => PcHardware.ReadMemory().Load;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct PerformanceInfo
@@ -261,6 +248,4 @@ public static class SystemSampler
 
     [DllImport("psapi.dll")]
     private static extern bool GetPerformanceInfo(ref PerformanceInfo info, uint size);
-    [DllImport("kernel32.dll")]
-    private static extern bool GlobalMemoryStatusEx(ref MemoryStatus status);
 }

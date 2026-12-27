@@ -18,14 +18,21 @@ public sealed record PcHardware(IReadOnlyList<GraphicsCard> Cards, long CardMemo
 
     public static Task<PcHardware> DetectAsync() => Task.Run(() =>
     {
-        var memory = new MemoryStatus { Length = (uint)Marshal.SizeOf<MemoryStatus>() };
-        GlobalMemoryStatusEx(ref memory);
+        var memory = ReadMemory();
         using var query = new PdhQuery();
         var used = query.Add(GpuUsage.AdapterMemoryCounter);
         query.Collect();
         return new PcHardware(ReadCards(), (long)PdhQuery.ReadAll(used).Select(m => m.Value).DefaultIfEmpty().Max(), (long)memory.Total, (long)memory.Available,
             new DriveInfo(Path.GetFullPath(AppInfo.DataFolder)).AvailableFreeSpace, File.Exists(Path.Combine(Environment.SystemDirectory, "vulkan-1.dll")));
     });
+
+    /// <summary>The memory of the PC in bytes, and how much of it is in use in percent.</summary>
+    public static (uint Load, ulong Total, ulong Available) ReadMemory()
+    {
+        var memory = new MemoryStatus { Length = (uint)Marshal.SizeOf<MemoryStatus>() };
+        GlobalMemoryStatusEx(ref memory);
+        return (memory.Load, memory.Total, memory.Available);
+    }
 
     /// <summary>
     /// The real cards, also when none of them draws the screen: over Remote Desktop, Windows names only the remote screen as a display.

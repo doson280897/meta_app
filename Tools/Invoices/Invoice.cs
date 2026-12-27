@@ -59,9 +59,10 @@ public sealed class Invoice
 public sealed class InvoiceFile(string path, string? entry, FileKind kind)
 {
     public string Path { get; } = path;
+    /// <summary>Its place in the ZIP file. For a ZIP file inside a ZIP file: "inner.zip|invoice.xml".</summary>
     public string? Entry { get; } = entry;
     public FileKind Kind { get; } = kind;
-    public string Name { get; } = System.IO.Path.GetFileName(entry ?? path);
+    public string Name { get; } = System.IO.Path.GetFileName(entry?.Split('|')[^1] ?? path);
     public string Id => Entry is null ? Path : $"{Path}|{Entry}";
     /// <summary>Files of one invoice often have the same name and only another extension.</summary>
     public string Stem => System.IO.Path.ChangeExtension(Id, null);

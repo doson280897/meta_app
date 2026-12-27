@@ -40,7 +40,8 @@ public static class GpuUsage
         {
             var start = name.IndexOf("luid_", StringComparison.Ordinal);
             if (start < 0 || kind.Length > 0 && !name.Contains("engtype_" + kind, StringComparison.OrdinalIgnoreCase)) continue;
-            sums[name[start..]] = sums.GetValueOrDefault(name[start..]) + value;
+            var engine = name[start..];
+            sums[engine] = sums.GetValueOrDefault(engine) + value;
         }
         return sums.Count == 0 ? null : Math.Clamp(sums.Values.Max(), 0, 100);
     }

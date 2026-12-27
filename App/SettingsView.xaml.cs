@@ -54,9 +54,6 @@ public partial class SettingsView : UserControl
         MatchSwitch.IsChecked = settings.MatchScreen;
         MatchSwitch.Checked += (_, _) => UseMatch(true);
         MatchSwitch.Unchecked += (_, _) => UseMatch(false);
-        StrictSwitch.IsChecked = settings.Strictly;
-        StrictSwitch.Checked += (_, _) => UseStrict(true);
-        StrictSwitch.Unchecked += (_, _) => UseStrict(false);
         InvoiceMemory.Changed += ShowMemory;
         ShowMemory();
         EffectsSwitch.Checked += (_, _) => Effects.Set(true);
@@ -66,7 +63,6 @@ public partial class SettingsView : UserControl
         AppSettings.Replaced += ShowLook;
     }
 
-    /// <summary>Selects the theme and color that came from a backup.</summary>
     private void ShowMemory()
     {
         var count = InvoiceMemory.Count;
@@ -80,25 +76,19 @@ public partial class SettingsView : UserControl
         AppSettings.Current.SaveSoon();
     }
 
-    private static void UseStrict(bool on)
-    {
-        AppSettings.Current.Strictly = on;
-        AppSettings.Current.SaveSoon();
-    }
-
     private async void ForgetInvoices(object sender, RoutedEventArgs e)
     {
         if (MessageBox.Show(Window.GetWindow(this)!, T("Forget which invoices were renamed and saved to Excel? The files themselves stay. You won't be told anymore when one of these invoices comes back."),
             T("Remembered invoices"), MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK) await InvoiceMemory.ForgetAsync();
     }
 
+    /// <summary>Selects the theme and color that came from a backup.</summary>
     private void ShowLook()
     {
         foreach (RadioButton option in Themes.Children)
             if ((AppTheme)option.Tag == AppSettings.Current.Theme) option.IsChecked = true;
         EffectsSwitch.IsChecked = AppSettings.Current.LiveEffects;
         MatchSwitch.IsChecked = AppSettings.Current.MatchScreen;
-        StrictSwitch.IsChecked = AppSettings.Current.Strictly;
         foreach (RadioButton swatch in Swatches.Children)
             if ((string)swatch.DataContext == AppSettings.Current.Accent) swatch.IsChecked = true;
     }

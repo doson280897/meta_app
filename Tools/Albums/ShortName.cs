@@ -38,7 +38,7 @@ public static partial class ShortName
     private static string? FromAddress(string title, Uri address)
     {
         var last = Uri.UnescapeDataString(address.Segments.LastOrDefault(s => s != "/")?.Trim('/') ?? "");
-        var wanted = Regex.Replace(last, @"\.\w{2,5}$", "").Split(['-', '_', ' ', '+'], StringSplitOptions.RemoveEmptyEntries).Select(Plain).Where(w => w.Length > 0).ToArray();
+        var wanted = GalleryReader.Extension().Replace(last, "").Split(['-', '_', ' ', '+'], StringSplitOptions.RemoveEmptyEntries).Select(Plain).Where(w => w.Length > 0).ToArray();
         var words = title.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         // An address that is only a number, or as long as the title, doesn't help.
         if (wanted.Count(w => w.Any(char.IsLetter)) < 2 || wanted.Length > words.Length * 0.7) return null;

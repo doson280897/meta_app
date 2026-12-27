@@ -25,7 +25,6 @@ internal static class Vietnamese
         ["Opened address"] = "Địa chỉ đang mở",
         ["Page address"] = "Địa chỉ trang",
         ["Paste the address of a page with albums or images"] = "Dán địa chỉ trang có album hoặc hình ảnh",
-        ["Back"] = "Quay lại",
         ["Download all: start now, while the albums load"] = "Tải tất cả: bắt đầu ngay trong khi nạp danh sách",
         ["Download all: load every album first, then download"] = "Tải tất cả: nạp hết danh sách rồi mới tải",
         ["Check for new albums and images"] = "Kiểm tra album và ảnh mới",
@@ -197,7 +196,6 @@ internal static class Vietnamese
         ["{0} {1}: "] = "{0} {1}: ",
         ["Checking"] = "Đang kiểm tra",
         ["Downloading"] = "Đang tải",
-        ["{0} of {1}"] = "{0} trên {1}",
         [", {0} waiting"] = ", {0} đang chờ",
 
         // ---- Albums: problems of a site

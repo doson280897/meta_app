@@ -1,15 +1,9 @@
-using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.IO;
 using System.Windows;
-using System.Windows.Threading;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
 using System.Windows.Media;
 using MetaApp.Core;
-using Microsoft.Win32;
 using static MetaApp.Core.Texts;
 
 namespace MetaApp.Tools.Albums;
@@ -159,13 +153,13 @@ public partial class AlbumsView
         // The choice is only useful when there is something to choose.
         Choices.Visibility = page.Data.Albums.Count > 0 && images + videos > 0 ? Visibility.Visible : Visibility.Collapsed;
         var site = page.Data.Requested.IsFile ? T("This PC") : page.Data.Requested.Host;
-        var saved = page.ShowAlbums ? page.Data.Albums.Count(a => AlbumLibrary.IsSaved(a.Address)) : 0;
+        var saved = page.ShowAlbums ? AlbumLibrary.CountSaved(page.Data.Albums) : 0;
         PageInfo.Text = page.ShowAlbums
             ? F($"{site}  ·  {page.Data.Albums.Count:N0}{more} albums{(saved > 0 ? F($"  ·  {saved:N0} downloaded") : "")}")
             : $"{site}  ·  {ImagesChoice.Content}";
         filling = false;
         Footer.Text = page.Loading ? F($"Loading albums… {page.Data.Albums.Count} so far") : loadingMore ? T("Loading more…") : lastLog.Length > 0 ? lastLog : T("Ready");
-        ShowDownloadButton();
+        ShowDownloadButton(saved);
     }
 
     private ScrollViewer? Scroller => field ??= Find(Grid);

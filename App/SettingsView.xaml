@@ -166,10 +166,6 @@
       </StackPanel>
     </Border>
 
-    <Border Style="{StaticResource Card}" Margin="0,16,0,0">
-      <CheckBox x:Name="StrictSwitch" Style="{StaticResource Switch}" Content="{c:Tr 'Strictly'}" />
-    </Border>
-
     <TextBlock Text="{c:Tr 'Backup'}" Style="{StaticResource SectionTitle}" />
     <Border Style="{StaticResource Card}">
       <DockPanel>
