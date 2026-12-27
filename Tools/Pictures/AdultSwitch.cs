@@ -24,8 +24,7 @@ internal static class AdultSwitch
     private static void Change(CheckBox box, bool on)
     {
         if (AppSettings.Current.IsAdult == on) return;
-        if (on && MessageBox.Show(Window.GetWindow(box)!, T("Are you 18 or older? Create Images can then make sexual pictures of adults. Such pictures with anyone under 18 stay blocked."),
-            T("Create Images"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+        if (on && !IsOldEnough(Window.GetWindow(box)!))
         {
             box.IsChecked = false;
             return;
@@ -33,4 +32,9 @@ internal static class AdultSwitch
         AppSettings.Current.IsAdult = on;
         AppSettings.Current.SaveSoon();
     }
+
+    /// <summary>The only way to turn the switch on. A real check of the age belongs here. For now the app believes the answer.</summary>
+    private static bool IsOldEnough(Window owner) =>
+        MessageBox.Show(owner, T("Are you 18 or older? Create Images can then make sexual pictures of adults. Such pictures with anyone under 18 stay blocked."),
+            T("Create Images"), MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
 }

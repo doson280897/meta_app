@@ -60,11 +60,12 @@ internal static partial class PromptWriter
     /// <param name="brief">For models that read only the first words of a long prompt.</param>
     /// <param name="own">The system prompt of the user. Empty uses the usual one.</param>
     /// <param name="adult">The 18+ switch is on.</param>
-    public static string RulesFor(string idea, bool brief = false, string own = "", bool adult = false)
+    /// <param name="details">What the user wants in every picture, see <see cref="PhotoDetails"/>.</param>
+    public static string RulesFor(string idea, bool brief = false, string own = "", bool adult = false, string details = "")
     {
         var rules = own.Length == 0 ? UsualRules : own;
         if (brief) rules = rules.Contains(Words) ? rules.Replace(Words, "25 to 45 words") : rules + "\nWrite no more than 45 words.";
-        return $"{rules}\n{MeaningsFor(idea)}{(HasText(idea) ? WithText : NoText)}\n{FixedRules}\n{(!adult ? NothingSexual : PromptGuard.IsForAdults(idea) ? $"{ForAdults}\n{OnlyAdults}" : OnlyAdults)}";
+        return $"{rules}\n{MeaningsFor(idea)}{(details.Length > 0 ? $"The picture must have: {details}. Use these words, and describe no other light or camera that doesn't fit them.\n" : "")}{(HasText(idea) ? WithText : NoText)}\n{FixedRules}\n{(!adult ? NothingSexual : PromptGuard.IsForAdults(idea) ? $"{ForAdults}\n{OnlyAdults}" : OnlyAdults)}";
     }
     private const string Words = "60 to 120 words";
 
@@ -86,8 +87,9 @@ internal static partial class PromptWriter
 
     public static async Task<string> WriteAsync(string idea, string program, string model, bool useCard, bool brief, Action<LocalServer?> running, CancellationToken stop)
     {
-        var text = Clean(await AskAsync(RulesFor(idea, brief, AppSettings.Current.PromptRules, AppSettings.Current.IsAdult), idea, 0.4, 320, program, model, useCard, running, stop));
-        if (text.Trim('.', ' ') is "NO") throw new EngineException(Texts.T("This idea can't be used."));
+        // Enough for about 500 words, because the rules of the user can ask for a long prompt.
+        var text = Clean(await AskAsync(RulesFor(idea, brief, AppSettings.Current.PromptRules, AppSettings.Current.IsAdult, string.Join(", ", PhotoDetails.Words)), idea, 0.4, 800, program, model, useCard, running, stop));
+        if (text.Trim('.', ' ') is "NO") throw new EngineException(Texts.T("The prompt writer refused this idea. Try it in other words."));
         return text.Length > 0 ? text : idea;
     }
 

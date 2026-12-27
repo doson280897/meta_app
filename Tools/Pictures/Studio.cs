@@ -426,12 +426,13 @@ internal static class Studio
     private static async Task<string> WriteCoreAsync(string idea, CancellationToken stop)
     {
         Set(StudioState.Writing, T("Writing the prompt…"), 0);
-        Check(idea);
+        var details = string.Join(", ", PhotoDetails.Words);
+        Check(idea, details);
         StopDrawer(); // Both together need too much memory.
-        await CheckPeopleAsync(idea, "", stop);
+        await CheckPeopleAsync(idea, details, stop);
         var prompt = await PromptWriter.WriteAsync(idea, WriterProgram, WriterModel, !Installed.OnProcessor,
             brief: Own is { Kind: ModelKind.StableDiffusion or ModelKind.StableDiffusionXL }, s => writer = s, stop);
-        nobodyReal.Add((idea, prompt)); // The idea was checked, and the prompt comes from it.
+        nobodyReal.Add((idea, PhotoDetails.AddTo(prompt, UsesSnapshot))); // The idea was checked, and the prompt comes from it.
         Written?.Invoke(prompt);
         return prompt;
     }
@@ -459,13 +460,13 @@ internal static class Studio
     /// <exception cref="EngineException">No picture may be made of it. No setting changes that for anyone under 18 in the picture.</exception>
     private static void Check(params string?[] texts)
     {
-        if (!PromptGuard.Allows(texts)) throw new EngineException(T("This idea can't be used."));
+        if (!PromptGuard.Allows(texts)) throw new EngineException(T("Sexual content with anyone under 18 is always blocked, also with the 18+ switch on."));
         if (!AppSettings.Current.IsAdult && PromptGuard.IsForAdults(texts)) throw new EngineException(T("Sexual content is off. If you are 18 or older, you can turn it on with the switch above the Create button."));
     }
 
     public static Task DrawAsync(Order order) => RunAsync(StudioState.Starting, async stop =>
     {
-        var prompt = order.Prompt ?? await WriteCoreAsync(order.Idea, stop);
+        var prompt = PhotoDetails.AddTo(order.Prompt ?? await WriteCoreAsync(order.Idea, stop), UsesSnapshot);
         Check(order.Idea, prompt);
         await CheckPeopleAsync(order.Idea, prompt, stop);
         var negative = UsesNegative(Sampling) ? order.Negative.Trim() : "";

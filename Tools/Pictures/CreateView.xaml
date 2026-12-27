@@ -3,14 +3,14 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="clr-namespace:MetaApp.Core;assembly=MetaApp.Core">
   <UserControl.Resources>
-    <Style x:Key="Option" TargetType="RadioButton">
+    <Style x:Key="Option" TargetType="ToggleButton">
       <Setter Property="FontSize" Value="13" />
       <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
       <Setter Property="Margin" Value="0,0,6,6" />
       <Setter Property="Template">
         <Setter.Value>
-          <ControlTemplate TargetType="RadioButton">
+          <ControlTemplate TargetType="ToggleButton">
             <Border x:Name="Back" CornerRadius="8" Height="32" Padding="10,0" BorderThickness="1" Background="{DynamicResource ControlFillColorDefaultBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
@@ -282,8 +282,21 @@
               <Button x:Name="WriteButton" DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Tag="&#xE70F;" Content="{c:Tr 'Write it now'}" Click="WritePrompt" />
               <TextBlock Text="{c:Tr 'Prompt'}" Style="{StaticResource Label}" Margin="0" VerticalAlignment="Center" />
             </DockPanel>
-            <TextBox x:Name="Prompt" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="220" VerticalScrollBarVisibility="Auto" FontSize="12.5" Padding="10,8" MaxLength="4000" Visibility="Collapsed" TextChanged="PromptChanged"
+            <TextBox x:Name="Prompt" AcceptsReturn="True" TextWrapping="Wrap" FontSize="12.5" Padding="10,8" MaxLength="4000" Visibility="Collapsed" TextChanged="PromptChanged"
                      AutomationProperties.Name="{c:Tr 'Prompt'}" />
+          </StackPanel>
+          <TextBlock x:Name="AddedText" Style="{StaticResource Muted}" FontSize="12" Margin="0,6,0,0" Visibility="Collapsed" />
+          <DockPanel Margin="-8,8,0,0">
+            <Button x:Name="DetailsButton" DockPanel.Dock="Left" Style="{StaticResource QuietButton}" Tag="&#xE70D;" Content="{c:Tr 'Photo details'}" Click="ToggleDetails" />
+            <TextBlock x:Name="DetailsText" Style="{StaticResource Muted}" FontSize="12" Margin="4,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+          </DockPanel>
+          <StackPanel x:Name="DetailsArea" Visibility="Collapsed">
+            <TextBlock Text="{c:Tr 'Lighting'}" Style="{StaticResource Label}" Margin="0,6,0,6" />
+            <WrapPanel x:Name="Lights" />
+            <TextBlock Text="{c:Tr 'Look'}" Style="{StaticResource Label}" Margin="0,8,0,6" />
+            <WrapPanel x:Name="Looks" />
+            <TextBlock Text="{c:Tr 'Your own words for every prompt, in English'}" Style="{StaticResource Label}" Margin="0,8,0,6" />
+            <TextBox x:Name="Always" TextWrapping="Wrap" FontSize="12.5" Padding="10,8" MaxLength="500" TextChanged="AlwaysChanged" AutomationProperties.Name="{c:Tr 'Your own words for every prompt, in English'}" />
           </StackPanel>
           <TextBlock Text="{c:Tr 'Shape'}" Style="{StaticResource Label}" />
           <WrapPanel x:Name="Shapes" />

@@ -2,6 +2,20 @@
 
 The app shows the part of the newest version in its update window.
 
+## 0.2.14
+
+- **New in Create Images: "Photo details".** Choose the light and the look, such as direct flash, natural skin, motion blur or phone camera, and they go into every prompt. You can add words of your own
+- **The whole prompt is visible:** its box grows with the text, long prompts are no longer cut off, and a line below shows what the app adds
+- **Fixed: "Everyday photo" was used without its key word** in the prompt. The app now adds it
+- **Fixed: with the 18+ switch on, prompts of made-up adults could be blocked** when they said "real-life". The messages now say why something is blocked
+
+### Tiếng Việt
+
+- **Mới trong Tạo ảnh: "Chi tiết ảnh".** Chọn ánh sáng và phong cách, như đèn flash trực tiếp, da tự nhiên, nhòe chuyển động hay camera điện thoại, để thêm vào mọi prompt. Bạn cũng có thể thêm từ của mình
+- **Hiện toàn bộ prompt:** ô prompt tự cao theo nội dung, prompt dài không còn bị cắt, và một dòng bên dưới cho biết ứng dụng thêm gì
+- **Đã sửa: "Ảnh đời thường" chạy mà thiếu từ khóa của nó** trong prompt. Nay ứng dụng tự thêm
+- **Đã sửa: khi bật nút 18+, prompt về người lớn hư cấu có thể bị chặn** nếu có từ "real-life". Thông báo giờ nói rõ lý do bị chặn
+
 ## 0.2.13
 
 - **Fixed: the block on sexual content with anyone under 18 in Create Images was off unless you turned on the Strictly switch.** It is now always on and can't be turned off, so the switch is gone

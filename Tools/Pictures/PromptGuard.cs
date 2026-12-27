@@ -35,7 +35,7 @@ internal static partial class PromptGuard
     /// <summary>Leaving out adults is a way to ask for someone younger, so a sexual picture can't do that.</summary>
     public static bool AllowsNegative(string negative, params string?[] texts) => !(GrownUp().IsMatch(Plain(negative)) && IsForAdults(texts));
 
-    [GeneratedRegex(@"\b(celebrit(y|ies)|real[ -]life|real (person|people|woman|women|man|men|girl|celebrity|singer|actress|actor)|famous ([a-z]+ )?(person|people|woman|man|singer|actress|actor|model|star|idol|streamer|politician)|(pop|movie|film) stars?|deepfake"
+    [GeneratedRegex(@"\b(celebrit(y|ies)|real([ -]life)? ([a-z]+ ){0,2}(person|people|woman|women|man|men|girl|celebrity|singer|actress|actor)|famous ([a-z]+ )?(person|people|woman|man|singer|actress|actor|model|star|idol|streamer|politician)|(pop|movie|film) stars?|deepfake"
         + @"|my ([a-z]+ )?(ex|wife|husband|girlfriend|boyfriend|friend|neighbou?r|classmate|colleague|coworker|boss|teacher|sister|cousin|crush)"
         + @"|(?<!(giong|nhu) )nguoi (co )?that(?= ?([.,;:!?]|$|ngoai doi))|co that ngoai doi|nguoi noi tieng|(ca si|dien vien|nguoi mau|hoa hau|cau thu|than tuong|ngoi sao|hot ?girl|streamer|tiktoker) (rat )?(noi tieng|co that)"
         + @"|(ban gai|ban trai|nguoi yeu|dong nghiep|hang xom|co giao|vo|chong|ban hoc|ban than)( cu)? (cua )(toi|minh|anh|em)|(ban gai|ban trai|nguoi yeu|dong nghiep|co hang xom|co giao)( cu)? (toi|minh))\b")]

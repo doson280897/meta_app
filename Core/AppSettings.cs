@@ -92,6 +92,10 @@ public sealed class AppSettings
     public bool IsAdult { get; set; }
     /// <summary>What shouldn't be in a picture.</summary>
     public string PictureNegative { get; set; } = "";
+    /// <summary>Names of the photo details that go into every prompt.</summary>
+    public List<string> PictureDetails { get; set; } = [];
+    /// <summary>The user's own words for every prompt.</summary>
+    public string PictureAlways { get; set; } = "";
     public string PictureShape { get; set; } = "Portrait";
     public string PictureSize { get; set; } = "Standard";
     /// <summary>The browser of the YouTube tool has an account. The account itself is only in the browser's own storage.</summary>
@@ -124,7 +128,7 @@ public sealed class AppSettings
         DownloadsAtOnce = other.DownloadsAtOnce;
         (InvoiceNamePattern, RenameInvoicesHere, InvoiceColumns) = (other.InvoiceNamePattern, other.RenameInvoicesHere, other.InvoiceColumns);
         (WritePrompts, PictureShape, PictureSize, PictureNegative) = (other.WritePrompts, other.PictureShape, other.PictureSize, other.PictureNegative);
-        PromptRules = other.PromptRules ?? "";
+        (PromptRules, PictureDetails, PictureAlways) = (other.PromptRules ?? "", other.PictureDetails ?? [], other.PictureAlways ?? "");
         (SheetPerInvoice, OwnTaxCode) = (other.SheetPerInvoice, other.OwnTaxCode);
         (ProductColumns, ProductsInOneList, ProductsFolded) = (other.ProductColumns, other.ProductsInOneList, other.ProductsFolded);
         (Monitor.AlwaysOnTop, Monitor.Opacity, Monitor.IntervalSeconds) = (other.Monitor.AlwaysOnTop, other.Monitor.Opacity, other.Monitor.IntervalSeconds);

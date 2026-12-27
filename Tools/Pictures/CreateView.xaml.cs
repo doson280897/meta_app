@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -46,6 +47,8 @@ public partial class CreateView : UserControl
         AddOptions(Counts, "Count", ["1", "2", "4"], "1");
         Negative.Text = AppSettings.Current.PictureNegative;
         Rules.MaxLength = PromptWriter.MostRules;
+        Always.Text = AppSettings.Current.PictureAlways;
+        AddDetails();
         samplingTimer.Tick += (_, _) => KeepSampling();
         Improve.IsChecked = AppSettings.Current.WritePrompts;
         AdultSwitch.Connect(Adult);
@@ -520,6 +523,63 @@ public partial class CreateView : UserControl
         if (idea.Length > 0 && !Studio.IsBusy && Studio.IsReady && Studio.CanWrite) await Try(() => Studio.WriteAsync(idea));
     }
 
+    // ---- What goes into every prompt
+
+    private void ToggleDetails(object sender, RoutedEventArgs e)
+    {
+        DetailsArea.Visibility = DetailsArea.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        DetailsButton.Tag = DetailsArea.Visibility == Visibility.Visible ? "\uE70E" : "\uE70D";
+    }
+
+    private void AddDetails()
+    {
+        foreach (var detail in PhotoDetails.All)
+        {
+            var button = new ToggleButton { Style = (Style)Resources["Option"], Tag = detail, ToolTip = detail.Words, IsChecked = AppSettings.Current.PictureDetails.Contains(detail.Name) };
+            button.Click += DetailClicked;
+            (detail.IsLight ? Lights : Looks).Children.Add(button);
+        }
+    }
+
+    private IEnumerable<ToggleButton> DetailButtons => Lights.Children.OfType<ToggleButton>().Concat(Looks.Children.OfType<ToggleButton>());
+
+    private void DetailClicked(object sender, RoutedEventArgs e)
+    {
+        // Two kinds of light don't go together. A second click on the one in use takes it away.
+        if (sender is ToggleButton { IsChecked: true, Tag: PhotoDetails.Detail { IsLight: true } })
+            foreach (var other in Lights.Children.OfType<ToggleButton>().Where(b => b != sender)) other.IsChecked = false;
+        AppSettings.Current.PictureDetails = [.. DetailButtons.Where(b => b.IsChecked == true).Select(b => ((PhotoDetails.Detail)b.Tag).Name)];
+        AppSettings.Current.SaveSoon();
+        ShowDetails();
+    }
+
+    private void AlwaysChanged(object sender, TextChangedEventArgs e)
+    {
+        if (AppSettings.Current.PictureAlways == Always.Text) return;
+        AppSettings.Current.PictureAlways = Always.Text;
+        AppSettings.Current.SaveSoon();
+        ShowDetails();
+    }
+
+    private void ShowDetails()
+    {
+        foreach (var button in DetailButtons) button.Content = T(((PhotoDetails.Detail)button.Tag).Name);
+        DetailsText.Text = string.Join(", ", DetailButtons.Where(b => b.IsChecked == true).Select(b => (string)b.Content).Append(Always.Text.Trim()).Where(text => text.Length > 0));
+        DetailsText.ToolTip = DetailsText.Text.Length > 0 ? DetailsText.Text : null;
+        ShowAdded();
+    }
+
+    /// <summary>The box shows what was written, and this what the app adds to it when the picture is made.</summary>
+    private void ShowAdded()
+    {
+        if (AddedText is null || Always is null) return;
+        var prompt = PromptArea.Visibility == Visibility.Visible ? Prompt.Text : Idea.Text;
+        var (before, after) = prompt.Trim().Length == 0 ? ("", "") : PhotoDetails.MissingIn(prompt, Studio.IsQwen && Snapshot.IsChecked == true);
+        var added = string.Join(", ", new[] { before, after }.Where(text => text.Length > 0));
+        AddedText.Text = added.Length > 0 ? F($"Added to it: {added}") : "";
+        AddedText.Visibility = added.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     // ---- How the picture is made
 
     /// <summary>A sampler or scheduler to choose.</summary>
@@ -565,6 +625,7 @@ public partial class CreateView : UserControl
         StepsText.Text = $"{sampling.Steps}";
         GuidanceText.Text = $"{sampling.Guidance:0.#}";
         SettingsText.Text = Describe(sampling);
+        ShowAdded();
         Negative.IsEnabled = Studio.UsesNegative(sampling);
         NegativeHint.Text = Negative.IsEnabled ? "" : Studio.Own is { Kind: ModelKind.Flux } ? T("FLUX has no negative prompt.") : T("Only works with a guidance above 1.");
         NegativeHint.Visibility = Negative.IsEnabled ? Visibility.Collapsed : Visibility.Visible;
@@ -632,12 +693,14 @@ public partial class CreateView : UserControl
     {
         if (Prompt.Text.Length > 0) Prompt.Visibility = Visibility.Visible;
         else if (!Prompt.IsKeyboardFocused) Prompt.Visibility = Visibility.Collapsed;
+        ShowAdded();
     }
 
     private void IdeaChanged(object sender, TextChangedEventArgs e)
     {
         // An old prompt doesn't belong to a new idea.
         if (promptFor.Length > 0 && Idea.Text.Trim() != promptFor && !Studio.IsBusy) (Prompt.Text, promptFor) = ("", "");
+        ShowAdded();
         ShowTime();
     }
 
@@ -663,6 +726,7 @@ public partial class CreateView : UserControl
         Improve.IsEnabled = can;
         Improve.Opacity = can ? 1 : 0.5;
         PromptArea.Visibility = can && Improve.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ShowAdded();
     }
 
     private void StopWork(object sender, RoutedEventArgs e) => Studio.Stop();
@@ -740,6 +804,7 @@ public partial class CreateView : UserControl
     {
         ShowFacts();
         FillSampling();
+        ShowDetails();
         ShowState();
         Show(shown);
     }
