@@ -24,6 +24,8 @@ public partial class CreateView : UserControl
     private static readonly (string Name, double Ratio)[] ShapeList = [("Portrait", 2 / 3.0), ("Tall", 9 / 16.0), ("Square", 1), ("Landscape", 3 / 2.0), ("Wide", 16 / 9.0)];
     /// <summary>In megapixels.</summary>
     private static readonly (string Name, double Pixels)[] SizeList = [("Quick", 0.4), ("Standard", 1.0), ("Large", 1.6)];
+    /// <summary>SDXL learned from pictures of exactly these sizes.</summary>
+    private static readonly Dictionary<string, (int Width, int Height)> LearnedSizes = new() { ["Portrait"] = (832, 1216), ["Tall"] = (768, 1344), ["Square"] = (1024, 1024), ["Landscape"] = (1216, 832), ["Wide"] = (1344, 768) };
     /// <summary>Stable Diffusion 1.5 and 2 learned from small pictures, and repeat things in larger ones.</summary>
     private static readonly (string Name, double Pixels)[] SmallSizeList = [("Quick", 0.25), ("Standard", 0.4), ("Large", 0.6)];
 
@@ -485,6 +487,7 @@ public partial class CreateView : UserControl
 
     private (int Width, int Height) PictureSize()
     {
+        if (Studio.Own?.Kind == ModelKind.StableDiffusionXL && Chosen(Sizes) == "Standard") return LearnedSizes[Chosen(Shapes)];
         var ratio = ShapeList.First(s => s.Name == Chosen(Shapes)).Ratio;
         return SizeFor(ratio, (Studio.Own?.Kind == ModelKind.StableDiffusion ? SmallSizeList : SizeList).First(s => s.Name == Chosen(Sizes)).Pixels);
     }

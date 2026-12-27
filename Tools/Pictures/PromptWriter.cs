@@ -63,8 +63,8 @@ internal static partial class PromptWriter
     /// <param name="details">What the user wants in every picture, see <see cref="PhotoDetails"/>.</param>
     public static string RulesFor(string idea, bool brief = false, string own = "", bool adult = false, string details = "")
     {
-        var rules = own.Length == 0 ? UsualRules : own;
-        if (brief) rules = rules.Contains(Words) ? rules.Replace(Words, "25 to 45 words") : rules + "\nWrite no more than 45 words.";
+        // Who writes own rules decides about the length too.
+        var rules = own.Length > 0 ? own : brief ? UsualRules.Replace(Words, "25 to 45 words") : UsualRules;
         return $"{rules}\n{MeaningsFor(idea)}{(details.Length > 0 ? $"The picture must have: {details}. Use these words, and describe no other light or camera that doesn't fit them.\n" : "")}{(HasText(idea) ? WithText : NoText)}\n{FixedRules}\n{(!adult ? NothingSexual : PromptGuard.IsForAdults(idea) ? $"{ForAdults}\n{OnlyAdults}" : OnlyAdults)}";
     }
     private const string Words = "60 to 120 words";
