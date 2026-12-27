@@ -24,8 +24,6 @@ public partial class CreateView : UserControl
     private static readonly (string Name, double Ratio)[] ShapeList = [("Portrait", 2 / 3.0), ("Tall", 9 / 16.0), ("Square", 1), ("Landscape", 3 / 2.0), ("Wide", 16 / 9.0)];
     /// <summary>In megapixels.</summary>
     private static readonly (string Name, double Pixels)[] SizeList = [("Quick", 0.4), ("Standard", 1.0), ("Large", 1.6)];
-    /// <summary>SDXL and Pony learned from pictures of exactly these sizes.</summary>
-    private static readonly Dictionary<string, (int Width, int Height)> LearnedSizes = new() { ["Portrait"] = (832, 1216), ["Tall"] = (768, 1344), ["Square"] = (1024, 1024), ["Landscape"] = (1216, 832), ["Wide"] = (1344, 768) };
     /// <summary>Stable Diffusion 1.5 and 2 learned from small pictures, and repeat things in larger ones.</summary>
     private static readonly (string Name, double Pixels)[] SmallSizeList = [("Quick", 0.25), ("Standard", 0.4), ("Large", 0.6)];
 
@@ -49,15 +47,12 @@ public partial class CreateView : UserControl
         AddOptions(Counts, "Count", ["1", "2", "4"], "1");
         Negative.Text = AppSettings.Current.PictureNegative;
         Rules.MaxLength = PromptWriter.MostRules;
-        PromptWriter.MovePonyRules();
         Always.Text = AppSettings.Current.PictureAlways;
         AddDetails();
         samplingTimer.Tick += (_, _) => KeepSampling();
         Improve.IsChecked = AppSettings.Current.WritePrompts;
         AdultSwitch.Connect(Adult);
         AdultSwitch.Connect(AdultSetup);
-        Adult.Checked += (_, _) => ShowAdded();
-        Adult.Unchecked += (_, _) => ShowAdded();
         SizeChanged += (_, e) => Arrange(e.NewSize.Width);
         Studio.Changed += ShowState;
         Studio.Made += ShowNew;
@@ -274,7 +269,6 @@ public partial class CreateView : UserControl
         PartsButton.Tag = partsOpen ? "\uE70E" : "\uE70D";
         OwnParts.Visibility = If(partsOpen);
         ClipArea.Visibility = If(own.Parts.Contains(PartKind.Clip));
-        TextLabel.Visibility = TextArea.Visibility = If(own.Parts.Contains(PartKind.Text));
         ShowPart(own, PartKind.Clip, ClipFile, ClipReset);
         ShowPart(own, PartKind.Text, TextFile, TextReset);
         ShowPart(own, PartKind.Decoder, DecoderFile, DecoderReset);
@@ -457,25 +451,25 @@ public partial class CreateView : UserControl
 
     private void ShowRules()
     {
-        var pony = Studio.IsPony;
-        var own = PromptWriter.Saved(pony);
-        RulesLabel.Text = pony ? T("System prompt for Pony models. Other models have their own") : T("System prompt: how your idea becomes an English prompt");
+        var own = AppSettings.Current.PromptRules;
         ResetRulesButton.IsEnabled = own.Length > 0;
-        if (PromptWriter.OwnRules(Rules.Text, pony) == own && Rules.Text.Length > 0) return;
-        Rules.Text = own.Length == 0 ? PromptWriter.Usual(pony) : own;
+        if (PromptWriter.OwnRules(Rules.Text) == own && Rules.Text.Length > 0) return;
+        Rules.Text = own.Length == 0 ? PromptWriter.UsualRules : own;
     }
 
     private void RulesChanged(object sender, TextChangedEventArgs e)
     {
-        var own = PromptWriter.OwnRules(Rules.Text, Studio.IsPony);
+        var own = PromptWriter.OwnRules(Rules.Text);
         ResetRulesButton.IsEnabled = own.Length > 0;
-        PromptWriter.Save(own, Studio.IsPony);
+        if (AppSettings.Current.PromptRules == own) return;
+        AppSettings.Current.PromptRules = own;
+        AppSettings.Current.SaveSoon();
     }
 
     /// <summary>An empty box means the original, so it shows that again.</summary>
     private void RulesLeft(object sender, KeyboardFocusChangedEventArgs e) => ShowRules();
 
-    private void ResetRules(object sender, RoutedEventArgs e) => Rules.Text = PromptWriter.Usual(Studio.IsPony);
+    private void ResetRules(object sender, RoutedEventArgs e) => Rules.Text = PromptWriter.UsualRules;
 
     private static bool UsesUsualWriter => Studio.CanWrite && Studio.Installed.Writer.Length == 0;
     private static bool UsesFreeWriter => Studio.CanWrite && Studio.Installed.Writer == Studio.FreeWriterPath;
@@ -491,7 +485,6 @@ public partial class CreateView : UserControl
 
     private (int Width, int Height) PictureSize()
     {
-        if (Studio.Own?.Kind == ModelKind.StableDiffusionXL && Chosen(Sizes) == "Standard") return LearnedSizes[Chosen(Shapes)];
         var ratio = ShapeList.First(s => s.Name == Chosen(Shapes)).Ratio;
         return SizeFor(ratio, (Studio.Own?.Kind == ModelKind.StableDiffusion ? SmallSizeList : SizeList).First(s => s.Name == Chosen(Sizes)).Pixels);
     }
@@ -581,8 +574,7 @@ public partial class CreateView : UserControl
     {
         if (AddedText is null || Always is null) return;
         var prompt = PromptArea.Visibility == Visibility.Visible ? Prompt.Text : Idea.Text;
-        prompt = PonyPrompt.Split(prompt).Positive;
-        var (before, after) = prompt.Trim().Length == 0 ? ("", "") : PhotoDetails.MissingIn(prompt, Studio.IsQwen && Snapshot.IsChecked == true, Studio.IsPony);
+        var (before, after) = prompt.Trim().Length == 0 ? ("", "") : PhotoDetails.MissingIn(prompt, Studio.IsQwen && Snapshot.IsChecked == true);
         var added = string.Join(", ", new[] { before, after }.Where(text => text.Length > 0));
         AddedText.Text = added.Length > 0 ? F($"Added to it: {added}") : "";
         AddedText.Visibility = added.Length > 0 ? Visibility.Visible : Visibility.Collapsed;

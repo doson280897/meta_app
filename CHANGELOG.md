@@ -2,18 +2,6 @@
 
 The app shows the part of the newest version in its update window.
 
-## 0.2.15
-
-- **Create Images knows Pony models.** Choose a file such as Pony Realism with "Add a model file…", and it gets the right VAE, sampler, steps and quality words by itself. The prompt writer writes tags for it, with a negative prompt that fits the picture, and it has a system prompt of its own
-- **Your own system prompt decides about the length** of the prompt. SDXL models no longer cut it to 45 words, and they use the picture sizes they were made for
-- **Safer with models of others:** while the 18+ switch is off, Stable Diffusion, SDXL and Pony models are told not to show nudity, also when the prompt doesn't mention it
-
-### Tiếng Việt
-
-- **Tạo ảnh hỗ trợ mô hình Pony.** Chọn tệp như Pony Realism bằng nút "Thêm tệp mô hình…", ứng dụng tự dùng đúng VAE, sampler, số bước và các từ chất lượng. Bộ viết prompt viết dạng tag kèm negative prompt phù hợp, và có system prompt riêng cho Pony
-- **System prompt của bạn quyết định độ dài prompt.** Mô hình SDXL không còn giới hạn 45 từ, và dùng đúng kích thước ảnh mà mô hình đã học
-- **An toàn hơn với mô hình của người khác:** khi nút 18+ tắt, các mô hình Stable Diffusion, SDXL và Pony được yêu cầu không tạo ảnh khỏa thân, kể cả khi prompt không nhắc tới
-
 ## 0.2.14
 
 - **New in Create Images: "Photo details".** Choose the light and the look, such as direct flash, natural skin, motion blur or phone camera, and they go into every prompt. You can add words of your own

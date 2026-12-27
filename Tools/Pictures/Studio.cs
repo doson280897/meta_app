@@ -85,7 +85,6 @@ internal static class Studio
     public static string ModelTitle => Own?.Name ?? $"{ModelCatalog.ModelName} {ShortVersion}";
     private static string ModelKey => Own?.Path ?? Installed.Version;
     public static bool IsQwen => Own is { Kind: ModelKind.QwenImage };
-    public static bool IsPony => Own is { IsPony: true };
     private static bool UsesSnapshot => IsQwen && Sampling.Snapshot;
     private static bool IsFlux => Own is { Kind: ModelKind.Flux };
 
@@ -131,7 +130,6 @@ internal static class Studio
         (ModelKind.Flux, PartKind.Text) => ModelCatalog.FluxText.Name,
         (ModelKind.QwenImage, PartKind.Text) => QwenTextOf(own).Name,
         (ModelKind.QwenImage, _) => ModelCatalog.QwenDecoder.Name,
-        (ModelKind.StableDiffusionXL, _) => ModelCatalog.SdxlDecoder.Name,
         (_, PartKind.Text) => Installed.Text,
         _ => Installed.Decoder,
     });
@@ -212,7 +210,6 @@ internal static class Studio
         (ModelKind.Flux, PartKind.Text) => ModelCatalog.FluxText,
         (ModelKind.QwenImage, PartKind.Text) => QwenTextOf(own),
         (ModelKind.QwenImage, _) => ModelCatalog.QwenDecoder,
-        (ModelKind.StableDiffusionXL, _) => ModelCatalog.SdxlDecoder,
         (_, PartKind.Text) => offer?.Text,
         _ => offer?.Decoder,
     };
@@ -434,8 +431,8 @@ internal static class Studio
         StopDrawer(); // Both together need too much memory.
         await CheckPeopleAsync(idea, details, stop);
         var prompt = await PromptWriter.WriteAsync(idea, WriterProgram, WriterModel, !Installed.OnProcessor,
-            brief: Own is { Kind: ModelKind.StableDiffusion or ModelKind.StableDiffusionXL }, s => writer = s, stop, IsPony);
-        nobodyReal.Add((PonyPrompt.Split(idea).Positive, PonyPrompt.Split(PhotoDetails.AddTo(prompt, UsesSnapshot, IsPony)).Positive)); // The idea was checked, and the prompt comes from it.
+            brief: Own is { Kind: ModelKind.StableDiffusion or ModelKind.StableDiffusionXL }, s => writer = s, stop);
+        nobodyReal.Add((idea, PhotoDetails.AddTo(prompt, UsesSnapshot))); // The idea was checked, and the prompt comes from it.
         Written?.Invoke(prompt);
         return prompt;
     }
@@ -469,13 +466,11 @@ internal static class Studio
 
     public static Task DrawAsync(Order order) => RunAsync(StudioState.Starting, async stop =>
     {
-        order = order with { Prompt = PhotoDetails.AddTo(order.Prompt ?? await WriteCoreAsync(order.Idea, stop), UsesSnapshot, IsPony) };
-        // What follows after "NEGATIVE:" is kept out of the picture, so it isn't what the picture is about.
-        var (idea, prompt) = (PonyPrompt.Split(order.Idea).Positive, PonyPrompt.Split(order.Prompt).Positive);
-        Check(idea, prompt);
-        await CheckPeopleAsync(idea, prompt, stop);
+        var prompt = PhotoDetails.AddTo(order.Prompt ?? await WriteCoreAsync(order.Idea, stop), UsesSnapshot);
+        Check(order.Idea, prompt);
+        await CheckPeopleAsync(order.Idea, prompt, stop);
         var negative = UsesNegative(Sampling) ? order.Negative.Trim() : "";
-        if (!PromptGuard.AllowsNegative(negative, idea, prompt)) throw new EngineException(T("The negative prompt can't leave out adults here. Remove words such as \"adult\" or \"old\"."));
+        if (!PromptGuard.AllowsNegative(negative, order.Idea, prompt)) throw new EngineException(T("The negative prompt can't leave out adults here. Remove words such as \"adult\" or \"old\"."));
         order = order with { Negative = negative };
         if (UsesSnapshot && !Has(ModelCatalog.Snapshot.Name))
         {
@@ -484,22 +479,6 @@ internal static class Studio
         }
         for (var i = 0; i < order.Count; i++) await DrawOneAsync(order, prompt, order.Seed + i, i, stop);
     });
-
-    /// <summary>What the user doesn't want, and what the model itself must be kept from. Many models of others were made with sexual pictures, and show them without being asked.</summary>
-    private static string NegativeFor(Order order, string prompt)
-    {
-        if (!UsesNegative(Sampling)) return "";
-        var sexual = PromptGuard.IsForAdults(PonyPrompt.Split(order.Idea).Positive, prompt);
-        var written = PonyPrompt.Split(order.Prompt ?? "").Negative;
-        return string.Join(", ", new[]
-        {
-            order.Negative,
-            sexual ? PromptGuard.WithoutAdults(written) : written,
-            IsPony && written.Length == 0 ? PonyPrompt.UsualNegative : "",
-            PromptGuard.MustBeDecent(order.Idea, prompt) && Own is { Kind: ModelKind.StableDiffusion or ModelKind.StableDiffusionXL } ? "nsfw, nude" + (IsPony ? ", rating_explicit, rating_questionable" : "") : "",
-            sexual ? "child, teenager, underage, loli, shota" : "",
-        }.Where(text => text.Length > 0));
-    }
 
     private static async Task DrawOneAsync(Order order, string prompt, long seed, int index, CancellationToken stop)
     {
@@ -522,7 +501,7 @@ internal static class Studio
             using (var answer = await server.Client.PostAsJsonAsync("sdcpp/v1/img_gen", new
             {
                 // The engine would load any file that a prompt names between < and >.
-                prompt = prompt.Replace('<', ' '), negative_prompt = NegativeFor(order, prompt).Replace('<', ' '), lora = UsesSnapshot ? new[] { new { path = ModelCatalog.Snapshot.Name, multiplier = 1 } } : [],
+                prompt = prompt.Replace('<', ' '), negative_prompt = order.Negative.Replace('<', ' '), lora = UsesSnapshot ? new[] { new { path = ModelCatalog.Snapshot.Name, multiplier = 1 } } : [],
                 width = order.Width, height = order.Height, seed, batch_count = 1, output_format = "png", preview = "proj", preview_interval = 1, embed_image_metadata = true,
                 // This VAE needs so much memory for a whole picture that the graphics card stopped. Tiles take about 3 seconds.
                 vae_tiling_params = new { enabled = Own is { Kind: ModelKind.QwenImage or ModelKind.Flux } },
@@ -553,7 +532,7 @@ internal static class Studio
                 if (now.Status == "cancelled") throw new OperationCanceledException();
                 if (now.Status == "completed")
                 {
-                    var picture = await PictureLibrary.AddAsync(now.Image!, new("", order.Idea, order.Prompt ?? prompt, order.Width, order.Height, seed, now.Seconds, ModelTitle, DateTime.Now, order.Negative, sampling));
+                    var picture = await PictureLibrary.AddAsync(now.Image!, new("", order.Idea, prompt, order.Width, order.Height, seed, now.Seconds, ModelTitle, DateTime.Now, order.Negative, sampling));
                     if (pace.Measured)
                     {
                         Installed.Speed[key] = pace.Step / (order.Width * order.Height / 1e6);
@@ -598,7 +577,6 @@ internal static class Studio
                 null => new[] { "--diffusion-model", InFolder(Installed.Version), "--llm", InFolder(Installed.Text), "--vae", InFolder(Installed.Decoder) },
                 { Kind: ModelKind.Flux, Complete: false } own => ["--diffusion-model", own.Path, "--clip_l", PartPath(own, PartKind.Clip), "--t5xxl", PartPath(own, PartKind.Text), "--vae", PartPath(own, PartKind.Decoder)],
                 { Kind: ModelKind.ZImage or ModelKind.QwenImage } own => ["--diffusion-model", own.Path, "--llm", PartPath(own, PartKind.Text), "--vae", PartPath(own, PartKind.Decoder)],
-                { IsPony: true } own => ["-m", own.Path, "--vae", PartPath(own, PartKind.Decoder)],
                 { } own => ["-m", own.Path],
             },
             "--listen-ip", "127.0.0.1", "--listen-port", $"{port}", "--api-key", password, "--no-media-view",
