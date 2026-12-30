@@ -31,7 +31,7 @@ It can also use model files that are already on the PC, as `.safetensors` or `.g
 
 ## Code signing policy
 
-`Tooliko.exe` has no certificate that Windows knows yet, so Windows can warn about it when you start it for the first time. The project is preparing an application to SignPath Foundation, which signs open source programs. If it is accepted: free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+`Tooliko.exe` has no certificate that Windows knows yet, so Windows can warn about it when you start it for the first time. The project applied to SignPath Foundation, which signs open source programs, on 30 December 2026. If it is accepted: free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
 
 - Only the `Tooliko.exe` that GitHub built from the source code in this repository is signed.
 - Committers and reviewers: [doson280897](https://github.com/doson280897)
