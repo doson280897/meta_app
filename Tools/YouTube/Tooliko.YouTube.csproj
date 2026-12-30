@@ -1,6 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Raise this, describe the change in CHANGELOG.md beside it, and push to publish a new version of the tool. -->
+    <Version>1.0.0</Version>
+  </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../Web/Tooliko.Web.csproj" />
+    <ProjectReference Include="../../Web/Tooliko.Web.csproj" Private="false" ExcludeAssets="runtime" />
     <InternalsVisibleTo Include="Tooliko.Tests" />
   </ItemGroup>
 </Project>

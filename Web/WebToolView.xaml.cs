@@ -161,7 +161,7 @@ public partial class WebToolView : UserControl
             Close();
             startAgain = true;
         }
-        if (mine.CoreWebView2 is not { } page) return new(site.Name, F($"Opening {site.Name}…"), 0, End);
+        if (mine.CoreWebView2 is not { } page) return new() { Title = site.Name, Line = F($"Opening {site.Name}…"), Close = End };
         try
         {
             // A page that is busy doesn't answer. Then the next look tells more.
@@ -173,14 +173,17 @@ public partial class WebToolView : UserControl
             if (browser != mine) return null;
             var media = JsonSerializer.Deserialize<Media>(answer);
             if (media is null)
-                return new(site.Name, guest || site.SignedIn.Get() ? T("Nothing is playing") : T("Not signed in"), 0, End);
+                return new() { Title = site.Name, Line = guest || site.SignedIn.Get() ? T("Nothing is playing") : T("Not signed in"), Close = End };
             var time = media.Length > 0 ? $"{Format.Clock(media.At)} / {Format.Clock(media.Length)}" : Format.Clock(media.At);
-            return new(media.Title.Length > 0 ? media.Title : page.DocumentTitle, media.Artist.Length > 0 ? $"{time}  ·  {media.Artist}" : time,
-                media.Length > 0 ? media.At / media.Length : 0, End, Pause, media.Paused);
+            return new()
+            {
+                Title = media.Title.Length > 0 ? media.Title : page.DocumentTitle, Line = media.Artist.Length > 0 ? $"{time}  ·  {media.Artist}" : time,
+                Progress = media.Length > 0 ? media.At / media.Length : 0, Close = End, Pause = Pause, Paused = media.Paused,
+            };
         }
         catch (Exception error) when (error is COMException or InvalidOperationException or TimeoutException or JsonException)
         {
-            return browser == mine ? new(site.Name, "", 0, End) : null;
+            return browser == mine ? new() { Title = site.Name, Close = End } : null;
         }
 
         async Task Pause(bool pause)
@@ -378,6 +381,8 @@ public partial class WebToolView : UserControl
     private void GoToStart(object sender, RoutedEventArgs e) => browser?.CoreWebView2?.Navigate(site.Home);
 
     private void CloseClicked(object sender, RoutedEventArgs e) => Close();
+
+    internal void CloseForGood() => Close();
 
     private async void SignOut(object sender, RoutedEventArgs e)
     {

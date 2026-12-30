@@ -89,7 +89,11 @@ public partial class AlbumsView : UserControl
         Changed += ShowLanguage;
         _ = Task.Run(AlbumLibrary.Trim);
         ShowStart();
-        _ = AutoUpdate();
+        Loaded += (_, _) =>
+        {
+            AlbumsModule.Stopped = false;
+            _ = AutoUpdate();
+        };
     }
 
     /// <summary>Shows the texts again. Lines that are already in the log stay as they are.</summary>
@@ -112,13 +116,13 @@ public partial class AlbumsView : UserControl
 
     private void ShowOptions()
     {
-        CheckOnOpen.IsChecked = AppSettings.Current.CheckAlbumsOnOpen;
-        VideosItem.IsChecked = AppSettings.Current.DownloadVideos;
-        KeepLoadingItem.IsChecked = AppSettings.Current.KeepLoadingAlbums;
+        CheckOnOpen.IsChecked = AlbumSettings.Current.CheckAlbumsOnOpen;
+        VideosItem.IsChecked = AlbumSettings.Current.DownloadVideos;
+        KeepLoadingItem.IsChecked = AlbumSettings.Current.KeepLoadingAlbums;
         ShowPageSizes();
         ShowSpeeds();
         ShowLayout();
-        ShortNamesItem.IsChecked = AppSettings.Current.ShortAlbumNames;
+        ShortNamesItem.IsChecked = AlbumSettings.Current.ShortAlbumNames;
     }
 
     // ---- Opening pages

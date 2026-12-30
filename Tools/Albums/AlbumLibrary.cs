@@ -117,7 +117,7 @@ public static partial class AlbumLibrary
     public static IReadOnlyList<SavedSource> Recent =>
         [.. Sources.OrderByDescending(s => s.Pinned).ThenByDescending(s => s.Opened)];
     public static string DownloadFolder =>
-        AppSettings.Current.AlbumFolder is { Length: > 0 } chosen ? chosen : Path.Combine(AppInfo.DataFolder, "downloads");
+        AlbumSettings.Current.AlbumFolder is { Length: > 0 } chosen ? chosen : Path.Combine(AppInfo.DataFolder, "downloads");
 
     /// <summary>Raised when an album's download state changes.</summary>
     public static event Action<Uri>? AlbumChanged;
@@ -367,7 +367,7 @@ public static partial class AlbumLibrary
     /// <summary>Whether nothing is left to download, including videos when they are wanted.</summary>
     public static bool IsSaved(Uri album) => FindDownload(album) is { } found && IsComplete(found);
 
-    private static bool IsComplete(DownloadedAlbum album) => album.Complete && (album.Videos || !AppSettings.Current.DownloadVideos);
+    private static bool IsComplete(DownloadedAlbum album) => album.Complete && (album.Videos || !AlbumSettings.Current.DownloadVideos);
 
     /// <summary>For how many of these albums <see cref="IsSaved"/> is true. A list can have thousands, so this looks into the folder
     /// of the site once instead of asking Windows for each album.</summary>

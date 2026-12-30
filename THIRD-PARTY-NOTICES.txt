@@ -1,20 +1,20 @@
-Tooliko is under the MIT license, see LICENSE. Tooliko.exe also contains parts
-that others made. These are their licenses.
+Tooliko is under the MIT license, see LICENSE. Tooliko.exe and the tools that you
+download in it also contain parts that others made. These are their licenses.
 
 1. .NET and WPF (Microsoft and contributors): MIT license.
    Some files that Microsoft adds on Windows have other terms:
    - The .NET runtime in Tooliko.exe, PresentationNative_cor3.dll,
      vcruntime140_cor3.dll and wpfgfx_cor3.dll: .NET Library License,
      https://dotnet.microsoft.com/dotnet_library_license.htm
-   - D3DCompiler_47_cor3.dll, Microsoft.Windows.SDK.NET.dll and WinRT.Runtime.dll:
-     Windows SDK License, https://aka.ms/WinSDKLicenseURL
+   - D3DCompiler_47_cor3.dll, and in the tool Invoices Microsoft.Windows.SDK.NET.dll
+     and WinRT.Runtime.dll: Windows SDK License, https://aka.ms/WinSDKLicenseURL
    See https://github.com/dotnet/core/blob/main/license-information-windows.md
 2. Microsoft Edge WebView2 SDK (Microsoft): BSD license.
-3. PdfPig (UglyToad and contributors): Apache License 2.0.
+3. PdfPig (UglyToad and contributors), in the tool Invoices: Apache License 2.0.
 4. Parts of .NET that come from others: see the end of this file.
 
 Create Images downloads the following only when you ask for it. They aren't in
-Tooliko.exe, and each has a license of its own, shown on its page:
+Tooliko.exe or the tool, and each has a license of its own, shown on its page:
 stable-diffusion.cpp (MIT), llama.cpp (MIT) and the models you choose.
 
 The pictures in App/themes were made with Create Images and the model Z-Image

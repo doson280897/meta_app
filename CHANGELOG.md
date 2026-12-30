@@ -2,6 +2,22 @@
 
 The app shows the part of the newest version in its update window.
 
+## 0.3.0
+
+- **Only the tools you need:** Tooliko now comes without tools. Choose them in the new Tool library, where you download, update and remove each one by itself
+- **After this update,** the main page offers the tools you used before with one button. Your settings, sign-ins, albums and files are still there
+- **Small updates:** a new version of a tool is usually less than 1 MB, and the app itself is about 37 MB smaller. A number beside Tool library tells you when a tool has an update
+- **Your own groups:** let Tooliko group the tools, or choose "My groups" and drag tools and whole groups to where you want them. Drop a tool on an empty place for a new group with a name and symbol of your own. A right click does the same without dragging
+- **Checked before use:** every tool is signed like the app, and is checked again each time before it starts
+
+### Tiếng Việt
+
+- **Chỉ tải công cụ bạn cần:** Tooliko nay không kèm sẵn công cụ nào. Bạn chọn trong Kho công cụ mới, nơi có thể tải, cập nhật và gỡ từng công cụ riêng
+- **Sau lần cập nhật này,** trang chính sẽ gợi ý tải lại những công cụ bạn đã dùng chỉ với một nút. Cài đặt, đăng nhập, album và file của bạn vẫn còn nguyên
+- **Cập nhật nhẹ hơn:** bản mới của một công cụ thường chưa tới 1 MB, còn bản thân ứng dụng nhỏ hơn khoảng 37 MB. Con số cạnh Kho công cụ cho biết có công cụ cần cập nhật
+- **Nhóm theo ý bạn:** để Tooliko tự nhóm, hoặc chọn "Nhóm của tôi" rồi kéo thả công cụ và cả nhóm tới chỗ bạn muốn. Thả công cụ vào chỗ trống để tạo nhóm mới với tên và biểu tượng riêng. Bấm chuột phải cũng làm được mà không cần kéo
+- **Kiểm tra trước khi dùng:** mỗi công cụ đều được ký như ứng dụng, và được kiểm tra lại mỗi lần trước khi chạy
+
 ## 0.2.19
 
 - **A new name:** Meta App is now called Tooliko. Your settings, sign-ins, downloads and backups stay as they are

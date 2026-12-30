@@ -15,7 +15,7 @@ public static partial class ShortName
     private static partial Regex Break();
 
     /// <summary>The name to show, as the user chose in the menu.</summary>
-    public static string Show(string title, Uri address) => Core.AppSettings.Current.ShortAlbumNames ? From(title, address) : title;
+    public static string Show(string title, Uri address) => AlbumSettings.Current.ShortAlbumNames ? From(title, address) : title;
 
     public static string From(string title, Uri address)
     {

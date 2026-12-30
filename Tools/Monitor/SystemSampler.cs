@@ -96,7 +96,7 @@ public static class SystemSampler
                 {
                     if (!token.IsCancellationRequested) listeners?.Invoke(update);
                 });
-                await Task.Delay(TimeSpan.FromSeconds(AppSettings.Current.Monitor.IntervalSeconds), token);
+                await Task.Delay(TimeSpan.FromSeconds(MonitorSettings.Current.IntervalSeconds), token);
             }
         }
         catch (OperationCanceledException) { }

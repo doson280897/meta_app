@@ -16,7 +16,7 @@ public partial class AlbumsView
     private static readonly int[] PageSizes = [5, 10, 15, 20, 25, 30, 50, 100];
     private readonly Button[] numbers = new Button[7];
     private Button previous = null!, following = null!;
-    private static int PerPage => AppSettings.Current.AlbumsPerPage;
+    private static int PerPage => AlbumSettings.Current.AlbumsPerPage;
     private static int PageCount(OpenPage page) => Math.Max(1, (page.Data.Albums.Count + PerPage - 1) / PerPage);
 
     private void BuildPager()
@@ -57,7 +57,7 @@ public partial class AlbumsView
         if (filling || PageSize.SelectedItem is not int size || size == PerPage) return;
         // Stay at the same albums.
         var first = (current?.Index ?? 0) * PerPage;
-        AppSettings.Current.AlbumsPerPage = size;
+        AlbumSettings.Current.AlbumsPerPage = size;
         AppSettings.Current.SaveSoon();
         if (current is not null) current.Index = first / size;
         ShowGrid();
@@ -205,12 +205,12 @@ public partial class AlbumsView
     /// <summary>Loads the rest of a list, page by page, for as long as it is open.</summary>
     private async Task KeepLoading(OpenPage page)
     {
-        if (page.Loading || page.Failed || page.Data.InsideAlbum || !page.ShowAlbums || page.Data.Next is null || !AppSettings.Current.KeepLoadingAlbums) return;
+        if (page.Loading || page.Failed || page.Data.InsideAlbum || !page.ShowAlbums || page.Data.Next is null || !AlbumSettings.Current.KeepLoadingAlbums) return;
         page.Loading = true;
         if (page == current) ShowCounts();
         int failures = 0, pages = 0;
         // It continues while the user looks at an album from the list.
-        bool Wanted() => AppSettings.Current.KeepLoadingAlbums && !page.Data.Removed && !page.Failed
+        bool Wanted() => AlbumSettings.Current.KeepLoadingAlbums && !page.Data.Removed && !page.Failed
             && page.Data.Next is not null && (page == current || history.Contains(page));
         while (Wanted() && pages < MostPagesByItself)
         {

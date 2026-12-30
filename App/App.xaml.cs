@@ -22,13 +22,18 @@ public partial class App : Application
             Shutdown();
             return;
         }
-        ToolCatalog.Load();
         AppSettings.Load();
+#if DEBUG
+        DevelopmentTools.Load();
+#else
+        ToolStore.Main.Load();
+#endif
         Texts.Use(AppSettings.Current.Language);
         Appearance.Start();
         new MainWindow().Show();
         _ = AppUpdate.CleanUpAsync();
         UpdateWatch.Start();
+        _ = ToolStore.Main.CleanUpAsync();
     }
 
     private static void Tell()

@@ -26,10 +26,10 @@ public partial class ReportView : UserControl
     {
         InitializeComponent();
         InvoiceSource.AcceptDrops(this);
-        EachSheet.IsChecked = AppSettings.Current.SheetPerInvoice;
+        EachSheet.IsChecked = InvoiceSettings.Current.SheetPerInvoice;
         EachSheet.Click += (_, _) =>
         {
-            AppSettings.Current.SheetPerInvoice = EachSheet.IsChecked == true;
+            InvoiceSettings.Current.SheetPerInvoice = EachSheet.IsChecked == true;
             AppSettings.Current.SaveSoon();
         };
         InvoiceSession.Changed += async () => await Build();
@@ -58,7 +58,7 @@ public partial class ReportView : UserControl
         if (InvoiceSession.IsLoading) return;
         // The choice is only for these files. Another time it could hide invoices without anyone noticing.
         if (InvoiceSession.Files.Count == 0) LeaveOut.IsChecked = false;
-        var (number, files, own, leaveOut) = (++build, InvoiceSession.Files, AppSettings.Current.OwnTaxCode, LeaveOut.IsChecked == true);
+        var (number, files, own, leaveOut) = (++build, InvoiceSession.Files, InvoiceSettings.Current.OwnTaxCode, LeaveOut.IsChecked == true);
         var made = await Task.Run(() => InvoiceReport.Create(files, own, InvoiceMemory.InExcel, leaveOut));
         if (number != build) return;
         report = made;
@@ -178,7 +178,7 @@ public partial class ReportView : UserControl
     private void CompanyChanged(object sender, SelectionChangedEventArgs e)
     {
         if (filling || Company.SelectedItem is not ComboBoxItem { Tag: string code }) return;
-        AppSettings.Current.OwnTaxCode = code;
+        InvoiceSettings.Current.OwnTaxCode = code;
         AppSettings.Current.SaveSoon();
         _ = Build();
     }
@@ -193,8 +193,8 @@ public partial class ReportView : UserControl
 
     // ---- Columns
 
-    private static IReadOnlyList<string> Default => AppSettings.Current.InvoiceDefaultColumns is { Count: > 0 } columns ? columns : InvoiceReport.DefaultColumns;
-    private static List<string> Selected => AppSettings.Current.InvoiceColumns is { Count: > 0 } columns ? columns : [.. Default];
+    private static IReadOnlyList<string> Default => InvoiceSettings.Current.InvoiceDefaultColumns is { Count: > 0 } columns ? columns : InvoiceReport.DefaultColumns;
+    private static List<string> Selected => InvoiceSettings.Current.InvoiceColumns is { Count: > 0 } columns ? columns : [.. Default];
 
     private void ShowColumns()
     {
@@ -202,7 +202,7 @@ public partial class ReportView : UserControl
         Chosen.ItemsSource = chosen.Select(c => new ColumnLine(c, InvoiceReport.LabelOf(c))).ToList();
         ChosenTitle.Text = F($"{chosen.Count} columns");
         var changed = !chosen.SequenceEqual(Default);
-        var own = AppSettings.Current.InvoiceDefaultColumns is { Count: > 0 };
+        var own = InvoiceSettings.Current.InvoiceDefaultColumns is { Count: > 0 };
         DefaultBar.Visibility = changed || own ? Visibility.Visible : Visibility.Collapsed;
         DefaultText.Text = changed ? T("Changed from your default") : T("These are your default columns");
         UseDefaultButton.Visibility = SaveDefaultButton.Visibility = changed ? Visibility.Visible : Visibility.Collapsed;
@@ -218,7 +218,7 @@ public partial class ReportView : UserControl
 
     private void Use(List<string>? columns, IReadOnlyCollection<string> select)
     {
-        AppSettings.Current.InvoiceColumns = columns;
+        InvoiceSettings.Current.InvoiceColumns = columns;
         AppSettings.Current.SaveSoon();
         ShowColumns();
         foreach (ColumnLine line in Chosen.Items)
@@ -260,13 +260,13 @@ public partial class ReportView : UserControl
 
     private void SaveDefault(object sender, RoutedEventArgs e)
     {
-        AppSettings.Current.InvoiceDefaultColumns = Selected.SequenceEqual(InvoiceReport.DefaultColumns) ? null : [.. Selected];
+        InvoiceSettings.Current.InvoiceDefaultColumns = Selected.SequenceEqual(InvoiceReport.DefaultColumns) ? null : [.. Selected];
         Use(null, []);
     }
 
     private void UseOriginal(object sender, RoutedEventArgs e)
     {
-        AppSettings.Current.InvoiceDefaultColumns = null;
+        InvoiceSettings.Current.InvoiceDefaultColumns = null;
         Use(null, []);
     }
     private void SearchChanged(object sender, TextChangedEventArgs e)

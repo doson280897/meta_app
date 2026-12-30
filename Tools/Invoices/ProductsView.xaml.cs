@@ -51,7 +51,7 @@ public partial class ProductsView : UserControl
 
     private void ShowSettings()
     {
-        var (group, fold) = (!AppSettings.Current.ProductsInOneList, AppSettings.Current.ProductsFolded);
+        var (group, fold) = (!InvoiceSettings.Current.ProductsInOneList, InvoiceSettings.Current.ProductsFolded);
         (GroupButton.IsChecked, FoldButton.IsChecked) = (group, fold);
     }
 
@@ -128,9 +128,9 @@ public partial class ProductsView : UserControl
         clickedInSearch.Clear();
         // While searching, "only invoices" folds what was found.
         if (words.Length > 0 && FoldButton.IsChecked == true) clickedInSearch.UnionWith(found.Select(r => r.Group.File));
-        if (AppSettings.Current.ProductsFolded != (FoldButton.IsChecked == true))
+        if (InvoiceSettings.Current.ProductsFolded != (FoldButton.IsChecked == true))
         {
-            AppSettings.Current.ProductsFolded = FoldButton.IsChecked == true;
+            InvoiceSettings.Current.ProductsFolded = FoldButton.IsChecked == true;
             AppSettings.Current.SaveSoon();
         }
         Filter();
@@ -164,8 +164,8 @@ public partial class ProductsView : UserControl
 
     private void GroupChanged(object sender, RoutedEventArgs e)
     {
-        if (AppSettings.Current.ProductsInOneList == !IsGrouped) return;
-        AppSettings.Current.ProductsInOneList = !IsGrouped;
+        if (InvoiceSettings.Current.ProductsInOneList == !IsGrouped) return;
+        InvoiceSettings.Current.ProductsInOneList = !IsGrouped;
         AppSettings.Current.SaveSoon();
         ShowRows();
     }
@@ -197,7 +197,7 @@ public partial class ProductsView : UserControl
 
     // ---- Columns
 
-    private static List<string> Chosen => AppSettings.Current.ProductColumns is { Count: > 0 } columns ? columns : [.. ProductColumns.Default];
+    private static List<string> Chosen => InvoiceSettings.Current.ProductColumns is { Count: > 0 } columns ? columns : [.. ProductColumns.Default];
 
     private void ShowColumns()
     {
@@ -237,10 +237,10 @@ public partial class ProductsView : UserControl
 
     private void Use(List<string>? columns)
     {
-        AppSettings.Current.ProductColumns = columns is null || columns.SequenceEqual(ProductColumns.Default) ? null : columns;
+        InvoiceSettings.Current.ProductColumns = columns is null || columns.SequenceEqual(ProductColumns.Default) ? null : columns;
         AppSettings.Current.SaveSoon();
         ShowColumns();
-        OriginalButton.IsEnabled = AppSettings.Current.ProductColumns is not null;
+        OriginalButton.IsEnabled = InvoiceSettings.Current.ProductColumns is not null;
     }
 
     private void ShowChoices()
@@ -250,7 +250,7 @@ public partial class ProductsView : UserControl
         Fill(InvoiceChoices, ProductColumns.OfInvoice);
         Fill(OtherChoices, others);
         OtherTitle.Visibility = others.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        OriginalButton.IsEnabled = AppSettings.Current.ProductColumns is not null;
+        OriginalButton.IsEnabled = InvoiceSettings.Current.ProductColumns is not null;
 
         void Fill(Panel panel, IReadOnlyList<string> columns)
         {
@@ -298,7 +298,7 @@ public partial class ProductsView : UserControl
     private void Reordered(object? sender, DataGridColumnEventArgs e)
     {
         var order = Products.Columns.OrderBy(c => c.DisplayIndex).Select(c => c.SortMemberPath).Where(Chosen.Contains).ToList();
-        AppSettings.Current.ProductColumns = order.SequenceEqual(ProductColumns.Default) ? null : order;
+        InvoiceSettings.Current.ProductColumns = order.SequenceEqual(ProductColumns.Default) ? null : order;
         AppSettings.Current.SaveSoon();
     }
 

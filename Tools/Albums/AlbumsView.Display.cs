@@ -63,7 +63,7 @@ public partial class AlbumsView
     }
 
     private void ShowStartInfo() => PageInfo.Text = AlbumDownloader.Count(AlbumLibrary.Recent.Count, "saved page")
-        + (!AppSettings.Current.CheckAlbumsOnOpen ? "" : AlbumLibrary.Recent.Count(s => AutoOf(s.Address).Busy) is > 0 and var busy
+        + (!AlbumSettings.Current.CheckAlbumsOnOpen ? "" : AlbumLibrary.Recent.Count(s => AutoOf(s.Address).Busy) is > 0 and var busy
             ? F($"  ·  updating {busy}") : T("  ·  updated automatically"));
 
     /// <summary>Something the user must see. The start page has no log, so it is shown below the address.</summary>
@@ -108,7 +108,7 @@ public partial class AlbumsView
         return Math.Clamp((Grid.ActualHeight / fit - Text) / Math.Max(1, GridWidth / Math.Max(1, columns) - Around), 0.78, 1.25);
     }
 
-    private static AlbumLayout Layout => AppSettings.Current.AlbumLayout;
+    private static AlbumLayout Layout => AlbumSettings.Current.AlbumLayout;
 
     private void ShowLayouts(object sender, RoutedEventArgs e)
     {
@@ -125,7 +125,7 @@ public partial class AlbumsView
 
     private void SetLayout(AlbumLayout layout)
     {
-        AppSettings.Current.AlbumLayout = layout;
+        AlbumSettings.Current.AlbumLayout = layout;
         AppSettings.Current.SaveSoon();
         ShowLayout();
         ShowGrid();
@@ -158,7 +158,7 @@ public partial class AlbumsView
                 Badge = () => Now(s) is var s2 && AlbumLibrary.CountNotDownloaded(s2.New) is > 0 and var count ? F($"{count} new")
                     : s2.Updated.Count(a => !AlbumLibrary.IsSaved(a)) is > 0 and var updated ? F($"{updated} updated")
                     : s2.Albums > 0 ? AlbumDownloader.Count(s2.Albums, "album") : AlbumDownloader.Count(s2.Images, "image"),
-                State = AppSettings.Current.CheckAlbumsOnOpen ? () => AutoOf(s.Address).Text() : null,
+                State = AlbumSettings.Current.CheckAlbumsOnOpen ? () => AutoOf(s.Address).Text() : null,
                 FullTitle = s.Title,
                 Layout = Layout,
                 Shape = Layout == AlbumLayout.Grid ? 1 : 0.78,

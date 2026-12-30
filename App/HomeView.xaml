@@ -87,9 +87,9 @@
                            Foreground="{DynamicResource MutedBrush}" RenderTransformOrigin="0.5,0.5">
                   <TextBlock.RenderTransform><RotateTransform x:Name="Turn" Angle="-90" /></TextBlock.RenderTransform>
                 </TextBlock>
-                <TextBlock Text="{Binding Group.Icon}" Style="{StaticResource Glyph}" FontSize="15" Margin="0,0,10,0" />
-                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <TextBlock Text="{Binding Count}" Style="{StaticResource Muted}" FontSize="13" Margin="10,1,0,0" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Icon}" Style="{StaticResource Glyph}" FontSize="15" Margin="0,0,10,0" />
+                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Static app:LessConverter.Instance}, ConverterParameter=98}" />
+                <TextBlock Text="{Binding Tools.Count}" Style="{StaticResource Muted}" FontSize="13" Margin="10,1,0,0" VerticalAlignment="Center" />
               </DockPanel>
             </Border>
             <ControlTemplate.Triggers>
@@ -107,6 +107,33 @@
                     <DoubleAnimation Storyboard.TargetName="Turn" Storyboard.TargetProperty="Angle" To="-90" Duration="0:0:0.15" />
                   </Storyboard></BeginStoryboard>
                 </Trigger.ExitActions>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <!-- One of two ways to group, side by side. -->
+    <Style x:Key="Segment" TargetType="RadioButton">
+      <Setter Property="GroupName" Value="Grouping" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+      <Setter Property="Foreground" Value="{DynamicResource MutedBrush}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Back" CornerRadius="6" Padding="10,0" Height="26" Background="Transparent">
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="{TemplateBinding Tag}" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" />
+                <ContentPresenter x:Name="Label" Margin="7,0,0,0" VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="Content" Value="{x:Null}"><Setter TargetName="Label" Property="Visibility" Value="Collapsed" /></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" /></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Back" Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -162,8 +189,17 @@
         <TextBlock Text="{c:Tr 'All tools'}" Style="{StaticResource PageTitle}" Margin="0" />
       </StackPanel>
     </DockPanel>
-    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-      <Button x:Name="FoldButton" DockPanel.Dock="Right" VerticalAlignment="Top" Margin="8,1,0,0" Click="FoldAll" Content="{c:Tr 'Collapse all'}" Style="{StaticResource QuietButton}" />
+    <DockPanel x:Name="TypeBar" DockPanel.Dock="Top" Margin="0,0,0,12">
+      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="8,0,0,0">
+        <Button x:Name="NewGroupButton" Style="{StaticResource QuietButton}" Click="AddGroup" ToolTip="{c:Tr 'New group'}" AutomationProperties.Name="{c:Tr 'New group'}" />
+        <Button x:Name="FoldButton" Style="{StaticResource QuietButton}" Click="FoldAll" />
+        <Border CornerRadius="8" Padding="2" Margin="6,0,0,0" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+          <StackPanel Orientation="Horizontal">
+            <RadioButton x:Name="AutoButton" Style="{StaticResource Segment}" Tag="&#xE8FD;" ToolTip="{c:Tr 'Group by type'}" AutomationProperties.Name="{c:Tr 'Group by type'}" />
+            <RadioButton x:Name="OwnButton" Style="{StaticResource Segment}" Tag="&#xE7C2;" ToolTip="{c:Tr 'My own groups: drag tools where you want them'}" AutomationProperties.Name="{c:Tr 'My groups'}" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
       <ScrollViewer x:Name="TypeLine" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,0,0,-8" PreviewMouseWheel="ScrollTypes">
         <WrapPanel x:Name="Types" />
       </ScrollViewer>
@@ -182,11 +218,40 @@
       <StackPanel x:Name="Nothing" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center">
         <TextBlock x:Name="NothingText" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"
                    AutomationProperties.LiveSetting="Polite" />
-        <Button Content="{c:Tr 'Show all tools'}" Width="136" Margin="0,14,0,0" HorizontalAlignment="Center" Click="ShowEverything" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
+          <Button Content="{c:Tr 'Show all tools'}" Click="ShowEverything" />
+          <Button Content="{c:Tr 'Tool library'}" Tag="&#xEA86;" Margin="8,0,0,0" Click="OpenLibrary" />
+        </StackPanel>
+      </StackPanel>
+      <!-- When there are no tools on this PC. -->
+      <StackPanel x:Name="Empty" Visibility="Collapsed" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440">
+        <Border Style="{StaticResource IconTile}" Width="64" Height="64" CornerRadius="16" HorizontalAlignment="Center">
+          <TextBlock Text="&#xEA86;" Style="{StaticResource Glyph}" FontSize="28" />
+        </Border>
+        <TextBlock x:Name="EmptyTitle" FontFamily="{StaticResource DisplayFont}" FontSize="20" FontWeight="SemiBold" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,16,0,0" />
+        <TextBlock x:Name="EmptyText" Style="{StaticResource Muted}" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,6,0,0" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+          <Button x:Name="ChooseButton" Content="{c:Tr 'Choose tools'}" Click="OpenLibrary" />
+          <Button x:Name="UsedButton" Style="{StaticResource PrimaryButton}" Tag="&#xE896;" Margin="8,0,0,0" Click="DownloadUsed" />
+        </StackPanel>
       </StackPanel>
     </Grid>
   </DockPanel>
   <!-- In front of everything, but only its bubbles and popups take clicks. -->
   <app:RunningTools x:Name="Running" />
+  <Border x:Name="NewGroupPlace" IsHitTestVisible="False" Visibility="Collapsed" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,18" CornerRadius="14" Padding="26,16"
+          BorderThickness="1.5" BorderBrush="{DynamicResource ControlStrongStrokeColorDefaultBrush}" Background="{DynamicResource SolidBackgroundFillColorBaseBrush}">
+    <StackPanel Orientation="Horizontal">
+      <TextBlock Text="&#xE710;" Style="{StaticResource Glyph}" FontSize="14" />
+      <TextBlock Text="{c:Tr 'Drop here for a new group'}" Style="{StaticResource Body}" Margin="10,0,0,0" VerticalAlignment="Center" />
+    </StackPanel>
+  </Border>
+  <!-- What moves with the mouse, and where it would go. -->
+  <Canvas x:Name="DragLayer" IsHitTestVisible="False" Visibility="Collapsed">
+    <Border x:Name="DropLine" Height="3" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" />
+    <Image x:Name="Ghost" Opacity="0.92" Stretch="Fill">
+      <Image.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="5" Direction="270" Opacity="0.35" /></Image.Effect>
+    </Image>
+  </Canvas>
   </Grid>
 </UserControl>

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <!-- Raise this and push to publish a new version. -->
-    <Version>0.2.19</Version>
+    <Version>0.3.0</Version>
     <OutputType>WinExe</OutputType>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -12,17 +12,10 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Core/Tooliko.Core.csproj" />
-    <!-- One DLL for each tool. They are listed in ToolCatalog.cs. -->
-    <ProjectReference Include="../Tools/Monitor/Tooliko.Monitor.csproj" />
-    <ProjectReference Include="../Tools/Albums/Tooliko.Albums.csproj" />
-    <ProjectReference Include="../Tools/Invoices/Tooliko.Invoices.csproj" />
-    <ProjectReference Include="../Tools/Pictures/Tooliko.Pictures.csproj" />
-    <ProjectReference Include="../Tools/YouTube/Tooliko.YouTube.csproj" />
-    <ProjectReference Include="../Tools/NhacCuaTui/Tooliko.NhacCuaTui.csproj" />
-  </ItemGroup>
-  <ItemGroup>
-    <!-- Only used for scanned invoices. Left out of the compiling, which makes the exe smaller. -->
-    <PublishReadyToRunExclude Include="Microsoft.Windows.SDK.NET.dll;WinRT.Runtime.dll" />
+    <!-- Shows web pages, for the tools that need it. -->
+    <ProjectReference Include="../Web/Tooliko.Web.csproj" />
+    <!-- The app has no tools in itself, they are downloaded. Only while developing, they are built along and used from their folders. -->
+    <ProjectReference Include="../Tools/*/*.csproj" Condition="'$(Configuration)' == 'Debug'" ReferenceOutputAssembly="false" SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
   <!-- The browser part brings descriptions for programmers and a DLL for another kind of window. The app needs neither. -->
   <Target Name="LeaveOutUnusedFiles" AfterTargets="ResolveReferences;ComputeResolvedFilesToPublishList">

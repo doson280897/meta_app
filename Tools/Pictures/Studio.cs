@@ -461,7 +461,7 @@ internal static class Studio
     private static void Check(params string?[] texts)
     {
         if (!PromptGuard.Allows(texts)) throw new EngineException(T("Sexual content with anyone under 18 is always blocked, also with the 18+ switch on."));
-        if (!AppSettings.Current.IsAdult && PromptGuard.IsForAdults(texts)) throw new EngineException(T("Sexual content is off. If you are 18 or older, you can turn it on with the switch above the Create button."));
+        if (!PictureSettings.Current.IsAdult && PromptGuard.IsForAdults(texts)) throw new EngineException(T("Sexual content is off. If you are 18 or older, you can turn it on with the switch above the Create button."));
     }
 
     public static Task DrawAsync(Order order) => RunAsync(StudioState.Starting, async stop =>

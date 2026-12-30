@@ -5,12 +5,12 @@ namespace Tooliko.Core;
 
 /// <summary>
 /// Versions are signed on a PC of the developer with sign.ps1. The key never leaves that PC, so somebody who gets into the GitHub account
-/// can publish a file, but this app doesn't install it.
+/// can publish a file, but this app doesn't install it. The list of tools is signed in the same way.
 /// </summary>
 public static class UpdateSignature
 {
     /// <summary>The public half of the key of each PC that may sign, made with "sign.ps1 -NewKey".</summary>
-    private static readonly string[] Keys =
+    internal static readonly string[] Keys =
     [
         "yE/hjrI+6ePbV30YH/6n5ft8Bm6W561OcGRnJJPuORxZpbvjUUqr8lcDilk/kxhypx1SN4heGdFWHrQ3k0KYzg==",
     ];
@@ -20,11 +20,13 @@ public static class UpdateSignature
 
     public static bool IsValid(Version version, long size, string sha256, string signature) => IsValid(version, size, sha256, signature, Keys);
 
-    internal static bool IsValid(Version version, long size, string sha256, string signature, IEnumerable<string> keys)
+    internal static bool IsValid(Version version, long size, string sha256, string signature, IEnumerable<string> keys) => IsSigned(Encoding.UTF8.GetBytes(TextOf(version, size, sha256)), signature, keys);
+
+    internal static bool IsSigned(byte[] text, string signature, IEnumerable<string> keys)
     {
         try
         {
-            var (text, signed) = (Encoding.UTF8.GetBytes(TextOf(version, size, sha256)), Convert.FromBase64String(signature.Trim()));
+            var signed = Convert.FromBase64String(signature.Trim());
             return keys.Any(key =>
             {
                 var point = Convert.FromBase64String(key);

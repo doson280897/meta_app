@@ -1,4 +1,5 @@
-# Publishes a release when <Version> in App/Tooliko.csproj is higher than the newest release.
+# Publishes a release of the app when <Version> in App/Tooliko.csproj is higher than the newest release, and the tools whose <Version> is new.
+# The tools are all in one release that is called "tools". Nothing is used by the app until sign.ps1 has signed it.
 # Other pushes end after the version check. Started by hand, it only tries the build. The exe is then kept on the page of the run for 3 days.
 name: Release
 
@@ -37,11 +38,52 @@ jobs:
           "Version in the code: $version, newest release: $newest, publish: $new" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
           "version=$version" >> $env:GITHUB_OUTPUT
           "new=$("$new".ToLower())" >> $env:GITHUB_OUTPUT
+          "newest=$newest" >> $env:GITHUB_OUTPUT
+
+          # The tools have versions of their own. The first line of the list is its signature.
+          $published = @()
+          $assets = (gh release view tools --json assets 2>$null | ConvertFrom-Json).assets.name
+          if ($assets -contains 'tools.list') {
+            gh release download tools --pattern tools.list --dir $env:RUNNER_TEMP
+            if ($LASTEXITCODE) { throw "The list of tools can't be read" }
+            $published = (Get-Content "$env:RUNNER_TEMP/tools.list" -Encoding utf8 | Select-Object -Skip 1 | Out-String | ConvertFrom-Json).Packages
+            "list=$env:RUNNER_TEMP\tools.list" >> $env:GITHUB_OUTPUT
+          }
+          $changed = Get-ChildItem Tools/*/Tooliko.*.csproj | ForEach-Object {
+            $id = $_.BaseName -replace '^Tooliko\.'
+            $own = "$(([xml](Get-Content $_ -Raw)).Project.PropertyGroup.Version)".Trim()
+            if (($published | Where-Object Id -eq $id).Version -ne $own) { "$id $own" }
+          }
+          "Tools to publish: $(if ($changed) { $changed -join ', ' } else { 'none' })" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+          "tools=$("$([bool]$changed)".ToLower())" >> $env:GITHUB_OUTPUT
+          $global:LASTEXITCODE = 0
 
       - uses: actions/setup-dotnet@v6
-        if: steps.version.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
+        if: steps.version.outputs.new == 'true' || steps.version.outputs.tools == 'true' || github.event_name == 'workflow_dispatch'
         with:
           dotnet-version: 10.0.x
+
+      - name: Build the tools
+        if: steps.version.outputs.tools == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          LIST: ${{ steps.version.outputs.list }}
+        run: |
+          if ($env:LIST) { ./build-tools.bat $env:LIST } else { ./build-tools.bat }
+          if ($LASTEXITCODE) { throw "The tools couldn't be built" }
+          # sign.ps1 looks for this line.
+          "tools.json: $((Get-Item dist/tools/tools.json).Length) bytes, sha256 $((Get-FileHash dist/tools/tools.json -Algorithm SHA256).Hash.ToLower())" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+
+      # An update of the app must not break the tools that people have, and the other way round.
+      - name: Check that the app and the tools fit together
+        if: steps.version.outputs.new == 'true' || steps.version.outputs.tools == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          LIST: ${{ steps.version.outputs.list }}
+          NEWEST: ${{ steps.version.outputs.newest }}
+          APP: ${{ steps.version.outputs.new }}
+          TOOLS: ${{ steps.version.outputs.tools }}
+        run: |
+          git fetch --quiet --depth 1 origin "refs/tags/v${env:NEWEST}:refs/tags/v$env:NEWEST"
+          ./Pack/check.ps1 -App:($env:APP -eq 'true') -Tools:($env:TOOLS -eq 'true') -List $env:LIST -Newest "v$env:NEWEST"
 
       - name: Build
         if: steps.version.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
@@ -74,7 +116,20 @@ jobs:
           path: |
             dist/Tooliko.exe
             dist/Tooliko.pieces
+            dist/tools
           retention-days: 3
+
+      - name: Publish the tools
+        if: steps.version.outputs.tools == 'true' && github.event_name == 'push'
+        run: |
+          gh release view tools *> $null
+          if ($LASTEXITCODE) {
+            # Not a version of the app, so it must never count as the newest release.
+            gh release create tools --prerelease --target $env:GITHUB_SHA --title "Tools" --notes "The tools that Tooliko downloads. Get the app from the [newest release](https://github.com/$env:GH_REPO/releases/latest) and choose your tools there."
+            if ($LASTEXITCODE) { throw "The release for the tools couldn't be made" }
+          }
+          $files = @(Get-ChildItem dist/tools/files -File | ForEach-Object FullName) + 'dist/tools/tools.json'
+          gh release upload tools @files --clobber
 
       - name: Publish
         if: steps.version.outputs.new == 'true' && github.event_name == 'push'

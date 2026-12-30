@@ -5,7 +5,6 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Tooliko.Core;
-using Tooliko.Tools.Invoices;
 using Microsoft.Win32;
 using static Tooliko.Core.Texts;
 
@@ -47,8 +46,8 @@ public partial class SettingsView : UserControl
         MatchSwitch.IsChecked = settings.MatchScreen;
         MatchSwitch.Checked += (_, _) => UseMatch(true);
         MatchSwitch.Unchecked += (_, _) => UseMatch(false);
-        InvoiceMemory.Changed += ShowMemory;
-        ShowMemory();
+        ToolModules.Changed += ShowToolCards;
+        ShowToolCards();
         EffectsSwitch.Checked += (_, _) => Effects.Set(true);
         EffectsSwitch.Unchecked += (_, _) => Effects.Set(false);
         if (!SystemParameters.ClientAreaAnimation)
@@ -56,23 +55,28 @@ public partial class SettingsView : UserControl
         AppSettings.Replaced += ShowLook;
     }
 
-    private void ShowMemory()
+    private readonly Dictionary<ToolModule, UserControl?> toolCards = [];
+
+    /// <summary>What the tools on this PC add to this page.</summary>
+    private void ShowToolCards()
     {
-        var count = InvoiceMemory.Count;
-        Set(MemoryText, TextBlock.TextProperty, () => count == 1 ? T("1 invoice") : F($"{count:N0} invoices"));
-        ForgetButton.IsEnabled = count > 0;
+        ToolCards.Children.Clear();
+        foreach (var module in ToolModules.All)
+        {
+            if (!toolCards.TryGetValue(module, out var card))
+            {
+                try { card = module.CreateSettings(); }
+                catch (Exception e) { ErrorLog.Write(e, $"{module.Title} has no settings now"); } // The other options still have to work.
+                toolCards[module] = card;
+            }
+            if (card is not null) ToolCards.Children.Add(card);
+        }
     }
 
     private static void UseMatch(bool on)
     {
         AppSettings.Current.MatchScreen = on;
         AppSettings.Current.SaveSoon();
-    }
-
-    private async void ForgetInvoices(object sender, RoutedEventArgs e)
-    {
-        if (MessageBox.Show(Window.GetWindow(this)!, T("Forget which invoices were renamed and saved to Excel? The files themselves stay. You won't be told anymore when one of these invoices comes back."),
-            T("Remembered invoices"), MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK) await InvoiceMemory.ForgetAsync();
     }
 
     /// <summary>Selects what came from a backup.</summary>
@@ -169,7 +173,9 @@ public partial class SettingsView : UserControl
                 T("Restore backup"), MessageBoxButton.OKCancel, MessageBoxImage.Question);
             if (answer != MessageBoxResult.OK) return () => T("Nothing was changed.");
             await backup.RestoreAsync();
-            return () => F($"Restored the backup from {backup.Info.Created:g}, with {pages()}.");
+            var missing = backup.Info.Tools is { } tools ? ToolStore.Main.Items.Where(i => i.Module is null && tools.Contains(i.Id)).ToList() : [];
+            return () => F($"Restored the backup from {backup.Info.Created:g}, with {pages()}.") + (missing.Count == 0 ? ""
+                : " " + F($"Download these tools to get what the backup has for them: {string.Join(", ", missing.Select(i => T(i.About.Title)))}"));
         });
     }
 

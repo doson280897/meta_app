@@ -22,7 +22,7 @@ internal static class PhotoDetails
 
     /// <summary>What the user chose, and then the user's own words.</summary>
     public static IEnumerable<string> Words =>
-        All.Where(detail => AppSettings.Current.PictureDetails.Contains(detail.Name)).Select(detail => detail.Words).Append(AppSettings.Current.PictureAlways.Trim().Trim(',', '.', ' ')).Where(words => words.Length > 0);
+        All.Where(detail => PictureSettings.Current.PictureDetails.Contains(detail.Name)).Select(detail => detail.Words).Append(PictureSettings.Current.PictureAlways.Trim().Trim(',', '.', ' ')).Where(words => words.Length > 0);
 
     /// <summary>What the prompt doesn't say yet, for its beginning and its end. The prompt of an older picture has it already.</summary>
     /// <param name="snapshot">"Everyday photo" is on.</param>

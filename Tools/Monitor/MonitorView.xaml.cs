@@ -20,7 +20,7 @@ public partial class MonitorView : UserControl
         ShowHardware();
         SizeChanged += (_, e) => Devices.Columns = e.NewSize.Width < 620 ? 1 : e.NewSize.Width < 1080 ? 2 : 3;
 
-        var settings = AppSettings.Current.Monitor;
+        var settings = MonitorSettings.Current;
         TopSwitch.IsChecked = settings.AlwaysOnTop;
         OpacitySlider.Value = settings.Opacity * 100;
         Speed.SelectedItem = Speed.Items.Cast<ComboBoxItem>()
@@ -66,7 +66,7 @@ public partial class MonitorView : UserControl
     {
         FloatButton.Content = FloatingMonitor.IsOpen ? T("Close pop-out") : T("Pop out");
         FloatButton.ToolTip = FloatingMonitor.IsOpen ? T("Close the floating monitor") : T("Show a small floating monitor on the desktop");
-        TopSwitch.IsChecked = AppSettings.Current.Monitor.AlwaysOnTop;
+        TopSwitch.IsChecked = MonitorSettings.Current.AlwaysOnTop;
     }
 
     private async void ShowHardware()

@@ -157,7 +157,7 @@ public static class AlbumUpdater
                 progress();
             }
         }
-        try { await Task.WhenAll(Enumerable.Range(0, Math.Clamp(Core.AppSettings.Current.DownloadsAtOnce / 2, 1, 6)).Select(_ => Worker())); }
+        try { await Task.WhenAll(Enumerable.Range(0, Math.Clamp(AlbumSettings.Current.DownloadsAtOnce / 2, 1, 6)).Select(_ => Worker())); }
         finally { if (changed) AlbumLibrary.Save(page); }
     }
 

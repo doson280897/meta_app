@@ -39,14 +39,14 @@ public partial class AlbumsView
     {
         var dialog = new OpenFolderDialog { Title = T("Choose where to save albums") };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
-        AppSettings.Current.AlbumFolder = dialog.FolderName;
+        AlbumSettings.Current.AlbumFolder = dialog.FolderName;
         AppSettings.Current.SaveSoon();
         Log(F($"New albums will be saved in {dialog.FolderName}. Albums you already have stay where they are."));
     }
 
     private void CheckOnOpenClicked(object sender, RoutedEventArgs e)
     {
-        AppSettings.Current.CheckAlbumsOnOpen = CheckOnOpen.IsChecked;
+        AlbumSettings.Current.CheckAlbumsOnOpen = CheckOnOpen.IsChecked;
         AppSettings.Current.SaveSoon();
         _ = AutoUpdate();
         if (current is null)
@@ -58,14 +58,14 @@ public partial class AlbumsView
 
     private void VideosClicked(object sender, RoutedEventArgs e)
     {
-        AppSettings.Current.DownloadVideos = VideosItem.IsChecked;
+        AlbumSettings.Current.DownloadVideos = VideosItem.IsChecked;
         AppSettings.Current.SaveSoon();
         ShowDownloadButton();
     }
 
     private void ShortNamesClicked(object sender, RoutedEventArgs e)
     {
-        AppSettings.Current.ShortAlbumNames = ShortNamesItem.IsChecked;
+        AlbumSettings.Current.ShortAlbumNames = ShortNamesItem.IsChecked;
         AppSettings.Current.SaveSoon();
         if (current is not null) PageTitle.Text = current.Data.Name;
         ShowGrid(keepScroll: true);
@@ -73,7 +73,7 @@ public partial class AlbumsView
 
     private void KeepLoadingClicked(object sender, RoutedEventArgs e)
     {
-        AppSettings.Current.KeepLoadingAlbums = KeepLoadingItem.IsChecked;
+        AlbumSettings.Current.KeepLoadingAlbums = KeepLoadingItem.IsChecked;
         AppSettings.Current.SaveSoon();
         if (current is not null) _ = KeepLoading(current);
     }

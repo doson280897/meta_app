@@ -28,7 +28,11 @@ public static partial class InvoiceSession
     internal static RunningWork? Work(string tool)
     {
         if (!IsLoading || AppSettings.Current.RecentTools.FirstOrDefault(t => InvoicesModule.Titles.Contains(t)) != tool) return null;
-        return new(Texts.T(tool), read.All == 0 ? Texts.T("Looking for invoices…") : Texts.F($"Reading {read.Done:N0} of {read.All:N0} files"), read.All == 0 ? 0 : (double)read.Done / read.All, Stop);
+        return new()
+        {
+            Title = Texts.T(tool), Line = read.All == 0 ? Texts.T("Looking for invoices…") : Texts.F($"Reading {read.Done:N0} of {read.All:N0} files"),
+            Progress = read.All == 0 ? 0 : (double)read.Done / read.All, Close = Stop,
+        };
     }
 
     public static void Clear()

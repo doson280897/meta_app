@@ -1,10 +1,11 @@
 using System.IO;
 using System.Net.Http;
 using System.Windows.Threading;
+using static Tooliko.Core.Texts;
 
 namespace Tooliko.Core;
 
-/// <summary>Looks for a newer version by itself and remembers what was found. Use from the UI thread.</summary>
+/// <summary>Looks for a newer version of the app and its tools by itself and remembers what was found. Use from the UI thread.</summary>
 public static class UpdateWatch
 {
     private static readonly TimeSpan FirstCheck = TimeSpan.FromSeconds(6), Pause = TimeSpan.FromHours(4), AfterProblem = TimeSpan.FromMinutes(30);
@@ -30,6 +31,8 @@ public static class UpdateWatch
                 try { await CheckAsync(); }
                 // Nobody asked for this check, so a problem isn't shown. It is tried again.
                 catch (Exception e) when (IsExpected(e)) { Timer.Interval = AfterProblem; }
+                try { await ToolStore.Main.CheckAsync(); }
+                catch (Exception e) when (IsExpected(e)) { Timer.Interval = AfterProblem; }
             }
             Timer.Start();
         };
@@ -51,6 +54,11 @@ public static class UpdateWatch
         Changed?.Invoke();
         return Found;
     }
+
+    /// <summary>What went wrong, in words that help. Windows describes a missing connection very technically.</summary>
+    public static string Describe(Exception e) =>
+        e is HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError or HttpRequestError.ConnectionError } or TaskCanceledException { InnerException: TimeoutException }
+            ? T("GitHub can't be reached. Check the internet connection and try again.") : e.Message;
 
     /// <summary>Problems of the connection, the site or the disk, which are told to the user.</summary>
     public static bool IsExpected(Exception e) =>

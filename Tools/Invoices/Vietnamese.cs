@@ -188,5 +188,13 @@ internal static class Vietnamese
         ["Leave them out"] = "Bỏ các hóa đơn này",
         ["Already in {0}"] = "Đã có trong {0}",
         ["All of these invoices are already in an earlier Excel file."] = "Tất cả hóa đơn này đã có trong file Excel trước đó.",
+
+        // Remembered invoices
+        ["Remembered invoices"] = "Hóa đơn đã ghi nhớ",
+        ["Forget all…"] = "Quên tất cả…",
+        ["1 invoice"] = "1 hóa đơn",
+        ["{0:N0} invoices"] = "{0:N0} hóa đơn",
+        ["You are told when an invoice was already renamed or saved to Excel. Only on this PC and in your backups."] = "Ứng dụng báo khi một hóa đơn đã từng được đổi tên hoặc lưu ra Excel. Chỉ lưu trên máy này và trong bản sao lưu của bạn.",
+        ["Forget which invoices were renamed and saved to Excel? The files themselves stay. You won't be told anymore when one of these invoices comes back."] = "Quên những hóa đơn đã đổi tên và lưu ra Excel? Các file vẫn còn. Bạn sẽ không được báo nữa khi gặp lại các hóa đơn này.",
     };
 }

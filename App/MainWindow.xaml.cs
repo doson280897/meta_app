@@ -19,8 +19,11 @@ public partial class MainWindow : Window
         InitializeComponent();
         foreach (var page in ToolCatalog.AppPages)
         {
+            var name = new TextBlock();
+            Texts.Set(name, TextBlock.TextProperty, () => Texts.T(page.Title));
             var tab = new RadioButton { Tag = page.Icon, Style = (Style)FindResource("NavItem") };
-            Texts.Set(tab, ContentProperty, () => Texts.T(page.Title));
+            Texts.Set(tab, AutomationProperties.NameProperty, () => Texts.T(page.Title));
+            tab.Content = page == ToolCatalog.Library ? new StackPanel { Orientation = Orientation.Horizontal, Children = { name, ToolUpdateCount() } } : name;
             tab.Checked += (_, _) => OpenTool(page);
             tabs.Add(page, tab);
             Tabs.Children.Add(tab);
@@ -44,6 +47,25 @@ public partial class MainWindow : Window
         AppSettings.Current.MainWindow?.Restore(this);
         Closing += (_, _) => RememberPlace();
         OpenTool(ToolCatalog.Home);
+    }
+
+    /// <summary>How many tools have a newer version.</summary>
+    private static Border ToolUpdateCount()
+    {
+        var count = new TextBlock { FontSize = 11, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        count.SetResourceReference(TextBlock.ForegroundProperty, "OnAccentBrush");
+        var badge = new Border { MinWidth = 20, Height = 20, CornerRadius = new(10), Padding = new(6, 0, 6, 1), Margin = new(10, 0, 0, 0), Child = count };
+        badge.SetResourceReference(Border.BackgroundProperty, "AccentBrush");
+        void Show()
+        {
+            var updates = ToolStore.Main.Updates.Count;
+            count.Text = $"{updates}";
+            badge.Visibility = updates > 0 ? Visibility.Visible : Visibility.Collapsed;
+            Texts.Set(badge, AutomationProperties.NameProperty, () => updates == 1 ? Texts.T("1 update") : Texts.F($"{updates} updates"));
+        }
+        ToolStore.Main.Changed += Show;
+        Show();
+        return badge;
     }
 
     public void RememberPlace()
@@ -168,8 +190,7 @@ public partial class MainWindow : Window
             OpenTool(ToolCatalog.Home);
             ((HomeView)views[ToolCatalog.Home]).FocusSearch();
         }
-        else if (Keyboard.Modifiers == ModifierKeys.Control && key is >= Key.D1 and <= Key.D9 && key - Key.D1 < ToolCatalog.InOrder.Count)
-            OpenTool(ToolCatalog.InOrder[key - Key.D1]);
+        else if (Keyboard.Modifiers == ModifierKeys.Control && key is >= Key.D1 and <= Key.D9 && HomeGroups.InOrder is var tools && key - Key.D1 < tools.Count) OpenTool(tools[key - Key.D1]);
         else return;
         e.Handled = true;
     }

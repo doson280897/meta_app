@@ -1,35 +1,37 @@
 using Tooliko.Core;
-using Tooliko.Tools.Albums;
-using Tooliko.Tools.Invoices;
-using Tooliko.Tools.Monitor;
-using Tooliko.Tools.NhacCuaTui;
-using Tooliko.Tools.Pictures;
-using Tooliko.Tools.YouTube;
 
 namespace Tooliko;
 
+/// <summary>The pages of the app and the tools that are on this PC now.</summary>
 public static class ToolCatalog
 {
-    // To add a tool: make a project in Tools with a ToolModule, add it to Tooliko.csproj and here. For a new type, add a group in ToolModule.cs.
-    private static readonly ToolModule[] Modules = [new MonitorModule(), new AlbumsModule(), new PicturesModule(), new YouTubeModule(), new NhacCuaTuiModule(), new InvoicesModule()];
-
-    public static void Load() => ToolModules.Use(Modules);
-
-    public static Tool Home { get; } = new("All tools", "", "\uE80F", () => new HomeView(), FillsWindow: true);
-
-    /// <summary>Everything on the main page, in this order.</summary>
-    public static IReadOnlyList<Tool> Tools { get; } = [.. Modules.SelectMany(m => m.Tools)];
+    public static Tool Home { get; } = new() { Title = "All tools", Icon = "\uE80F", Create = () => new HomeView(), FillsWindow = true };
+    public static Tool Library { get; } = new() { Title = "Tool library", Icon = "\uEA86", Create = () => new LibraryView() };
 
     /// <summary>Always in the sidebar.</summary>
     public static IReadOnlyList<Tool> AppPages { get; } =
     [
-        new("Settings", "Theme, color and storage", "\uE713", () => new SettingsView()),
-        new("Help", "Version, shortcuts and contact", "\uE897", () => new HelpView()),
+        Library,
+        new() { Title = "Settings", Icon = "\uE713", Create = () => new SettingsView() },
+        new() { Title = "Help", Icon = "\uE897", Create = () => new HelpView() },
     ];
 
-    /// <summary>Groups that have tools, in the order of their first tool.</summary>
-    public static IReadOnlyList<ToolGroup> Groups { get; } = [.. Tools.Select(t => t.Group).OfType<ToolGroup>().Distinct()];
+    /// <summary>Everything on the main page, by type. The order doesn't depend on what was downloaded first.</summary>
+    public static IReadOnlyList<Tool> Tools { get; private set; } = [];
 
-    /// <summary>The tools in the order the main page shows them.</summary>
-    public static IReadOnlyList<Tool> InOrder { get; } = [.. Groups.SelectMany(g => Tools.Where(t => t.Group == g))];
+    /// <summary>Raised when a tool was added or removed.</summary>
+    public static event Action? Changed;
+
+    static ToolCatalog()
+    {
+        ToolModules.Changed += () =>
+        {
+            Read();
+            Changed?.Invoke();
+        };
+        Read();
+    }
+
+    private static void Read() => Tools = [.. ToolModules.All.OrderBy(m => m.Title, StringComparer.Ordinal).SelectMany(m => m.Tools).Where(t => t.Group is not null)
+        .OrderBy(t => ToolGroup.Known.ToList().IndexOf(t.Group!) is >= 0 and var at ? at : int.MaxValue).ThenBy(t => t.Group!.Title, StringComparer.Ordinal)];
 }

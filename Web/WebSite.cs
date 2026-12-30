@@ -49,8 +49,14 @@ public sealed class WebSite
     }
 
     public Tool ToTool(string description, string icon, string keywords) =>
-        new(Name, description, icon, () => new WebToolView(this), ToolGroup.Social, FillsWindow: true, Keywords: keywords,
-            Status: () => Task.FromResult(IsPlaying ? Texts.T("Playing now") : ""), IsWebPage: true, Work: () => View?.WorkAsync() ?? Task.FromResult<RunningWork?>(null));
+        new()
+        {
+            Title = Name, Description = description, Icon = icon, Group = ToolGroup.Social, FillsWindow = true, IsWebPage = true, Keywords = keywords, Create = () => new WebToolView(this),
+            Status = () => Task.FromResult(IsPlaying ? Texts.T("Playing now") : ""), Work = () => View?.WorkAsync() ?? Task.FromResult<RunningWork?>(null),
+        };
+
+    /// <summary>Closes the web page, because the tool is removed.</summary>
+    public void Close() => View?.CloseForGood();
 
     /// <summary>Reads the address of a secure page. Others don't open here.</summary>
     public static Uri? Secure(string? address) => Uri.TryCreate(address, UriKind.Absolute, out var page) && page.Scheme == Uri.UriSchemeHttps ? page : null;

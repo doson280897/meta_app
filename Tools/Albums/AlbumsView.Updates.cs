@@ -157,7 +157,7 @@ public partial class AlbumsView
     private readonly Dictionary<Uri, AutoState> autos = [];
     private readonly HashSet<string> busySites = [];
     private bool autoRunning;
-    private static TimeSpan UpdateInterval => TimeSpan.FromMinutes(AppSettings.Current.AlbumUpdateMinutes);
+    private static TimeSpan UpdateInterval => TimeSpan.FromMinutes(AlbumSettings.Current.AlbumUpdateMinutes);
 
     private AutoState AutoOf(Uri address) => autos.TryGetValue(address, out var state) ? state : autos[address] = new AutoState();
 
@@ -166,7 +166,7 @@ public partial class AlbumsView
     {
         if (autoRunning) return;
         autoRunning = true;
-        while (AppSettings.Current.CheckAlbumsOnOpen)
+        while (AlbumSettings.Current.CheckAlbumsOnOpen && !AlbumsModule.Stopped)
         {
             // What the user asked for goes first.
             if (checking is null && !removing && Busy.Visibility != Visibility.Visible)
@@ -239,7 +239,7 @@ public partial class AlbumsView
             auto.Failures = 0;
             auto.Wait = DateTime.UtcNow + UpdateInterval;
             (auto.Busy, auto.Text) = (false, () => T("Couldn't update"));
-            Log(F($"{page!.Name}: couldn't update, trying again in {AlbumDownloader.Count(AppSettings.Current.AlbumUpdateMinutes, "minute")}. {e.Message}"));
+            Log(F($"{page!.Name}: couldn't update, trying again in {AlbumDownloader.Count(AlbumSettings.Current.AlbumUpdateMinutes, "minute")}. {e.Message}"));
         }
         finally
         {

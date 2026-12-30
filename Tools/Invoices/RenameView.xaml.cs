@@ -22,7 +22,7 @@ public partial class RenameView : UserControl
     {
         InitializeComponent();
         InvoiceSource.AcceptDrops(this);
-        var settings = AppSettings.Current;
+        var settings = InvoiceSettings.Current;
         Set(Pattern, ToolTipProperty, () => F($"Parts you can use:\n{InvoiceNames.Parts.Replace(' ', '\n')}"));
         foreach (var example in InvoiceNames.Examples) Pattern.Items.Add(example);
         Pattern.Text = settings.InvoiceNamePattern;
@@ -30,7 +30,7 @@ public partial class RenameView : UserControl
         Mode.SelectionChanged += (_, _) =>
         {
             settings.RenameInvoicesHere = Mode.SelectedIndex == 1;
-            settings.SaveSoon();
+            AppSettings.Current.SaveSoon();
         };
         Pattern.AddHandler(TextBoxBase.TextChangedEvent, new TextChangedEventHandler((_, _) =>
         {
@@ -56,8 +56,8 @@ public partial class RenameView : UserControl
     private void UsePattern()
     {
         var pattern = Pattern.Text.Trim();
-        if (pattern.Length == 0 || pattern == AppSettings.Current.InvoiceNamePattern) return;
-        AppSettings.Current.InvoiceNamePattern = pattern;
+        if (pattern.Length == 0 || pattern == InvoiceSettings.Current.InvoiceNamePattern) return;
+        InvoiceSettings.Current.InvoiceNamePattern = pattern;
         AppSettings.Current.SaveSoon();
         InvoiceRenamer.Name(rows, pattern);
         ShowCount();
@@ -80,7 +80,7 @@ public partial class RenameView : UserControl
             row.Earlier = InvoiceMemory.WasRenamed(row.File)?.Time;
             if (typed.TryGetValue(row.File, out var name)) (row.IsTyped, row.NewName) = (true, name);
         }
-        InvoiceRenamer.Name(rows, AppSettings.Current.InvoiceNamePattern);
+        InvoiceRenamer.Name(rows, InvoiceSettings.Current.InvoiceNamePattern);
         foreach (var row in rows) row.PropertyChanged += RowChanged;
         List.ItemsSource = rows;
         Empty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -120,7 +120,7 @@ public partial class RenameView : UserControl
     private void NameEdited(object sender, RoutedEventArgs e)
     {
         if (((FrameworkElement)sender).DataContext is not RenameRow row) return;
-        var made = row.File.Problem.Length > 0 || row.File.Invoice is null ? "" : InvoiceNames.Create(AppSettings.Current.InvoiceNamePattern, row.File.Invoice, row.File.Kind);
+        var made = row.File.Problem.Length > 0 || row.File.Invoice is null ? "" : InvoiceNames.Create(InvoiceSettings.Current.InvoiceNamePattern, row.File.Invoice, row.File.Kind);
         if (row.NewName != made && !row.NewName.StartsWith(Path.GetFileNameWithoutExtension(made) + "_", StringComparison.OrdinalIgnoreCase)
             || made.Length == 0 && row.NewName.Length > 0) row.IsTyped = row.NewName.Length > 0;
         ShowCount();

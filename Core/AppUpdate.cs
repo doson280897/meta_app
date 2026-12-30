@@ -244,6 +244,18 @@ public static class AppUpdate
         }
     }
 
+    /// <summary>Starts the app again, so it uses the new versions of its tools. The caller closes this one afterwards.</summary>
+    public static void Restart()
+    {
+        OneApp.Release();
+        try { Process.Start(new ProcessStartInfo(Exe) { UseShellExecute = false })?.Dispose(); }
+        catch
+        {
+            OneApp.TakeAgain();
+            throw;
+        }
+    }
+
     /// <summary>Removes the version before, once it has closed.</summary>
     public static async Task CleanUpAsync()
     {

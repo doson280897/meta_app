@@ -41,7 +41,7 @@ public partial class AlbumsView
         DownloadButton.IsEnabled = true;
         DownloadButton.ToolTip = null;
         opensFolder = AlbumLibrary.IsSaved(page.Data.Requested)
-            && saved!.Total >= page.Data.Images.Count + (AppSettings.Current.DownloadVideos ? page.Data.Videos.Count : 0);
+            && saved!.Total >= page.Data.Images.Count + (AlbumSettings.Current.DownloadVideos ? page.Data.Videos.Count : 0);
         (DownloadButton.Content, DownloadButton.Tag) = opensFolder ? (T("Open folder"), "\uE838") : (T("Download"), "\uE896");
     }
 
@@ -88,10 +88,10 @@ public partial class AlbumsView
         SpeedItem.Items.Clear();
         foreach (var speed in new[] { 4, 8, 12, 16 })
         {
-            var item = new MenuItem { Header = speed == 8 ? T("8 (recommended)") : $"{speed}", IsCheckable = true, IsChecked = AppSettings.Current.DownloadsAtOnce == speed };
+            var item = new MenuItem { Header = speed == 8 ? T("8 (recommended)") : $"{speed}", IsCheckable = true, IsChecked = AlbumSettings.Current.DownloadsAtOnce == speed };
             item.Click += (_, _) =>
             {
-                AppSettings.Current.DownloadsAtOnce = speed;
+                AlbumSettings.Current.DownloadsAtOnce = speed;
                 AppSettings.Current.SaveSoon();
                 ShowSpeeds();
                 if (AlbumDownloader.Running) Log(T("The new number is used from the next download."));

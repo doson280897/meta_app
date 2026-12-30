@@ -88,7 +88,7 @@ internal static partial class PromptWriter
     public static async Task<string> WriteAsync(string idea, string program, string model, bool useCard, bool brief, Action<LocalServer?> running, CancellationToken stop)
     {
         // Enough for about 500 words, because the rules of the user can ask for a long prompt.
-        var text = Clean(await AskAsync(RulesFor(idea, brief, AppSettings.Current.PromptRules, AppSettings.Current.IsAdult, string.Join(", ", PhotoDetails.Words)), idea, 0.4, 800, program, model, useCard, running, stop));
+        var text = Clean(await AskAsync(RulesFor(idea, brief, PictureSettings.Current.PromptRules, PictureSettings.Current.IsAdult, string.Join(", ", PhotoDetails.Words)), idea, 0.4, 800, program, model, useCard, running, stop));
         if (text.Trim('.', ' ') is "NO") throw new EngineException(Texts.T("The prompt writer refused this idea. Try it in other words."));
         return text.Length > 0 ? text : idea;
     }

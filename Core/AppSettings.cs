@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -8,17 +9,14 @@ namespace Tooliko.Core;
 [JsonConverter(typeof(JsonStringEnumConverter<AppTheme>))]
 public enum AppTheme { System, Light, Dark }
 
-/// <summary>Options for the floating system monitor.</summary>
-public sealed class MonitorSettings
+/// <summary>A group of the main page that the user made.</summary>
+public sealed class OwnGroup
 {
-    private double opacity = 0.9;
-    private int intervalSeconds = 1;
-
-    public bool AlwaysOnTop { get; set; } = true;
-    public double Opacity { get => opacity; set => opacity = Math.Clamp(value, 0.2, 1); }
-    public int IntervalSeconds { get => intervalSeconds; set => intervalSeconds = Math.Clamp(value, 1, 60); }
-    public double? Left { get; set; }
-    public double? Top { get; set; }
+    public string Name { get; set; } = "";
+    public string Icon { get; set; } = "\uE8B7";
+    public bool Closed { get; set; }
+    /// <summary>Titles of its tools, in order. Tools that aren't on this PC now keep their place.</summary>
+    public List<string> Tools { get; set; } = [];
 }
 
 public sealed class AppSettings
@@ -41,101 +39,54 @@ public sealed class AppSettings
     public bool HideSidePicture { get; set; }
     /// <summary>Look for a newer version of the app every few hours.</summary>
     public bool CheckForUpdates { get; set; } = true;
-    public MonitorSettings Monitor { get; init; } = new();
     /// <summary>Titles of the tools at the top of the main page.</summary>
     public List<string> PinnedTools { get; set; } = [];
     /// <summary>Titles of the tools opened last, the newest first.</summary>
     public List<string> RecentTools { get; set; } = [];
     /// <summary>Titles of the tool groups that are closed on the main page.</summary>
     public HashSet<string> ClosedGroups { get; set; } = [];
-    /// <summary>Where albums are downloaded. Empty means the "downloads" folder in the data folder.</summary>
-    public string AlbumFolder { get; set; } = "";
-    /// <summary>Keep saved album pages up to date while the app is open.</summary>
-    public bool CheckAlbumsOnOpen { get; set; } = true;
-    /// <summary>Minutes between two automatic checks of a saved page.</summary>
-    public int AlbumUpdateMinutes { get => albumUpdateMinutes; set => albumUpdateMinutes = Math.Clamp(value, 1, 1440); }
-    private int albumUpdateMinutes = 15;
-    /// <summary>Load the rest of an open album list without scrolling.</summary>
-    public bool KeepLoadingAlbums { get; set; } = true;
-    /// <summary>Save an album's videos as well as its images.</summary>
-    public bool DownloadVideos { get; set; } = true;
-    /// <summary>Show long album titles in a short form.</summary>
-    public bool ShortAlbumNames { get; set; } = true;
-    /// <summary>How albums and images are shown.</summary>
-    public AlbumLayout AlbumLayout { get; set; }
-    /// <summary>How many albums one page of a list shows.</summary>
-    public int AlbumsPerPage { get => albumsPerPage; set => albumsPerPage = Math.Clamp(value, 5, 100); }
-    private int albumsPerPage = 10;
-    /// <summary>The most images to download at the same time from one site.</summary>
-    public int DownloadsAtOnce { get => downloadsAtOnce; set => downloadsAtOnce = Math.Clamp(value, 1, 16); }
-    private int downloadsAtOnce = 8;
-    /// <summary>How renamed invoices are called, such as {date}_{number}.</summary>
-    public string InvoiceNamePattern { get; set; } = "{date}_{number}";
-    /// <summary>Rename invoices in their folder instead of saving copies.</summary>
-    public bool RenameInvoicesHere { get; set; }
-    /// <summary>The user's own default columns. Null means the original ones.</summary>
-    public List<string>? InvoiceDefaultColumns { get; set; }
-    /// <summary>Columns of the item list in Excel. Null means the default ones.</summary>
-    public List<string>? InvoiceColumns { get; set; }
-    public bool SheetPerInvoice { get; set; }
-    /// <summary>Columns of the list of products. Null: the original ones.</summary>
-    public List<string>? ProductColumns { get; set; }
-    /// <summary>All products in one list instead of below their invoices.</summary>
-    public bool ProductsInOneList { get; set; }
-    /// <summary>Show only the invoices until one is clicked.</summary>
-    public bool ProductsFolded { get; set; }
-    /// <summary>Turn a short idea into a detailed prompt before a picture is made.</summary>
-    public bool WritePrompts { get; set; } = true;
-    /// <summary>The user's own system prompt for turning an idea into an English prompt. Empty uses the one of the app.</summary>
-    public string PromptRules { get; set; } = "";
-    /// <summary>The user says to be 18 or older, so Create Images may make sexual pictures of adults. Pictures of anyone under 18 stay blocked.
-    /// A backup doesn't bring this along, because someone else can be using the other PC.</summary>
-    public bool IsAdult { get; set; }
-    /// <summary>What shouldn't be in a picture.</summary>
-    public string PictureNegative { get; set; } = "";
-    /// <summary>Names of the photo details that go into every prompt.</summary>
-    public List<string> PictureDetails { get; set; } = [];
-    /// <summary>The user's own words for every prompt.</summary>
-    public string PictureAlways { get; set; } = "";
-    public string PictureShape { get; set; } = "Portrait";
-    public string PictureSize { get; set; } = "Standard";
-    /// <summary>The browser of the YouTube tool has an account. The account itself is only in the browser's own storage.</summary>
-    public bool YouTubeSignedIn { get; set; }
-    /// <summary>The same for the NhacCuaTui tool.</summary>
-    public bool NhacCuaTuiSignedIn { get; set; }
-    /// <summary>The tax code of the user's company, for telling purchases from sales. Empty finds it by itself.</summary>
-    public string OwnTaxCode { get; set; } = "";
+    /// <summary>The groups that the user made. Null until the first time.</summary>
+    public List<OwnGroup>? OwnGroups { get; set; }
+    /// <summary>The main page shows these groups instead of the ones by type.</summary>
+    public bool UseOwnGroups { get; set; }
     /// <summary>Where the main window was. It belongs to this PC, so a backup doesn't change it.</summary>
     public WindowPlace? MainWindow { get; set; }
+
+    /// <summary>The options of each tool, by the name of its package. Only the tool knows what they mean.</summary>
+    public Dictionary<string, JsonElement> Tools { get; set; } = [];
+    /// <summary>What else is in the file. Until 0.2.19, the options of the tools were not separate.</summary>
+    [JsonExtensionData] public Dictionary<string, JsonElement>? Rest { get; set; }
+
+    private readonly ConcurrentDictionary<string, object> inUse = [];
+
+    /// <summary>The options of a tool. Always the same object, and it is saved together with everything else.</summary>
+    /// <param name="tool">The name of its package, such as "Albums".</param>
+    public T Of<T>(string tool) where T : class, new() => (T)inUse.GetOrAdd(tool, _ =>
+    {
+        try
+        {
+            if (Tools.TryGetValue(tool, out var own)) return own.Deserialize<T>() ?? new();
+            if (Rest is null) return new T();
+            return (Rest.TryGetValue(tool, out var group) && group.ValueKind == JsonValueKind.Object ? group : JsonSerializer.SerializeToElement(Rest)).Deserialize<T>() ?? new();
+        }
+        catch (JsonException) { return new T(); } // Damaged: use the defaults.
+    });
 
     private DispatcherTimer? saveTimer;
 
     /// <summary>Raised when the options were replaced by a backup.</summary>
     public static event Action? Replaced;
 
-    /// <summary>Takes the options from another PC, except places that only make sense there.</summary>
+    /// <summary>Takes the options from another PC, except places that only make sense there. Each tool takes its own ones by itself.</summary>
     public void Use(AppSettings other)
     {
         (Theme, Accent, LiveEffects, HideSidePicture) = (other.Theme, other.Accent, other.LiveEffects, other.HideSidePicture);
         CheckForUpdates = other.CheckForUpdates;
         MatchScreen = other.MatchScreen;
         Language = other.Language ?? Language; // Older backups have none.
-        (CheckAlbumsOnOpen, KeepLoadingAlbums, DownloadVideos) = (other.CheckAlbumsOnOpen, other.KeepLoadingAlbums, other.DownloadVideos);
-        AlbumUpdateMinutes = other.AlbumUpdateMinutes;
         ClosedGroups = other.ClosedGroups ?? [];
         PinnedTools = other.PinnedTools ?? [];
-        InvoiceDefaultColumns = other.InvoiceDefaultColumns;
-        AlbumsPerPage = other.AlbumsPerPage;
-        AlbumLayout = other.AlbumLayout;
-        ShortAlbumNames = other.ShortAlbumNames;
-        DownloadsAtOnce = other.DownloadsAtOnce;
-        (InvoiceNamePattern, RenameInvoicesHere, InvoiceColumns) = (other.InvoiceNamePattern, other.RenameInvoicesHere, other.InvoiceColumns);
-        (WritePrompts, PictureShape, PictureSize, PictureNegative) = (other.WritePrompts, other.PictureShape, other.PictureSize, other.PictureNegative);
-        (PromptRules, PictureDetails, PictureAlways) = (other.PromptRules ?? "", other.PictureDetails ?? [], other.PictureAlways ?? "");
-        (SheetPerInvoice, OwnTaxCode) = (other.SheetPerInvoice, other.OwnTaxCode);
-        (ProductColumns, ProductsInOneList, ProductsFolded) = (other.ProductColumns, other.ProductsInOneList, other.ProductsFolded);
-        (Monitor.AlwaysOnTop, Monitor.Opacity, Monitor.IntervalSeconds) = (other.Monitor.AlwaysOnTop, other.Monitor.Opacity, other.Monitor.IntervalSeconds);
-        if (AlbumFolder.Length == 0 && Directory.Exists(other.AlbumFolder)) AlbumFolder = other.AlbumFolder;
+        (OwnGroups, UseOwnGroups) = (other.OwnGroups, other.UseOwnGroups);
         Save();
         Appearance.Apply();
         Texts.Use(Language);
@@ -178,10 +129,15 @@ public sealed class AppSettings
     /// <summary>Writes to a temporary file first so a crash can't leave half a file.</summary>
     public void Save()
     {
+        foreach (var (tool, options) in inUse)
+        {
+            Tools[tool] = JsonSerializer.SerializeToElement(options, options.GetType());
+            // They have moved to the tool.
+            Rest?.Remove(tool);
+            foreach (var property in options.GetType().GetProperties()) Rest?.Remove(property.Name);
+        }
         var temp = FilePath + ".tmp";
         File.WriteAllText(temp, JsonSerializer.Serialize(this, Json));
         File.Move(temp, FilePath, overwrite: true);
     }
 }
-
-public enum AlbumLayout { Cards, Grid, Details }

@@ -1,9 +1,7 @@
 <Project>
   <!-- What all parts of the app have in common. The version of the app is in App/Tooliko.csproj. -->
   <PropertyGroup>
-    <!-- The Windows version in the name gives access to the PDF drawing and text recognition that are part of Windows 10 and 11. -->
-    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
-    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

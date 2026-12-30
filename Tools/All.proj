@@ -1,0 +1,13 @@
+<Project DefaultTargets="Publish">
+  <!-- Builds all tools at the same time, ready to be packed. Used by build-tools.bat. -->
+  <PropertyGroup>
+    <How>Configuration=Release;RuntimeIdentifier=win-x64;SelfContained=false;PublishReadyToRun=true;DebugType=none</How>
+  </PropertyGroup>
+  <ItemGroup>
+    <Tool Include="*/*.csproj" />
+  </ItemGroup>
+  <Target Name="Publish">
+    <MSBuild Projects="@(Tool)" Targets="Restore" Properties="$(How);RestoreNow=true" />
+    <MSBuild Projects="@(Tool)" Targets="Publish" Properties="$(How)" BuildInParallel="true" />
+  </Target>
+</Project>

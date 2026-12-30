@@ -31,10 +31,12 @@ public partial class FloatingMonitor : Window
         Changed?.Invoke();
     }
 
+    public static void CloseIfOpen() => current?.Close();
+
     public static void ApplySettings()
     {
         if (current is null) return;
-        var settings = AppSettings.Current.Monitor;
+        var settings = MonitorSettings.Current;
         current.Topmost = settings.AlwaysOnTop;
         current.Pin.IsChecked = settings.AlwaysOnTop;
         current.Back.Opacity = settings.Opacity;
@@ -63,7 +65,7 @@ public partial class FloatingMonitor : Window
         {
             if (e.ButtonState != MouseButtonState.Pressed) return;
             DragMove();
-            (AppSettings.Current.Monitor.Left, AppSettings.Current.Monitor.Top) = (Left, Top);
+            (MonitorSettings.Current.Left, MonitorSettings.Current.Top) = (Left, Top);
             AppSettings.Current.SaveSoon();
         };
         Closed += (_, _) =>
@@ -78,7 +80,7 @@ public partial class FloatingMonitor : Window
     /// <summary>Restores the last position, or uses the top right corner if that is off screen.</summary>
     private void Place()
     {
-        var settings = AppSettings.Current.Monitor;
+        var settings = MonitorSettings.Current;
         var screens = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop,
             SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
         if (settings is { Left: { } left, Top: { } top }
@@ -145,8 +147,8 @@ public partial class FloatingMonitor : Window
 
     private static void SetAlwaysOnTop(bool value)
     {
-        if (AppSettings.Current.Monitor.AlwaysOnTop == value) return;
-        AppSettings.Current.Monitor.AlwaysOnTop = value;
+        if (MonitorSettings.Current.AlwaysOnTop == value) return;
+        MonitorSettings.Current.AlwaysOnTop = value;
         ApplySettings();
         Changed?.Invoke();
         AppSettings.Current.SaveSoon();

@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Makes the packages of the tools. Not part of the app. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Prints English messages, whatever the PC uses. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Web/Tooliko.Web.csproj" />
+  </ItemGroup>
+</Project>

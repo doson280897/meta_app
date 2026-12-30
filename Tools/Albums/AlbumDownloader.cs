@@ -147,7 +147,7 @@ public static partial class AlbumDownloader
         Changed?.Invoke();
     }
 
-    private static int AlbumsAtOnce => Math.Clamp((AppSettings.Current.DownloadsAtOnce + 2) / 3, 1, 5);
+    private static int AlbumsAtOnce => Math.Clamp((AlbumSettings.Current.DownloadsAtOnce + 2) / 3, 1, 5);
 
     public static bool IsWaiting(Uri album) => Waiting.ContainsKey(album) || Active.Any(a => a.Address == album);
 
@@ -446,7 +446,7 @@ public static partial class AlbumDownloader
             await WhilePaused(token);
             if (!await AlbumUpdater.PatientlyAsync(() => AlbumUpdater.ReadNextAsync(page, forAlbums: false, token), token)) break;
         }
-        var withVideos = AppSettings.Current.DownloadVideos;
+        var withVideos = AlbumSettings.Current.DownloadVideos;
         List<WebVideo> videos = withVideos ? [.. page.Videos] : [];
         if (withVideos && page.OtherVideos.Count > 0)
             Message?.Invoke(F($"{job.Name}: {Count(page.OtherVideos.Count, "video")} can't be saved, because the site streams them or uses another site's player."));
@@ -497,7 +497,7 @@ public static partial class AlbumDownloader
                 if (token.IsCancellationRequested || !missing.TryDequeue(out var image)) break;
                 var key = AlbumLibrary.ImageKey(image);
                 var host = image.Sources[0].Host;
-                if (!Lanes.TryGetValue(host, out var lane)) Lanes[host] = lane = new SiteLane(AppSettings.Current.DownloadsAtOnce);
+                if (!Lanes.TryGetValue(host, out var lane)) Lanes[host] = lane = new SiteLane(AlbumSettings.Current.DownloadsAtOnce);
                 await lane.Enter(token);
                 try
                 {
@@ -606,7 +606,7 @@ public static partial class AlbumDownloader
         Counted();
         try
         {
-            await Task.WhenAll(Enumerable.Range(0, AppSettings.Current.DownloadsAtOnce).Select(_ => Worker()));
+            await Task.WhenAll(Enumerable.Range(0, AlbumSettings.Current.DownloadsAtOnce).Select(_ => Worker()));
             token.ThrowIfCancellationRequested();
             // Better a missing image that is reported than a wrong one.
             foreach (var key in await AlbumLibrary.RemoveStandInsAsync(folder, manifest))

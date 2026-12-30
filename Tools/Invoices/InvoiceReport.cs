@@ -252,7 +252,7 @@ public sealed class InvoiceReport
         switch (column)
         {
             case "_File": return row.File.Name;
-            case "_NewName": return InvoiceNames.Create(AppSettings.Current.InvoiceNamePattern, invoice, row.File.Kind);
+            case "_NewName": return InvoiceNames.Create(InvoiceSettings.Current.InvoiceNamePattern, invoice, row.File.Kind);
             case "_Direction": return row.DirectionName;
             case "_Status": return row.Status;
             case "_LineTax": return item is null or { IsNote: true } ? null : item.Tax(invoice.Currency);

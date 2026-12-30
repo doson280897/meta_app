@@ -1,7 +1,18 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Raise this, describe the change in CHANGELOG.md beside it, and push to publish a new version of the tool. -->
+    <Version>1.0.0</Version>
+    <!-- Gives access to the PDF drawing and text recognition that are part of Windows 10 and 11. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../Core/Tooliko.Core.csproj" />
-    <!-- Reads the text of PDF invoices. Pure .NET, so it becomes part of the exe. -->
+    <!-- Only used for scanned invoices. Left out of the compiling, which makes the download smaller. -->
+    <PublishReadyToRunExclude Include="Microsoft.Windows.SDK.NET.dll;WinRT.Runtime.dll" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Core/Tooliko.Core.csproj" Private="false" ExcludeAssets="runtime" />
+    <!-- Reads the text of PDF invoices. Pure .NET. -->
     <PackageReference Include="PdfPig" Version="0.1.16" />
     <InternalsVisibleTo Include="Tooliko.Tests" />
   </ItemGroup>

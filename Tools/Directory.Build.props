@@ -1,0 +1,10 @@
+<Project>
+  <Import Project="../Directory.Build.props" />
+  <!-- What all tools have in common. Each is a package of its own, that Tooliko downloads when the user wants it. -->
+  <PropertyGroup>
+    <!-- Puts the libraries that a tool needs beside its DLL. -->
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <GenerateRuntimeConfigurationFiles>false</GenerateRuntimeConfigurationFiles>
+    <TieredPGO>false</TieredPGO>
+  </PropertyGroup>
+</Project>

@@ -44,15 +44,15 @@ public partial class CreateView : UserControl
     {
         InitializeComponent();
         StudioFolders.Create();
-        AddOptions(Shapes, "Shape", ShapeList.Select(s => s.Name), AppSettings.Current.PictureShape);
-        AddOptions(Sizes, "Size", SizeList.Select(s => s.Name), AppSettings.Current.PictureSize);
+        AddOptions(Shapes, "Shape", ShapeList.Select(s => s.Name), PictureSettings.Current.PictureShape);
+        AddOptions(Sizes, "Size", SizeList.Select(s => s.Name), PictureSettings.Current.PictureSize);
         AddOptions(Counts, "Count", ["1", "2", "4"], "1");
-        Negative.Text = AppSettings.Current.PictureNegative;
+        Negative.Text = PictureSettings.Current.PictureNegative;
         Rules.MaxLength = PromptWriter.MostRules;
-        Always.Text = AppSettings.Current.PictureAlways;
+        Always.Text = PictureSettings.Current.PictureAlways;
         AddDetails();
         samplingTimer.Tick += (_, _) => KeepSampling();
-        Improve.IsChecked = AppSettings.Current.WritePrompts;
+        Improve.IsChecked = PictureSettings.Current.WritePrompts;
         AdultSwitch.Connect(Adult);
         AdultSwitch.Connect(AdultSetup);
         SizeChanged += (_, e) => Arrange(e.NewSize.Width);
@@ -453,7 +453,7 @@ public partial class CreateView : UserControl
 
     private void ShowRules()
     {
-        var own = AppSettings.Current.PromptRules;
+        var own = PictureSettings.Current.PromptRules;
         ResetRulesButton.IsEnabled = own.Length > 0;
         if (PromptWriter.OwnRules(Rules.Text) == own && Rules.Text.Length > 0) return;
         Rules.Text = own.Length == 0 ? PromptWriter.UsualRules : own;
@@ -463,8 +463,8 @@ public partial class CreateView : UserControl
     {
         var own = PromptWriter.OwnRules(Rules.Text);
         ResetRulesButton.IsEnabled = own.Length > 0;
-        if (AppSettings.Current.PromptRules == own) return;
-        AppSettings.Current.PromptRules = own;
+        if (PictureSettings.Current.PromptRules == own) return;
+        PictureSettings.Current.PromptRules = own;
         AppSettings.Current.SaveSoon();
     }
 
@@ -538,7 +538,7 @@ public partial class CreateView : UserControl
     {
         foreach (var detail in PhotoDetails.All)
         {
-            var button = new ToggleButton { Style = (Style)Resources["Option"], Tag = detail, ToolTip = detail.Words, IsChecked = AppSettings.Current.PictureDetails.Contains(detail.Name) };
+            var button = new ToggleButton { Style = (Style)Resources["Option"], Tag = detail, ToolTip = detail.Words, IsChecked = PictureSettings.Current.PictureDetails.Contains(detail.Name) };
             button.Click += DetailClicked;
             (detail.IsLight ? Lights : Looks).Children.Add(button);
         }
@@ -551,15 +551,15 @@ public partial class CreateView : UserControl
         // Two kinds of light don't go together. A second click on the one in use takes it away.
         if (sender is ToggleButton { IsChecked: true, Tag: PhotoDetails.Detail { IsLight: true } })
             foreach (var other in Lights.Children.OfType<ToggleButton>().Where(b => b != sender)) other.IsChecked = false;
-        AppSettings.Current.PictureDetails = [.. DetailButtons.Where(b => b.IsChecked == true).Select(b => ((PhotoDetails.Detail)b.Tag).Name)];
+        PictureSettings.Current.PictureDetails = [.. DetailButtons.Where(b => b.IsChecked == true).Select(b => ((PhotoDetails.Detail)b.Tag).Name)];
         AppSettings.Current.SaveSoon();
         ShowDetails();
     }
 
     private void AlwaysChanged(object sender, TextChangedEventArgs e)
     {
-        if (AppSettings.Current.PictureAlways == Always.Text) return;
-        AppSettings.Current.PictureAlways = Always.Text;
+        if (PictureSettings.Current.PictureAlways == Always.Text) return;
+        PictureSettings.Current.PictureAlways = Always.Text;
         AppSettings.Current.SaveSoon();
         ShowDetails();
     }
@@ -664,8 +664,8 @@ public partial class CreateView : UserControl
 
     private void NegativeChanged(object sender, TextChangedEventArgs e)
     {
-        if (AppSettings.Current.PictureNegative == Negative.Text) return;
-        AppSettings.Current.PictureNegative = Negative.Text;
+        if (PictureSettings.Current.PictureNegative == Negative.Text) return;
+        PictureSettings.Current.PictureNegative = Negative.Text;
         AppSettings.Current.SaveSoon();
     }
 
@@ -718,8 +718,8 @@ public partial class CreateView : UserControl
     {
         if (PromptArea is null) return;
         ShowWriter();
-        if (AppSettings.Current.WritePrompts == (Improve.IsChecked == true)) return;
-        AppSettings.Current.WritePrompts = Improve.IsChecked == true;
+        if (PictureSettings.Current.WritePrompts == (Improve.IsChecked == true)) return;
+        PictureSettings.Current.WritePrompts = Improve.IsChecked == true;
         AppSettings.Current.SaveSoon();
     }
 
@@ -971,7 +971,7 @@ public partial class CreateView : UserControl
             option.IsChecked = name == chosen;
             option.Checked += (_, _) =>
             {
-                (AppSettings.Current.PictureShape, AppSettings.Current.PictureSize) = (Chosen(Shapes), Chosen(Sizes));
+                (PictureSettings.Current.PictureShape, PictureSettings.Current.PictureSize) = (Chosen(Shapes), Chosen(Sizes));
                 AppSettings.Current.SaveSoon();
                 ShowTime();
             };

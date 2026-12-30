@@ -13,7 +13,7 @@ internal static class AdultSwitch
 {
     public static void Connect(CheckBox box)
     {
-        void Show() => box.IsChecked = AppSettings.Current.IsAdult;
+        void Show() => box.IsChecked = PictureSettings.Current.IsAdult;
         Show();
         // The other one may have been used in the meantime.
         box.IsVisibleChanged += (_, _) => Show();
@@ -23,13 +23,13 @@ internal static class AdultSwitch
 
     private static void Change(CheckBox box, bool on)
     {
-        if (AppSettings.Current.IsAdult == on) return;
+        if (PictureSettings.Current.IsAdult == on) return;
         if (on && !IsOldEnough(Window.GetWindow(box)!))
         {
             box.IsChecked = false;
             return;
         }
-        AppSettings.Current.IsAdult = on;
+        PictureSettings.Current.IsAdult = on;
         AppSettings.Current.SaveSoon();
     }
 

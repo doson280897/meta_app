@@ -1,7 +1,5 @@
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Tooliko.Core;
@@ -93,7 +91,7 @@ public partial class AppUpdateWindow : Window
         }
         catch (Exception error) when (UpdateWatch.IsExpected(error))
         {
-            Show(Problem, () => T("Couldn't check for updates"), () => error.Message, () => T("Close"), () => T("Try again"), Check);
+            Show(Problem, () => T("Couldn't check for updates"), () => UpdateWatch.Describe(error), () => T("Close"), () => T("Try again"), Check);
         }
     }
 
@@ -135,38 +133,11 @@ public partial class AppUpdateWindow : Window
         FillNews();
     }
 
-    /// <summary>Shows the notes from GitHub as plain text. They may have a second part in Vietnamese.</summary>
     private void FillNews()
     {
         News.Children.Clear();
         if (version is null) return;
-        var parts = Regex.Split(version.Notes.Replace("\r", ""), @"^#+\s*Tiếng Việt\s*$", RegexOptions.Multiline);
-        var notes = parts.Length > 1 && Texts.IsVietnamese ? parts[1] : parts[0];
-        foreach (var line in notes.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("**Full Changelog")).Take(60))
-        {
-            var point = Regex.Match(line, @"^[-*•]\s+");
-            var heading = Regex.Match(line, @"^#+\s*");
-            var text = Regex.Replace(line[(point.Success ? point.Length : heading.Length)..], @"\[([^\]]*)\]\([^)]*\)", "$1").Replace("`", "");
-            var block = new TextBlock { Style = (Style)FindResource("Body"), FontSize = 13, Margin = new Thickness(0, heading.Success ? 6 : 2, 0, 2), LineHeight = 19 };
-            if (heading.Success) block.FontWeight = FontWeights.SemiBold;
-            // **bold** is the only other mark in use.
-            var bold = false;
-            foreach (var piece in text.Split("**"))
-            {
-                block.Inlines.Add(new Run(piece) { FontWeight = bold || heading.Success ? FontWeights.SemiBold : FontWeights.Normal });
-                bold = !bold;
-            }
-            if (!point.Success) News.Children.Add(block);
-            else
-            {
-                var dot = new TextBlock { Text = "•", FontSize = 13, LineHeight = 19, Width = 16, Margin = new Thickness(0, 2, 0, 2) };
-                dot.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
-                var row = new DockPanel();
-                row.Children.Add(dot);
-                row.Children.Add(block);
-                News.Children.Add(row);
-            }
-        }
+        Notes.Show(News, version.Notes);
         if (News.Children.Count == 0) News.Children.Add(new TextBlock { Text = T("What's new isn't listed for this version."), Style = (Style)FindResource("Muted") });
     }
 
@@ -185,9 +156,9 @@ public partial class AppUpdateWindow : Window
             Offer(found, () => T("This is a development version. Update it with git."));
             return;
         }
-        if (ToolModules.Busy is not null)
+        if (Restarting.Problem is not null)
         {
-            Offer(found, () => ToolModules.Busy ?? "");
+            Offer(found, () => Restarting.Problem ?? "");
             return;
         }
         loading = new();
@@ -208,20 +179,16 @@ public partial class AppUpdateWindow : Window
             var difference = comparing is null ? null : await comparing.WaitAsync(loading.Token);
             await AppUpdate.DownloadAsync(found, difference, progress, loading.Token);
             // Something may have started meanwhile.
-            if (ToolModules.Busy is not null) Offer(found, () => ToolModules.Busy ?? "");
+            if (Restarting.Problem is not null) Offer(found, () => Restarting.Problem ?? "");
             else
             {
                 Set(Heading, TextBlock.TextProperty, () => T("Restarting…"));
                 CloseButton.IsEnabled = false;
-                (Owner as MainWindow)?.RememberPlace();
-                AppSettings.Current.FlushSave();
-                ToolModules.Save();
-                AppUpdate.Install();
-                Application.Current.Shutdown();
+                Restarting.Run(AppUpdate.Install);
             }
         }
         catch (OperationCanceledException) when (loading.IsCancellationRequested) { if (!closed.IsCancellationRequested) Offer(found, () => T("The download was stopped.")); }
-        catch (Exception error) when (UpdateWatch.IsExpected(error)) { Offer(found, () => F($"Not updated: {error.Message}")); }
+        catch (Exception error) when (UpdateWatch.IsExpected(error)) { Offer(found, () => F($"Not updated: {UpdateWatch.Describe(error)}")); }
         CloseButton.IsEnabled = true;
         loading.Dispose();
         loading = null;
