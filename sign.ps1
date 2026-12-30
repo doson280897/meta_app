@@ -31,26 +31,20 @@ if ($NewKey) {
 
 if (-not [Security.Cryptography.CngKey]::Exists($name)) { throw 'This PC has no key yet. Make one with: pwsh sign.ps1 -NewKey' }
 
-function Save-Signature([string]$version, [long]$size, [string]$sha256, [string]$to, [string]$app, [string]$exeName) {
+function Save-Signature([string]$version, [long]$size, [string]$sha256, [string]$folder) {
     $signer = [Security.Cryptography.ECDsaCng]::new([Security.Cryptography.CngKey]::Open($name))
     # The same text as in Core\UpdateSignature.cs.
-    $text = "$app $version`n$exeName $size bytes`nsha256 $($sha256.ToLower())`n"
+    $text = "Tooliko $version`nTooliko.exe $size bytes`nsha256 $($sha256.ToLower())`n"
     $signed = $signer.SignData([Text.Encoding]::UTF8.GetBytes($text), [Security.Cryptography.HashAlgorithmName]::SHA256)
-    [IO.File]::WriteAllText($to, [Convert]::ToBase64String($signed))
     $signer.Dispose()
+    $to = Join-Path $folder 'Tooliko.sig'
+    [IO.File]::WriteAllText($to, [Convert]::ToBase64String($signed))
     $to
-}
-
-# MetaApp.sig is for versions from before the app got its new name. They look for the same file as MetaApp.exe.
-function Save-Signatures([string]$version, [long]$size, [string]$sha256, [string]$folder) {
-    Save-Signature $version $size $sha256 (Join-Path $folder 'Tooliko.sig') 'Tooliko' 'Tooliko.exe'
-    Save-Signature $version $size $sha256 (Join-Path $folder 'MetaApp.sig') 'Meta App' 'MetaApp.exe'
 }
 
 if ($Exe) {
     $file = Get-Item $Exe
-    $made = Save-Signatures $file.VersionInfo.ProductVersion $file.Length (Get-FileHash $file -Algorithm SHA256).Hash $file.DirectoryName
-    "Signed: $($made -join ', ')"
+    "Signed: $(Save-Signature $file.VersionInfo.ProductVersion $file.Length (Get-FileHash $file -Algorithm SHA256).Hash $file.DirectoryName)"
     return
 }
 
@@ -86,10 +80,11 @@ function Assert-Here([string]$commit, [string]$what) {
 }
 Read-Answer { git fetch --quiet --tags --force origin } "GitHub can't be reached" | Out-Null
 
-# ---- The tools. They come first, because a new version of the app may need them.
-$release = gh release view tools --json assets 2>$null | ConvertFrom-Json
+# ---- The tools. They come first, because a new version of the app may need them. Their list is in the newest release of the app.
+$release = Read-Answer { gh release view --json tagName,assets } "The newest release can't be read" | ConvertFrom-Json
+$place = $release.tagName
 if ($release.assets.name -contains 'tools.json') {
-    Read-Answer { gh release download tools --pattern tools.json --pattern tools.list --dir $temp } "The list of tools can't be read" | Out-Null
+    Read-Answer { gh release download $place --pattern tools.json --pattern tools.list --dir $temp } "The list of tools can't be read" | Out-Null
     $json = Join-Path $temp 'tools.json'
     $line = "tools\.json: $((Get-Item $json).Length) bytes, sha256 $((Get-FileHash $json -Algorithm SHA256).Hash.ToLower())"
     $run = Read-Answer { gh run list --workflow Release --branch main --event push --limit 15 --json databaseId,headSha,conclusion } "The builds can't be read" | ConvertFrom-Json |
@@ -99,22 +94,20 @@ if ($release.assets.name -contains 'tools.json') {
     $new = (Get-Content $json -Raw -Encoding utf8 | ConvertFrom-Json).Packages
     $list = Join-Path $temp 'tools.list'
     $old = if (Test-Path $list) { (Get-Content $list -Encoding utf8 | Select-Object -Skip 1 | Out-String | ConvertFrom-Json).Packages }
-    foreach ($file in $new.Files) {
-        $asset = $release.assets | Where-Object name -eq $file.Load
-        if ($asset.size -ne $file.LoadSize) { throw "$($file.Load) is missing in the release" }
+    $added = $new | Where-Object { $tool = $_; -not ($old | Where-Object { $_.Id -eq $tool.Id -and $_.Version -eq $tool.Version }) }
+    foreach ($tool in $added) {
+        $tag = "$($tool.Id)-v$($tool.Version)"
+        $files = (Read-Answer { gh release view $tag --json assets } "There is no release $tag" | ConvertFrom-Json).assets
+        foreach ($file in $tool.Files) {
+            if (($files | Where-Object name -eq $file.Load).size -ne $file.LoadSize) { throw "$($file.Load) is missing in the release $tag" }
+        }
+        "New: $($tool.Id) $($tool.Version)"
     }
-    foreach ($tool in $new) {
-        $before = ($old | Where-Object Id -eq $tool.Id).Version
-        if ($before -ne $tool.Version) { "$($tool.Id): $(if ($before) { "$before -> " })$($tool.Version)" }
-    }
-    $old | Where-Object { $_ -and $_.Id -notin $new.Id } | ForEach-Object { "$($_.Id): isn't offered any more" }
+    $old | Where-Object { $tool = $_; $tool -and -not ($new | Where-Object { $_.Id -eq $tool.Id -and $_.Version -eq $tool.Version }) } | ForEach-Object { "Not offered any more: $($_.Id) $($_.Version)" }
     Save-List $json $list
-    Read-Answer { gh release upload tools $list --clobber } "The list couldn't be added" | Out-Null
-    Read-Answer { gh release delete-asset tools tools.json --yes } "The unsigned list couldn't be removed" | Out-Null
-    # Somebody may still have the list from before, so its files stay for one more time.
-    $needed = @($new.Files.Load) + @($old.Files.Load)
-    $release.assets.name | Where-Object { $_ -like '*.br' -and $_ -notin $needed } | ForEach-Object { gh release delete-asset tools $_ --yes }
-    "Signed the list with $($new.Count) tools. Tooliko now offers them."
+    Read-Answer { gh release upload $place $list --clobber } "The list couldn't be added" | Out-Null
+    Read-Answer { gh release delete-asset $place tools.json --yes } "The unsigned list couldn't be removed" | Out-Null
+    "Signed the list with $(@($new.Id | Sort-Object -Unique).Count) tools in $(@($new).Count) versions. Tooliko now offers them."
 }
 else { 'The list of tools is already signed.' }
 
@@ -134,10 +127,10 @@ if (-not $run) { throw "GitHub hasn't finished building $tag" }
 $line = Read-Answer { gh run view $run.databaseId --log } "The log of the build can't be read" | Select-String "Tooliko\.exe: version $([regex]::Escape($version)), (\d+) bytes, sha256 ([0-9a-f]{64})" | Select-Object -First 1
 if (-not $line) { throw 'The log of the build has no checksum' }
 $size, $sha256 = $line.Matches[0].Groups[1, 2].Value
-$wrong = 'Tooliko.exe', 'MetaApp.exe' | Where-Object { $file = $assets | Where-Object name -eq $_; $file.digest -ne "sha256:$sha256" -or $file.size -ne $size }
-if ($wrong) { throw "The file in the release isn't the one that GitHub built. Don't sign it, and check who has access to the account." }
+$file = $assets | Where-Object name -eq 'Tooliko.exe'
+if ($file.digest -ne "sha256:$sha256" -or $file.size -ne $size) { throw "The file in the release isn't the one that GitHub built. Don't sign it, and check who has access to the account." }
 
-$made = Save-Signatures $version $size $sha256 $temp
-Read-Answer { gh release upload $tag $made --clobber } "The signatures couldn't be added" | Out-Null
+$made = Save-Signature $version $size $sha256 $temp
+Read-Answer { gh release upload $tag $made --clobber } "The signature couldn't be added" | Out-Null
 Remove-Item $temp -Recurse
 "Signed $tag ($size bytes, sha256 $sha256). Tooliko now offers it as an update."

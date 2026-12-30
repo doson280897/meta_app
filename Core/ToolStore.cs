@@ -18,8 +18,14 @@ public sealed class ToolItem : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
     public string Id { get; }
-    /// <summary>The newest version in the list. Null when it isn't offered any more.</summary>
-    public ToolPackage? Offered { get; internal set; }
+    /// <summary>Every version in the list, the newest first. Empty when it isn't offered any more.</summary>
+    public IReadOnlyList<ToolPackage> Versions { get; internal set; } = [];
+    /// <summary>The version that the user wants to keep. Null for always the newest.</summary>
+    public string? Kept => AppSettings.Current.KeptVersions.GetValueOrDefault(Id) is { } kept && Versions.Any(v => v.Version == kept) ? kept : null;
+    /// <summary>The version that the user wants: the kept one, or the newest that works with this app. Null when there is none any more.</summary>
+    public ToolPackage? Offered => Kept is { } kept ? Versions.First(v => v.Version == kept) : Versions.FirstOrDefault(v => v.Works) ?? Versions.FirstOrDefault();
+    /// <summary>A newer version that has to wait for an update of the app.</summary>
+    public ToolPackage? Waiting => Kept is null && Versions.FirstOrDefault() is { Api: > ToolApi.Newest } newest && newest != Offered ? newest : null;
     /// <summary>The version on this PC.</summary>
     public ToolPackage? Installed { get; internal set; }
     /// <summary>The version whose DLL this run of the app has loaded. .NET can't exchange it for another one, that takes a restart.</summary>
@@ -33,12 +39,14 @@ public sealed class ToolItem : INotifyPropertyChanged
     /// <summary>For showing it. The version on this PC comes first.</summary>
     public ToolPackage About => Installed ?? Offered!;
     public bool IsHere => Installed is not null || IsDevelopment;
-    /// <summary>The newest version was made for a newer app.</summary>
+    /// <summary>The wanted version was made for a newer app.</summary>
     public bool NeedsNewApp => Offered is { Api: > ToolApi.Newest };
     /// <summary>The version on this PC was made for an older app.</summary>
     public bool IsTooOld => Installed is { Api: < ToolApi.Oldest };
-    public bool CanUpdate => Installed is not null && Offered is not null && !NeedsNewApp && (Offered.Number > Installed.Number || IsDamaged);
-    /// <summary>A newer version is ready, but the one from before is still in use.</summary>
+    public bool CanUpdate => Installed is not null && Offered is not null && Offered.Works && (Kept is null && Offered.Number > Installed.Number || IsDamaged);
+    /// <summary>The user wants to keep another version than the one on this PC.</summary>
+    public bool CanSwitch => Installed is not null && Kept is not null && Offered!.Works && Offered.Version != Installed.Version;
+    /// <summary>Another version is ready, but the one from before is still in use.</summary>
     public bool NeedsRestart => Installed is not null && Loaded is not null && Installed.Version != Loaded.Version;
     /// <summary>It is on this PC, but can't be used.</summary>
     public bool IsDamaged { get; internal set; }
@@ -55,21 +63,22 @@ public sealed class ToolItem : INotifyPropertyChanged
 
 /// <summary>
 /// The tools. The app has none in itself: each is a package that is downloaded from GitHub when the user wants it, into a folder for each version
-/// in data\tools. A copy of the signed list is kept with it, so each DLL can be checked before it is loaded. Use from the UI thread.
+/// in data\tools. A copy of the signed list is kept with it, so each DLL can be checked before it is loaded. On GitHub, each version has a release of its own,
+/// and the list of them is in the newest release of the app. Use from the UI thread.
 /// </summary>
 public sealed class ToolStore
 {
-    private const string ListName = "tools.list", PartEnd = ".part", GoneEnd = ".gone";
+    private const string ListName = "tools.list", UsedName = "version.txt", PartEnd = ".part", GoneEnd = ".gone";
 #if UPDATE_TEST
     private static readonly string Address = Environment.GetEnvironmentVariable("TOOLIKO_TOOLS_TEST")!;
 #else
-    private const string Address = $"{AppInfo.SourcePage}/releases/download/tools/";
+    private const string Address = $"{AppInfo.SourcePage}/releases/";
 #endif
 
     public static ToolStore Main { get; } = new(Path.Combine(AppInfo.DataFolder, "tools"), new(Address), UpdateSignature.Keys);
 
     private readonly string folder;
-    private readonly Uri address;
+    private readonly Uri address, listAddress;
     private readonly IReadOnlyList<string> keys;
     private readonly HttpClient client = new() { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 8 << 20 };
     private readonly Dictionary<string, ToolItem> items = new(StringComparer.OrdinalIgnoreCase);
@@ -78,6 +87,7 @@ public sealed class ToolStore
     internal ToolStore(string folder, Uri address, IReadOnlyList<string> keys)
     {
         (this.folder, this.address, this.keys) = (folder, address, keys);
+        listAddress = new(address, "latest/download/" + ListName);
         client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Tooliko", AppInfo.Version));
     }
 
@@ -119,7 +129,7 @@ public sealed class ToolStore
             var id = module.GetType().Name.Replace("Module", "");
             var item = Item(id);
             (item.Module, item.LoadedModule, item.IsDevelopment) = (module, module, true);
-            item.Offered ??= Describe(module, id, "0.0.0", [], "", DateTime.Now);
+            if (item.Versions.Count == 0) item.Versions = [Describe(module, id, "0.0.0", [], "", DateTime.Now)];
         }
         ToolModules.Add(modules);
         Sort();
@@ -135,10 +145,14 @@ public sealed class ToolStore
 
     private ToolItem Item(string id) => items.TryGetValue(id, out var item) ? item : items[id] = new(id);
 
-    /// <summary>Finds the newest version of a package that is complete, and loads it.</summary>
+    /// <summary>Loads the version of a package that was downloaded last. If that one isn't complete, another one that is.</summary>
     private void Open(string id)
     {
-        foreach (var place in Directory.GetDirectories(FolderOf(id)).Where(p => Version.TryParse(Path.GetFileName(p), out _)).OrderByDescending(p => Version.Parse(Path.GetFileName(p))))
+        var used = "";
+        try { used = File.ReadAllText(Path.Combine(FolderOf(id), UsedName)).Trim(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // Then it is the newest. Version 0.3.0 didn't write it.
+        foreach (var place in Directory.GetDirectories(FolderOf(id)).Where(p => Version.TryParse(Path.GetFileName(p), out _))
+            .OrderByDescending(p => Path.GetFileName(p) == used).ThenByDescending(p => Version.Parse(Path.GetFileName(p))))
         {
             var item = Item(id);
             try
@@ -215,7 +229,7 @@ public sealed class ToolStore
     public async Task CheckAsync()
     {
         byte[] file;
-        try { file = await client.GetByteArrayAsync(new Uri(address, ListName)); }
+        try { file = await client.GetByteArrayAsync(listAddress); }
         catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.NotFound) { throw new InvalidDataException(T("The list of tools isn't there at the moment. Try again later.")); }
         var list = await Task.Run(() => ToolList.Read(file, keys));
         Checked = DateTime.Now;
@@ -238,16 +252,16 @@ public sealed class ToolStore
     private void Sort()
     {
         IReadOnlyList<ToolPackage> offered = known?.List.Packages ?? [];
-        foreach (var package in offered)
+        foreach (var versions in offered.GroupBy(p => p.Id))
         {
-            Texts.Add(package.Vietnamese);
-            Item(package.Id).Offered = package;
+            Item(versions.Key).Versions = [.. versions.OrderByDescending(p => p.Number)];
+            foreach (var package in Item(versions.Key).Versions) Texts.Add(package.Vietnamese);
         }
-        var order = offered.Select(p => p.Id).ToList();
+        var order = offered.Select(p => p.Id).Distinct().ToList();
         foreach (var item in items.Values)
         {
             if (item.Installed is { } own) Texts.Add(own.Vietnamese);
-            if (!item.IsDevelopment && !order.Contains(item.Id)) item.Offered = null;
+            if (!item.IsDevelopment && !order.Contains(item.Id)) item.Versions = [];
         }
         Items = [.. items.Values.Where(i => i.Installed is not null || i.Offered is not null).OrderBy(i => order.IndexOf(i.Id) is >= 0 and var at ? at : int.MaxValue).ThenBy(i => i.Id)];
         Tell();
@@ -259,19 +273,31 @@ public sealed class ToolStore
         Changed?.Invoke();
     }
 
+    /// <summary>Keeps a version of a tool, or follows the newest one again. Nothing is downloaded yet.</summary>
+    /// <param name="version">Null for always the newest.</param>
+    public void Choose(ToolItem item, string? version)
+    {
+        if (item.Loading is not null || item.IsDevelopment) return;
+        if (version is null) AppSettings.Current.KeptVersions.Remove(item.Id);
+        else AppSettings.Current.KeptVersions[item.Id] = version;
+        AppSettings.Current.SaveSoon();
+        if (!item.IsDamaged) item.Problem = null;
+        Tell();
+    }
+
     // ---- Downloading
 
     /// <summary>How much a download needs. Files that are already here don't count.</summary>
     public long DownloadSize(ToolPackage package) => package.Files.Where(f => Same(f) is null).Sum(f => f.LoadSize);
 
     /// <summary>A file with the same contents, from the version before or another tool.</summary>
-    private string? Same(ListedFile file) => items.Values.Select(i => i.Installed).OfType<ToolPackage>()
+    private string? Same(ListedFile file) => items.Values.SelectMany(i => new[] { i.Installed, i.Loaded }).OfType<ToolPackage>()
         .Where(p => p.Files.Any(f => f.Name == file.Name && f.Sha256 == file.Sha256)).Select(p => Path.Combine(FolderOf(p), file.Name)).FirstOrDefault(File.Exists);
 
-    /// <summary>Gets the newest version. It is used at once, or after a restart when another version is in use. A problem is told by the item.</summary>
+    /// <summary>Gets the version that the user wants. It is used at once, or after a restart when another version is in use. A problem is told by the item.</summary>
     public async Task DownloadAsync(ToolItem item)
     {
-        if (item.Offered is not { } package || known is not { } from || item.Loading is not null || item.NeedsNewApp || item.IsDevelopment) return;
+        if (item.Offered is not { } package || known is not { } from || item.Loading is not null || !package.Works || item.IsDevelopment) return;
         using var stop = item.Loading = new();
         (item.Progress, item.Problem) = (0, null);
         Tell();
@@ -330,7 +356,7 @@ public sealed class ToolStore
                     long counted = 0;
                     try
                     {
-                        await FetchAsync(file, to, bytes => { counted += bytes; Count(bytes); }, token);
+                        await FetchAsync(new Uri(address, $"download/{package.Tag}/{file.Load}"), file, to, bytes => { counted += bytes; Count(bytes); }, token);
                         return;
                     }
                     catch (Exception e) when (attempt < 3 && !token.IsCancellationRequested && e is HttpRequestException { StatusCode: not HttpStatusCode.NotFound } or IOException or OperationCanceledException)
@@ -352,6 +378,8 @@ public sealed class ToolStore
                 }
                 catch (Exception e) when (attempt < 20 && e is IOException or UnauthorizedAccessException) { await Task.Delay(250, stop); }
             }
+            // The one from before may still be in use, and it can be a newer one.
+            await File.WriteAllTextAsync(Path.Combine(FolderOf(package.Id), UsedName), package.Version, stop);
         }
         catch
         {
@@ -360,12 +388,12 @@ public sealed class ToolStore
         }
     }
 
-    private async Task FetchAsync(ListedFile file, string to, Action<long> count, CancellationToken stop)
+    private async Task FetchAsync(Uri from, ListedFile file, string to, Action<long> count, CancellationToken stop)
     {
         // A line that is cut off would otherwise wait forever.
         using var wait = CancellationTokenSource.CreateLinkedTokenSource(stop);
         wait.CancelAfter(TimeSpan.FromSeconds(30));
-        using var answer = await client.GetAsync(new Uri(address, file.Load), HttpCompletionOption.ResponseHeadersRead, wait.Token);
+        using var answer = await client.GetAsync(from, HttpCompletionOption.ResponseHeadersRead, wait.Token);
         answer.EnsureSuccessStatusCode();
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         await using var source = new Counted(await answer.Content.ReadAsStreamAsync(wait.Token), count);
@@ -449,6 +477,7 @@ public sealed class ToolStore
             ToolModules.Remove(module);
         }
         (item.Installed, item.IsDamaged, item.Problem) = (null, false, null);
+        Choose(item, null);
         Sort();
     }
 
@@ -466,10 +495,10 @@ public sealed class ToolStore
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
-    /// <summary>Deletes older versions and what a download or removal left behind.</summary>
+    /// <summary>Deletes other versions and what a download or removal left behind.</summary>
     public Task CleanUpAsync()
     {
-        var inUse = items.Values.Where(i => i.Installed is not null).ToDictionary(i => i.Id, i => (i.Installed!.Number, i.Loaded?.Version), StringComparer.OrdinalIgnoreCase);
+        var inUse = items.Values.Where(i => i.Installed is not null).ToDictionary(i => i.Id, i => (Installed: i.Installed!.Version, Loaded: i.Loaded?.Version), StringComparer.OrdinalIgnoreCase);
         var busy = items.Values.Where(i => i.Loading is not null).Select(i => i.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         return Task.Run(() =>
         {
@@ -482,10 +511,12 @@ public sealed class ToolStore
                     foreach (var version in Directory.GetDirectories(place))
                     {
                         var name = Path.GetFileName(version);
-                        var old = Version.TryParse(name, out var number) ? inUse.TryGetValue(id, out var own) && number < own.Number && name != own.Version : name.EndsWith(PartEnd) || name.Contains(GoneEnd);
+                        var old = Version.TryParse(name, out _) ? inUse.TryGetValue(id, out var own) && name != own.Installed && name != own.Loaded : name.EndsWith(PartEnd) || name.Contains(GoneEnd);
                         if (old) Delete(version);
                     }
-                    if (!Directory.EnumerateFileSystemEntries(place).Any()) Directory.Delete(place);
+                    if (Directory.EnumerateDirectories(place).Any()) continue;
+                    File.Delete(Path.Combine(place, UsedName));
+                    if (!Directory.EnumerateFiles(place).Any()) Directory.Delete(place);
                 }
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }

@@ -1,5 +1,6 @@
 # Publishes a release of the app when <Version> in App/Tooliko.csproj is higher than the newest release, and the tools whose <Version> is new.
-# The tools are all in one release that is called "tools". Nothing is used by the app until sign.ps1 has signed it.
+# Each version of a tool has a release of its own, such as Albums-v1.0.0. The list of all tools and versions is in the newest release of the app.
+# Nothing is used by the app until sign.ps1 has signed it.
 # Other pushes end after the version check. Started by hand, it only tries the build. The exe is then kept on the page of the run for 3 days.
 name: Release
 
@@ -30,7 +31,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $version = "$(([xml](Get-Content App/Tooliko.csproj -Raw)).Project.PropertyGroup.Version)".Trim()
           if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "The version '$version' must look like 1.2.3" }
-          $json = gh release list --limit 100 --json tagName
+          $json = gh release list --limit 1000 --json tagName
           if ($LASTEXITCODE) { throw "The releases can't be read" }
           $newest = $json | ConvertFrom-Json | ForEach-Object { $_.tagName.TrimStart('v') } |
             Where-Object { $_ -match '^\d+\.\d+\.\d+$' } | Sort-Object { [version]$_ } | Select-Object -Last 1
@@ -42,9 +43,9 @@ jobs:
 
           # The tools have versions of their own. The first line of the list is its signature.
           $published = @()
-          $assets = (gh release view tools --json assets 2>$null | ConvertFrom-Json).assets.name
+          $assets = (gh release view "v$newest" --json assets 2>$null | ConvertFrom-Json).assets.name
           if ($assets -contains 'tools.list') {
-            gh release download tools --pattern tools.list --dir $env:RUNNER_TEMP
+            gh release download "v$newest" --pattern tools.list --dir $env:RUNNER_TEMP
             if ($LASTEXITCODE) { throw "The list of tools can't be read" }
             $published = (Get-Content "$env:RUNNER_TEMP/tools.list" -Encoding utf8 | Select-Object -Skip 1 | Out-String | ConvertFrom-Json).Packages
             "list=$env:RUNNER_TEMP\tools.list" >> $env:GITHUB_OUTPUT
@@ -52,7 +53,7 @@ jobs:
           $changed = Get-ChildItem Tools/*/Tooliko.*.csproj | ForEach-Object {
             $id = $_.BaseName -replace '^Tooliko\.'
             $own = "$(([xml](Get-Content $_ -Raw)).Project.PropertyGroup.Version)".Trim()
-            if (($published | Where-Object Id -eq $id).Version -ne $own) { "$id $own" }
+            if ($own -notin ($published | Where-Object Id -eq $id).Version) { "$id $own" }
           }
           "Tools to publish: $(if ($changed) { $changed -join ', ' } else { 'none' })" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
           "tools=$("$([bool]$changed)".ToLower())" >> $env:GITHUB_OUTPUT
@@ -122,26 +123,36 @@ jobs:
       - name: Publish the tools
         if: steps.version.outputs.tools == 'true' && github.event_name == 'push'
         run: |
-          gh release view tools *> $null
-          if ($LASTEXITCODE) {
-            # Not a version of the app, so it must never count as the newest release.
-            gh release create tools --prerelease --target $env:GITHUB_SHA --title "Tools" --notes "The tools that Tooliko downloads. Get the app from the [newest release](https://github.com/$env:GH_REPO/releases/latest) and choose your tools there."
-            if ($LASTEXITCODE) { throw "The release for the tools couldn't be made" }
+          foreach ($folder in Get-ChildItem dist/tools -Directory) {
+            $tag = $folder.Name
+            # One that is already there was never signed, so nobody uses it yet.
+            gh release view $tag *> $null
+            if (-not $LASTEXITCODE) { gh release delete $tag --yes --cleanup-tag }
+            $files = @(Get-ChildItem $folder -Filter *.br | ForEach-Object FullName)
+            # The newest release is always the app, because that is where the app looks for updates.
+            gh release create $tag @files --target $env:GITHUB_SHA --title ($tag -replace '-v', ' ') --notes-file "$folder/notes.md" --latest=false
+            if ($LASTEXITCODE) { throw "$tag couldn't be published" }
           }
-          $files = @(Get-ChildItem dist/tools/files -File | ForEach-Object FullName) + 'dist/tools/tools.json'
-          gh release upload tools @files --clobber
 
       - name: Publish
         if: steps.version.outputs.new == 'true' && github.event_name == 'push'
         env:
           VERSION: ${{ steps.version.outputs.version }}
+          LIST: ${{ steps.version.outputs.list }}
         run: |
           # The app shows these notes under "What's new".
           $text = (Get-Content CHANGELOG.md -Raw -Encoding utf8) -replace "`r", ''
           $notes = [regex]::Match($text, ('(?ms)^## ' + [regex]::Escape($env:VERSION) + '\s*$(.*?)(?=^## |\z)')).Groups[1].Value.Trim()
           if ($notes) { Set-Content notes.md $notes -Encoding utf8; $how = '--notes-file', 'notes.md' } else { $how = , '--generate-notes' }
-          # Until 0.2.18, the app was called Meta App. Those versions look for files with that name when they update.
-          Copy-Item dist/Tooliko.exe dist/MetaApp.exe
-          Copy-Item dist/Tooliko.pieces dist/MetaApp.pieces
-          $files = 'dist/Tooliko.exe', 'dist/Tooliko.pieces', 'dist/MetaApp.exe#MetaApp.exe (only for updating Meta App 0.2.18 and older)', 'dist/MetaApp.pieces'
+          $files = @('dist/Tooliko.exe', 'dist/Tooliko.pieces')
+          # The signed list of tools moves along, so the app always finds it in the newest release.
+          if ($env:LIST) { $files += $env:LIST }
           gh release create "v$env:VERSION" @files --target $env:GITHUB_SHA --title "Tooliko $env:VERSION" @how
+
+      # Without a signature, so the app doesn't look at it. sign.ps1 makes tools.list from it.
+      - name: Publish the list of tools
+        if: steps.version.outputs.tools == 'true' && github.event_name == 'push'
+        run: |
+          $newest = gh release view --json tagName --jq .tagName
+          if ($LASTEXITCODE) { throw "The newest release can't be read" }
+          gh release upload $newest dist/tools/tools.json --clobber

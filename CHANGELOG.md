@@ -2,6 +2,20 @@
 
 The app shows the part of the newest version in its update window.
 
+## 0.4.0
+
+- **Choose the version of each tool:** click the number beside its name in the Tool library. Take "Always the latest", or a version that you want to keep. It then stays until you choose another one, and you can go back to an older version at any time
+- **What's new in every version:** each tool shows its versions with their dates and changes, so you can read them before you download
+- **Every version of a tool has a page of its own** on GitHub, like the app
+- **Fixed:** in Vietnamese, some buttons stayed in English until certain tools were downloaded
+
+### Tiếng Việt
+
+- **Chọn phiên bản cho từng công cụ:** bấm vào số phiên bản cạnh tên công cụ trong Kho công cụ. Chọn "Luôn dùng bản mới nhất", hoặc một phiên bản bạn muốn giữ. Bản đó được giữ nguyên tới khi bạn chọn bản khác, và bạn có thể quay về bản cũ bất cứ lúc nào
+- **Xem thay đổi của mọi phiên bản:** mỗi công cụ liệt kê các phiên bản kèm ngày và nội dung thay đổi, để bạn đọc trước khi tải
+- **Mỗi phiên bản của công cụ có trang riêng** trên GitHub, giống như ứng dụng
+- **Đã sửa:** vài nút vẫn hiện tiếng Anh cho tới khi tải một số công cụ
+
 ## 0.3.0
 
 - **Only the tools you need:** Tooliko now comes without tools. Choose them in the new Tool library, where you download, update and remove each one by itself

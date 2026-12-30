@@ -1,8 +1,8 @@
 # Tooliko
 
-Called Meta App until version 0.2.18.
+Called Meta App until version 0.2.18. Those versions can't update by themselves any more: download `Tooliko.exe` instead, and put it into the same folder.
 
-A portable Windows app for several tools in one window, in English and Vietnamese. It comes without tools: you choose the ones you need in its Tool library, and each is downloaded, updated and removed by itself.
+A portable Windows app for several tools in one window, in English and Vietnamese. It comes without tools: you choose the ones you need in its Tool library, and each is downloaded, updated and removed by itself. For each tool you can follow the latest version or keep an older one.
 
 - **Albums**: view and download image albums from web pages
 - **Create Images**: makes realistic pictures from a description in any language, on this PC. It suggests the model that fits the hardware
@@ -60,8 +60,8 @@ The app and each tool have a version of their own. To publish something new:
 
 1. Raise `<Version>` in `App/Tooliko.csproj` for the app, or in the project of a tool, such as `Tools/Albums/Tooliko.Albums.csproj`.
 2. Write what's new in the `CHANGELOG.md` beside it (for the app, the one in the main folder), under a heading with the same number.
-3. Push to `main`. GitHub builds what has a new version. The app gets a release of its own, and the tools go into the release called [Tools](https://github.com/doson280897/tooliko/releases/tag/tools).
-4. Run `pwsh sign.ps1` when GitHub has finished. It signs the files that GitHub built, with a key that only this PC has. The app doesn't offer anything without a signature. A new PC needs a key of its own: see `sign.ps1`.
+3. Push to `main`. GitHub builds what has a new version. Each version of the app and of a tool gets a release of its own, such as `v0.4.0` or `Albums-v1.0.0`.
+4. Run `pwsh sign.ps1` when GitHub has finished. It signs the files that GitHub built, with a key that only this PC has. The app doesn't offer anything without a signature. The signed list of all tools and their versions is `tools.list` in the newest release of the app. A new PC needs a key of its own: see `sign.ps1`.
 
 People update the app and the tools at different times. GitHub checks with `Pack/check.ps1` that the new ones work with those that people already have, and stops if they don't. Then keep what was removed, or raise the numbers in `ToolApi` in `Core/ToolModule.cs`.
 

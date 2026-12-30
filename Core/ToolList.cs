@@ -25,6 +25,10 @@ public sealed record ToolPackage(string Id, string Version, int Api, string Titl
     /// <summary>The DLL with the tools.</summary>
     [JsonIgnore] public string MainFile => $"Tooliko.{Id}.dll";
     [JsonIgnore] public long Size => Files.Sum(f => f.Size);
+    /// <summary>The release on GitHub that has its files.</summary>
+    [JsonIgnore] public string Tag => $"{Id}-v{Version}";
+    /// <summary>It fits this version of the app.</summary>
+    [JsonIgnore] public bool Works => Api is >= ToolApi.Oldest and <= ToolApi.Newest;
 
     /// <summary>The names become parts of paths and addresses, so nothing else is allowed in them.</summary>
     [JsonIgnore] internal bool IsUsable => Id is not null && IdPattern().IsMatch(Id) && VersionPattern().IsMatch(Version ?? "") && Tools is { Count: > 0 } && Files is { Count: > 0 }
@@ -35,7 +39,7 @@ public sealed record ToolPackage(string Id, string Version, int Api, string Titl
     private static Regex FilePattern() => new(@"^[A-Za-z0-9][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+\z");
 }
 
-/// <summary>All packages that are offered, signed by the developer. The app takes nothing from a list with a wrong signature.</summary>
+/// <summary>All versions of all packages that are offered, signed by the developer. The app takes nothing from a list with a wrong signature.</summary>
 public sealed record ToolList(DateTime Made, IReadOnlyList<ToolPackage> Packages)
 {
     private const int MostBytes = 4 << 20;

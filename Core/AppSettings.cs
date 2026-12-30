@@ -54,6 +54,8 @@ public sealed class AppSettings
 
     /// <summary>The options of each tool, by the name of its package. Only the tool knows what they mean.</summary>
     public Dictionary<string, JsonElement> Tools { get; set; } = [];
+    /// <summary>The versions of tools that the user wants to keep, by the name of the package. The others are always the newest.</summary>
+    public Dictionary<string, string> KeptVersions { get; set; } = [];
     /// <summary>What else is in the file. Until 0.2.19, the options of the tools were not separate.</summary>
     [JsonExtensionData] public Dictionary<string, JsonElement>? Rest { get; set; }
 
@@ -87,6 +89,7 @@ public sealed class AppSettings
         ClosedGroups = other.ClosedGroups ?? [];
         PinnedTools = other.PinnedTools ?? [];
         (OwnGroups, UseOwnGroups) = (other.OwnGroups, other.UseOwnGroups);
+        KeptVersions = other.KeptVersions ?? [];
         Save();
         Appearance.Apply();
         Texts.Use(Language);

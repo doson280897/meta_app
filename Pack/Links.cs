@@ -21,8 +21,9 @@ internal static class Links
         {
             var used = Used(file).Where(u => offered.ContainsKey(u.From)).Distinct().ToList();
             var without = used.Where(u => !offered[u.From].Contains(u.What)).ToList();
-            Console.WriteLine($"{Path.GetFileName(file)}: uses {used.Count} parts of the app, {without.Count} are missing");
-            missing.AddRange(without.Select(u => $"  {Path.GetFileNameWithoutExtension(file)} needs {u.What}"));
+            var name = Path.GetRelativePath(tools, file).Replace('\\', '/');
+            Console.WriteLine($"{name}: uses {used.Count} parts of the app, {without.Count} are missing");
+            missing.AddRange(without.Select(u => $"  {name} needs {u.What}"));
         }
         if (missing.Count > 0) throw new InvalidOperationException("These tools don't work with this version of the app. Keep what they use, or raise the numbers in ToolApi.\n" + string.Join("\n", missing));
     }

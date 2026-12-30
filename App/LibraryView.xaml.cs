@@ -48,7 +48,7 @@ public partial class LibraryView : UserControl
         [
             ("Updates", [.. items.Where(i => i.CanUpdate || i.IsDamaged || i.IsTooOld)]),
             ("On this PC", [.. items.Where(i => i.IsHere)]),
-            ("More tools", [.. items]),
+            (items.Any(i => i.IsHere) ? "More tools" : "Available tools", [.. items]),
         ];
         // Each tool is only in the first section that it fits in.
         for (var i = 1; i < sections.Count; i++) foreach (var before in sections.Take(i)) sections[i].Items.RemoveAll(before.Items.Contains);

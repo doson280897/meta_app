@@ -17,19 +17,22 @@
                   ToolTip="{c:Tr 'Remove from this PC'}" Click="Remove" />
         </StackPanel>
         <StackPanel Margin="14,0,16,0" VerticalAlignment="Center">
-          <TextBlock TextTrimming="CharacterEllipsis">
-            <Run x:Name="Title" FontSize="14" FontWeight="SemiBold" /><Run Text="  " /><Run x:Name="Number" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
-          </TextBlock>
+          <DockPanel LastChildFill="False">
+            <TextBlock x:Name="Title" Style="{StaticResource Body}" FontSize="14" FontWeight="SemiBold" TextWrapping="NoWrap" VerticalAlignment="Center" />
+            <Button x:Name="VersionButton" Style="{StaticResource QuietButton}" Height="22" Padding="7,0" Margin="3,0,0,0" ToolTip="{c:Tr 'Choose a version'}" Click="ChooseVersion">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="Number" FontSize="12" VerticalAlignment="Center" />
+                <TextBlock x:Name="NumberArrow" Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="8" VerticalAlignment="Center" Margin="6,1,0,0" />
+              </StackPanel>
+            </Button>
+          </DockPanel>
           <TextBlock x:Name="Line" Style="{StaticResource Muted}" FontSize="12.5" />
           <TextBlock x:Name="Problem" Style="{StaticResource Body}" FontSize="12.5" Foreground="{DynamicResource SystemFillColorCriticalBrush}" Margin="0,2,0,0" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
           <ProgressBar x:Name="Bar" Style="{StaticResource Meter}" Maximum="1" Height="4" Margin="0,8,0,2" Visibility="Collapsed" />
         </StackPanel>
       </DockPanel>
       <Border x:Name="NewsPanel" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Margin="0,12,0,0" Padding="2,10,0,0" Visibility="Collapsed">
-        <StackPanel>
-          <TextBlock x:Name="NewsHeading" Style="{StaticResource Body}" FontSize="13" FontWeight="SemiBold" Margin="0,0,0,4" />
-          <StackPanel x:Name="News" />
-        </StackPanel>
+        <StackPanel x:Name="News" />
       </Border>
     </StackPanel>
   </Border>

@@ -56,8 +56,8 @@ public static partial class Texts
         // Several remarks are kept as sentences.
         if (english.IndexOf(". ", StringComparison.Ordinal) is > 0 and var end && Show(english[..end]) is var first && first != english[..end]) return $"{first}. {Show(english[(end + 2)..])}";
         foreach (var (pattern, key) in Kept)
-            if (pattern.Match(english) is { Success: true } match)
-                return string.Format(CultureInfo.CurrentCulture, Translations[key], [.. match.Groups.Values.Skip(1).Select(g => (object)Show(g.Value))]);
+            if (pattern.Match(english) is { Success: true } match && Translations.TryGetValue(key, out var form))
+                return string.Format(CultureInfo.CurrentCulture, form, [.. match.Groups.Values.Skip(1).Select(g => (object)Show(g.Value))]);
         return english;
     }
 
