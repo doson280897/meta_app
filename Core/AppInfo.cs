@@ -8,6 +8,8 @@ public static class AppInfo
 {
     public const string Author = "dos4hc";
     public const string ContactEmail = "doson280897@gmail.com";
+    public const string Repository = "doson280897/meta_app";
+    public const string SourcePage = "https://github.com/" + Repository;
 
     public static string Version { get; } =
         // The exe has the version of the app. The DLLs have none, so they stay the same as long as nothing in them changes.

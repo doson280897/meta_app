@@ -2,6 +2,18 @@
 
 The app shows the part of the newest version in its update window.
 
+## 0.2.18
+
+- **Four themes** in Settings: Jade, Cobalt, Plum and Ember. Each has its own colors and a picture on the left side that goes with them, light or dark. A picture of your own still stays with every theme
+- **Open source:** Meta App is now under the MIT license. Everyone may use, change and pass it on
+- **Licenses, privacy and source code** are in Help. The privacy page says what stays on your PC and when the app uses the internet
+
+### Tiếng Việt
+
+- **Bốn chủ đề** trong Cài đặt: Ngọc bích, Xanh coban, Tím mận và Than hồng. Mỗi chủ đề có màu riêng và ảnh bên trái hợp với màu đó, dùng được cả khi sáng và tối. Ảnh của riêng bạn vẫn được giữ với mọi chủ đề
+- **Mã nguồn mở:** Meta App nay dùng giấy phép MIT. Ai cũng được dùng, sửa và chia sẻ lại
+- **Giấy phép, quyền riêng tư và mã nguồn** nằm trong phần Trợ giúp. Trang quyền riêng tư cho biết những gì chỉ ở trên máy của bạn và khi nào ứng dụng dùng mạng
+
 ## 0.2.17
 
 - **Safer updates:** every version is now signed, and the app only installs a version with the right signature. So a wrong file on GitHub can't get onto your PC. This protects all updates after this one

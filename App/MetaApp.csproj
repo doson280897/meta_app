@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <!-- Raise this and push to publish a new version. -->
-    <Version>0.2.17</Version>
+    <Version>0.2.18</Version>
     <OutputType>WinExe</OutputType>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -33,7 +33,10 @@
   </Target>
   <ItemGroup>
     <Resource Include="app.ico" />
-    <!-- The default picture on the left side. -->
-    <Resource Include="sidebar.jpg" />
+    <!-- The pictures of the themes for the left side. -->
+    <Resource Include="themes/*.jpg" />
+    <!-- The licenses have to come with the exe. Help shows them. -->
+    <Resource Include="../LICENSE" Link="license.txt" />
+    <Resource Include="../THIRD-PARTY-NOTICES.txt" Link="notices.txt" />
   </ItemGroup>
 </Project>

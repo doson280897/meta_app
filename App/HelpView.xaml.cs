@@ -30,6 +30,15 @@ public partial class HelpView : UserControl
 
     private void OpenUpdate(object sender, RoutedEventArgs e) => AppUpdateWindow.Open(Window.GetWindow(this)!);
 
+    // ---- About
+
+    private void ShowLicenses(object sender, RoutedEventArgs e) => new LicensesWindow { Owner = Window.GetWindow(this) }.ShowDialog();
+
+    private void OpenPrivacy(object sender, RoutedEventArgs e) =>
+        AppInfo.Open($"{AppInfo.SourcePage}/blob/main/PRIVACY.md{(IsVietnamese ? "#quyền-riêng-tư" : "")}");
+
+    private void OpenSource(object sender, RoutedEventArgs e) => AppInfo.Open(AppInfo.SourcePage);
+
     // ---- Contact
 
     private void SendEmail(object sender, RoutedEventArgs e)

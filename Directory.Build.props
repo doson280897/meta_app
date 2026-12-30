@@ -9,6 +9,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Product>Meta App</Product>
     <Authors>dos4hc</Authors>
+    <Copyright>© 2026 dos4hc, MIT license</Copyright>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <!-- Application.ThemeMode is still marked experimental. -->
     <NoWarn>$(NoWarn);WPF0001</NoWarn>

@@ -66,6 +66,7 @@
       <ColumnDefinition x:Name="SideColumn" Width="232" />
       <ColumnDefinition />
     </Grid.ColumnDefinitions>
+    <Rectangle Grid.RowSpan="2" Grid.ColumnSpan="2" Fill="{DynamicResource WindowTintBrush}" IsHitTestVisible="False" />
     <app:SidePicture x:Name="Picture" />
     <app:LiveWaves x:Name="Waves" Height="300" VerticalAlignment="Bottom" Color="{DynamicResource AccentBrush}" />
     <DockPanel x:Name="Side" Margin="12,8,12,12" LastChildFill="False">

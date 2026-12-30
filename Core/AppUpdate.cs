@@ -20,11 +20,11 @@ public sealed record NewVersion(Version Version, string Page, Uri File, long Siz
 /// <summary>Finds newer versions on GitHub and replaces the running exe. Installs only when the user asks for it.</summary>
 public static class AppUpdate
 {
-    private const string Repository = "doson280897/meta_app", FileName = "MetaApp.exe", ListName = "MetaApp.pieces", SignatureName = "MetaApp.sig";
+    private const string FileName = "MetaApp.exe", ListName = "MetaApp.pieces", SignatureName = "MetaApp.sig";
 #if UPDATE_TEST
     private static readonly string Address = Environment.GetEnvironmentVariable("METAAPP_UPDATE_TEST")!;
 #else
-    private const string Address = $"https://api.github.com/repos/{Repository}/releases/latest";
+    private const string Address = $"https://api.github.com/repos/{AppInfo.Repository}/releases/latest";
 #endif
 
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromSeconds(30) };

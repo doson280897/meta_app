@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Media;
 using MetaApp.Core;
 using MetaApp.Tools.Invoices;
 using Microsoft.Win32;
@@ -17,37 +18,29 @@ public partial class SettingsView : UserControl
         InitializeComponent();
         var settings = AppSettings.Current;
 
-        foreach (RadioButton option in Themes.Children)
+        foreach (var theme in Appearance.Themes)
         {
-            var theme = (AppTheme)option.Tag;
-            option.IsChecked = theme == settings.Theme;
+            var option = new RadioButton
+            {
+                GroupName = "Theme", Style = (Style)Resources["LookOption"], Content = Preview(theme), DataContext = theme, IsChecked = theme == Appearance.Current,
+            };
+            Set(option, AutomationProperties.NameProperty, () => T(theme.Name));
             option.Checked += (_, _) =>
             {
-                settings.Theme = theme;
+                settings.Accent = theme.Name;
                 ApplyAndSave();
             };
+            Themes.Children.Add(option);
         }
-
-        var current = Appearance.Accents.FirstOrDefault(a => a.Name == settings.Accent) ?? Appearance.Accents[0];
-        Set(AccentName, TextBlock.TextProperty, () => T(settings.Accent.Length > 0 && Appearance.Accents.Any(a => a.Name == settings.Accent) ? settings.Accent : current.Name));
-        foreach (var accent in Appearance.Accents)
+        foreach (RadioButton option in Modes.Children)
         {
-            var swatch = new RadioButton
+            var mode = (AppTheme)option.Tag;
+            option.IsChecked = mode == settings.Theme;
+            option.Checked += (_, _) =>
             {
-                Style = (Style)Resources["Swatch"],
-                Background = Appearance.Solid(Appearance.Parse(accent.Vivid)),
-                IsChecked = accent == current,
-                DataContext = accent.Name,
-            };
-            Set(swatch, ToolTipProperty, () => T(accent.Name));
-            Set(swatch, AutomationProperties.NameProperty, () => T(accent.Name));
-            swatch.Checked += (_, _) =>
-            {
-                settings.Accent = accent.Name;
-                AccentName.Text = T(accent.Name);
+                settings.Theme = mode;
                 ApplyAndSave();
             };
-            Swatches.Children.Add(swatch);
         }
         ShowPicture();
         EffectsSwitch.IsChecked = settings.LiveEffects;
@@ -82,21 +75,38 @@ public partial class SettingsView : UserControl
             T("Remembered invoices"), MessageBoxButton.OKCancel, MessageBoxImage.Question) == MessageBoxResult.OK) await InvoiceMemory.ForgetAsync();
     }
 
-    /// <summary>Selects the theme and color that came from a backup.</summary>
+    /// <summary>Selects what came from a backup.</summary>
     private void ShowLook()
     {
-        foreach (RadioButton option in Themes.Children)
-            if ((AppTheme)option.Tag == AppSettings.Current.Theme) option.IsChecked = true;
+        foreach (RadioButton option in Themes.Children) option.IsChecked = Equals(option.DataContext, Appearance.Current);
+        foreach (RadioButton option in Modes.Children) option.IsChecked = (AppTheme)option.Tag == AppSettings.Current.Theme;
         EffectsSwitch.IsChecked = AppSettings.Current.LiveEffects;
         MatchSwitch.IsChecked = AppSettings.Current.MatchScreen;
-        foreach (RadioButton swatch in Swatches.Children)
-            if ((string)swatch.DataContext == AppSettings.Current.Accent) swatch.IsChecked = true;
+        ShowPicture();
+    }
+
+    /// <summary>The picture of the theme above a bar with its colors, like the window itself.</summary>
+    private static Border Preview(ColorTheme theme)
+    {
+        var picture = new ImageBrush { Stretch = Stretch.UniformToFill };
+        _ = Fill();
+        return new()
+        {
+            Height = 148, CornerRadius = new(7), Background = picture,
+            Child = new Border
+            {
+                Height = 16, CornerRadius = new(0, 0, 7, 7), VerticalAlignment = VerticalAlignment.Bottom,
+                Background = new LinearGradientBrush(Appearance.Parse(theme.Deep), Appearance.Parse(theme.Vivid), 0),
+            },
+        };
+
+        async Task Fill() => picture.ImageSource = await SidePicture.PreviewAsync(theme, 480);
     }
 
     private void ShowPicture(Func<string>? problem = null)
     {
         (RemovePictureButton.IsEnabled, DefaultPictureButton.IsEnabled) = (SidePicture.Exists, !SidePicture.IsDefault);
-        Set(PictureNote, TextBlock.TextProperty, () => problem?.Invoke() ?? T("Portraits fit best. A small copy is kept in the data folder of this app."));
+        Set(PictureNote, TextBlock.TextProperty, () => problem?.Invoke() ?? (SidePicture.IsOwn ? T("Your own picture is shown with every theme.") : T("Portraits fit best. A small copy is kept in the data folder of this app.")));
     }
 
     private async void ChoosePicture(object sender, RoutedEventArgs e)

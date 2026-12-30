@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
@@ -10,7 +11,7 @@ using Path = System.IO.Path;
 
 namespace MetaApp;
 
-/// <summary>The picture behind the sidebar: the app's own or one that the user chose. It fades into the app's colors and moves closer and back very slowly.</summary>
+/// <summary>The picture behind the sidebar: the one of the theme or one that the user chose. It fades into the app's colors and moves closer and back very slowly.</summary>
 public sealed class SidePicture : Grid
 {
     private const double Zoom = 0.07, Seconds = 16;
@@ -18,8 +19,8 @@ public sealed class SidePicture : Grid
     private static readonly Point Center = new(0.5, 0.32);
 
     private static string FilePath => Path.Combine(AppInfo.DataFolder, "sidebar.jpg");
-    /// <summary>The user chose a picture. Otherwise the one inside the app is used.</summary>
-    private static bool IsOwn => File.Exists(FilePath);
+    /// <summary>The user chose a picture. It stays with every theme.</summary>
+    public static bool IsOwn => File.Exists(FilePath);
     public static bool IsDefault => !IsOwn && Exists;
     public static bool Exists => IsOwn || !AppSettings.Current.HideSidePicture;
     /// <summary>Raised when a picture was chosen or removed.</summary>
@@ -30,6 +31,7 @@ public sealed class SidePicture : Grid
     private readonly ScaleTransform scale = new();
     private readonly DispatcherTimer settle = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private int loads, frames;
+    private ColorTheme? theme;
 
     public SidePicture()
     {
@@ -70,6 +72,10 @@ public sealed class SidePicture : Grid
             else image.Source = null;
         };
         AppSettings.Replaced += () => Changed?.Invoke();
+        Appearance.Changed += () =>
+        {
+            if (Exists && !IsOwn && theme != Appearance.Current) _ = Load();
+        };
         Effects.Frame += Move;
     }
 
@@ -105,7 +111,7 @@ public sealed class SidePicture : Grid
         Hide(false);
     }
 
-    /// <summary>Goes back to the picture inside the app.</summary>
+    /// <summary>Goes back to the picture of the theme.</summary>
     public static void UseDefault()
     {
         File.Delete(FilePath);
@@ -126,14 +132,31 @@ public sealed class SidePicture : Grid
         Changed?.Invoke();
     }
 
-    private static byte[] Read()
+    private static byte[] Read(ColorTheme theme)
     {
         if (IsOwn) return File.ReadAllBytes(FilePath);
-        using var stream = Application.GetResourceStream(new Uri("pack://application:,,,/sidebar.jpg")).Stream;
+        using var stream = Open(theme);
         using var memory = new MemoryStream();
         stream.CopyTo(memory);
         return memory.ToArray();
     }
+
+    private static Stream Open(ColorTheme theme) =>
+        Application.GetResourceStream(new Uri($"pack://application:,,,/themes/{theme.Name.ToLowerInvariant()}.jpg")).Stream;
+
+    /// <summary>A small version of a theme's picture, for choosing it.</summary>
+    public static Task<BitmapImage> PreviewAsync(ColorTheme theme, int width) => Task.Run(() =>
+    {
+        using var stream = Open(theme);
+        var picture = new BitmapImage();
+        picture.BeginInit();
+        picture.StreamSource = stream;
+        picture.CacheOption = BitmapCacheOption.OnLoad;
+        picture.DecodePixelWidth = width;
+        picture.EndInit();
+        picture.Freeze();
+        return picture;
+    });
 
     /// <summary>Cameras often save a picture lying on its side, with a note how to turn it.</summary>
     private static double Turn(BitmapMetadata? data)
@@ -149,12 +172,14 @@ public sealed class SidePicture : Grid
     {
         if (!Exists || ActualHeight < 1) return;
         var load = ++loads;
+        var (now, isNew) = (Appearance.Current, theme != Appearance.Current && image.Source is not null);
+        theme = now;
         var (width, height, dpi) = (ActualWidth, ActualHeight, VisualTreeHelper.GetDpi(this).DpiScaleY);
         try
         {
             var loaded = await Task.Run(() =>
             {
-                var bytes = Read();
+                var bytes = Read(now);
                 var size = BitmapFrame.Create(new MemoryStream(bytes), BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
                 var shown = Math.Max(height, width * size.PixelHeight / size.PixelWidth) * dpi * (1 + Zoom);
                 var picture = new BitmapImage();
@@ -169,6 +194,7 @@ public sealed class SidePicture : Grid
             if (load != loads) return;
             image.Source = loaded;
             Place();
+            if (isNew && SystemParameters.ClientAreaAnimation) canvas.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(350)));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or NotSupportedException or FileFormatException) { image.Source = null; }
     }

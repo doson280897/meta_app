@@ -78,6 +78,21 @@
       </DockPanel>
     </Border>
 
+    <TextBlock Text="{c:Tr 'About'}" Style="{StaticResource SectionTitle}" />
+    <Border Style="{StaticResource Card}">
+      <DockPanel>
+        <Border Style="{StaticResource IconTile}" VerticalAlignment="Center">
+          <TextBlock Text="&#xE8A5;" Style="{StaticResource Glyph}" />
+        </Border>
+        <TextBlock Text="{c:Tr 'Open source, MIT license'}" Style="{StaticResource Body}" FontWeight="SemiBold" Margin="14,0" VerticalAlignment="Center" />
+        <WrapPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+          <Button Content="{c:Tr 'Licenses'}" Tag="&#xE8D7;" Style="{StaticResource QuietButton}" Click="ShowLicenses" />
+          <Button Content="{c:Tr 'Privacy'}" Tag="&#xE72E;" Style="{StaticResource QuietButton}" Click="OpenPrivacy" />
+          <Button Content="{c:Tr 'Source code'}" Tag="&#xE943;" Style="{StaticResource QuietButton}" Click="OpenSource" />
+        </WrapPanel>
+      </DockPanel>
+    </Border>
+
     <TextBlock Text="{c:Tr 'Shortcuts'}" Style="{StaticResource SectionTitle}" />
     <Border Style="{StaticResource Card}">
       <StackPanel>

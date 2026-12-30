@@ -4,23 +4,27 @@ using Microsoft.Win32;
 
 namespace MetaApp.Core;
 
+/// <summary>A theme: its colors, and the picture on the left side, which is App/themes/name.jpg.</summary>
+/// <param name="Name">Also kept in the settings, so it stays the same.</param>
 /// <param name="Light">Used for text and marks on light backgrounds.</param>
 /// <param name="Dark">Used for text and marks on dark backgrounds.</param>
 /// <param name="Deep">Banner gradient start. White text must stay readable on it.</param>
 /// <param name="Vivid">Banner gradient end. White text must stay readable on it.</param>
-public sealed record Accent(string Name, string Light, string Dark, string Deep, string Vivid);
+public sealed record ColorTheme(string Name, string Light, string Dark, string Deep, string Vivid);
 
-/// <summary>Applies the chosen theme and accent color to the whole app.</summary>
+/// <summary>Applies the chosen theme, light or dark, to the whole app.</summary>
 public static class Appearance
 {
-    public static IReadOnlyList<Accent> Accents { get; } =
+    public static IReadOnlyList<ColorTheme> Themes { get; } =
     [
         new("Jade", "#0B7A5F", "#45D0A5", "#0A4F40", "#0F7F63"),
         new("Cobalt", "#2457C5", "#86AEFF", "#1B3A85", "#2F66D0"),
-        new("Ember", "#B4431F", "#FF9B75", "#74280F", "#BA4A24"),
         new("Plum", "#8B3A86", "#E39ADC", "#532050", "#96428F"),
-        new("Graphite", "#44515E", "#A9B8C6", "#262E36", "#50606D"),
+        new("Ember", "#B4431F", "#FF9B75", "#74280F", "#BA4A24"),
     ];
+
+    /// <summary>The theme that is shown right now.</summary>
+    public static ColorTheme Current { get; private set; } = Themes[0];
 
     /// <summary>Whether the app is dark right now.</summary>
     public static bool IsDark { get; private set; }
@@ -51,7 +55,7 @@ public static class Appearance
 
         var dark = IsDark = settings.Theme == AppTheme.Dark
             || (settings.Theme == AppTheme.System && WindowsUsesDarkApps());
-        var accent = Accents.FirstOrDefault(a => a.Name == settings.Accent) ?? Accents[0];
+        var accent = Current = Themes.FirstOrDefault(t => t.Name == settings.Accent) ?? Themes[0];
         var main = Parse(dark ? accent.Dark : accent.Light);
 
         app.Resources["AccentBrush"] = Solid(main);
@@ -61,6 +65,10 @@ public static class Appearance
             "SliderThumbBackground", "SliderThumbBackgroundPointerOver", "SliderThumbBackgroundPressed" })
             app.Resources[key] = Solid(main);
         app.Resources["AccentSoftBrush"] = Solid(Color.FromArgb(dark ? (byte)0x2B : (byte)0x1C, main.R, main.G, main.B));
+        // Colors the whole window a little, more at the top.
+        var tint = new LinearGradientBrush(Color.FromArgb(dark ? (byte)0x20 : (byte)0x22, main.R, main.G, main.B), Color.FromArgb(0x0A, main.R, main.G, main.B), 90);
+        tint.Freeze();
+        app.Resources["WindowTintBrush"] = tint;
         app.Resources["OnAccentBrush"] = Solid(dark ? Color.FromRgb(0x10, 0x16, 0x18) : Colors.White);
         app.Resources["PictureDim"] = dark ? 0.26 : 0.06;
         app.Resources["MutedBrush"] = Solid(Parse(dark ? "#B4BCC0" : "#566064"));

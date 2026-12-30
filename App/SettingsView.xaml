@@ -25,6 +25,7 @@
     </ControlTemplate>
     <Style x:Key="LightWindow" TargetType="Control">
       <Setter Property="Focusable" Value="False" />
+      <Setter Property="Height" Value="92" />
       <Setter Property="Template" Value="{StaticResource MiniWindow}" />
       <Setter Property="Background" Value="#E6EAEA" />
       <Setter Property="BorderBrush" Value="#FBFCFC" />
@@ -36,15 +37,15 @@
       <Setter Property="Foreground" Value="#4B5257" />
     </Style>
 
-    <Style x:Key="ThemeOption" TargetType="RadioButton">
-      <Setter Property="GroupName" Value="Theme" />
+    <Style x:Key="LookOption" TargetType="RadioButton">
+      <Setter Property="Margin" Value="8,0" />
       <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
       <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
             <StackPanel Background="Transparent">
-              <Border x:Name="Ring" Height="116" CornerRadius="11" Padding="3" BorderThickness="2"
+              <Border x:Name="Ring" CornerRadius="11" Padding="3" BorderThickness="2"
                       BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
                 <ContentPresenter />
               </Border>
@@ -64,40 +65,16 @@
         </Setter.Value>
       </Setter>
     </Style>
-
-    <Style x:Key="Swatch" TargetType="RadioButton">
-      <Setter Property="GroupName" Value="Accent" />
-      <Setter Property="Margin" Value="0,0,14,0" />
-      <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
-      <Setter Property="Template">
-        <Setter.Value>
-          <ControlTemplate TargetType="RadioButton">
-            <Grid Width="40" Height="40" Background="Transparent">
-              <Ellipse x:Name="Ring" StrokeThickness="2" Stroke="{TemplateBinding Background}" Opacity="0" />
-              <Ellipse Margin="5" Fill="{TemplateBinding Background}" />
-              <TextBlock x:Name="Check" Text="&#xE73E;" FontSize="13" Style="{StaticResource Glyph}"
-                         Foreground="White" Opacity="0" />
-            </Grid>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Ring" Property="Opacity" Value="0.5" />
-              </Trigger>
-              <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Ring" Property="Opacity" Value="1" />
-                <Setter TargetName="Check" Property="Opacity" Value="1" />
-              </Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Setter.Value>
-      </Setter>
-    </Style>
   </UserControl.Resources>
   <StackPanel>
     <TextBlock Text="{c:Tr 'Settings'}" Style="{StaticResource PageTitle}" />
 
     <TextBlock Text="{c:Tr 'Theme'}" Style="{StaticResource SectionTitle}" Margin="0,0,0,12" />
-    <UniformGrid x:Name="Themes" Columns="3" Margin="-8,0">
-      <RadioButton Style="{StaticResource ThemeOption}" Margin="8,0" AutomationProperties.Name="{c:Tr 'Match Windows'}"
+    <UniformGrid x:Name="Themes" Rows="1" Margin="-8,0" />
+
+    <TextBlock Text="{c:Tr 'Light or dark'}" Style="{StaticResource SectionTitle}" />
+    <UniformGrid x:Name="Modes" Rows="1" Margin="-8,0">
+      <RadioButton GroupName="Mode" Style="{StaticResource LookOption}" AutomationProperties.Name="{c:Tr 'Match Windows'}"
                    Tag="{x:Static core:AppTheme.System}">
         <Grid>
           <Control Style="{StaticResource LightWindow}" />
@@ -111,24 +88,15 @@
           </Control>
         </Grid>
       </RadioButton>
-      <RadioButton Style="{StaticResource ThemeOption}" Margin="8,0" AutomationProperties.Name="{c:Tr 'Light'}"
+      <RadioButton GroupName="Mode" Style="{StaticResource LookOption}" AutomationProperties.Name="{c:Tr 'Light'}"
                    Tag="{x:Static core:AppTheme.Light}">
         <Control Style="{StaticResource LightWindow}" />
       </RadioButton>
-      <RadioButton Style="{StaticResource ThemeOption}" Margin="8,0" AutomationProperties.Name="{c:Tr 'Dark'}"
+      <RadioButton GroupName="Mode" Style="{StaticResource LookOption}" AutomationProperties.Name="{c:Tr 'Dark'}"
                    Tag="{x:Static core:AppTheme.Dark}">
         <Control Style="{StaticResource DarkWindow}" />
       </RadioButton>
     </UniformGrid>
-
-    <TextBlock Text="{c:Tr 'Accent color'}" Style="{StaticResource SectionTitle}" />
-    <Border Style="{StaticResource Card}">
-      <DockPanel>
-        <TextBlock x:Name="AccentName" DockPanel.Dock="Right" Style="{StaticResource Body}"
-                   VerticalAlignment="Center" />
-        <StackPanel x:Name="Swatches" Orientation="Horizontal" />
-      </DockPanel>
-    </Border>
 
     <TextBlock Text="{c:Tr 'Sidebar picture'}" Style="{StaticResource SectionTitle}" />
     <Border Style="{StaticResource Card}">
@@ -137,7 +105,7 @@
           <TextBlock Text="&#xE91B;" Style="{StaticResource Glyph}" />
         </Border>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button x:Name="DefaultPictureButton" Content="{c:Tr 'Default'}" Width="104" Click="UseDefaultPicture" Margin="0,0,8,0" />
+          <Button x:Name="DefaultPictureButton" Content="{c:Tr 'From theme'}" Width="112" Click="UseDefaultPicture" Margin="0,0,8,0" />
           <Button x:Name="RemovePictureButton" Content="{c:Tr 'Remove'}" Width="104" Click="RemovePicture" Margin="0,0,8,0" />
           <Button x:Name="PictureButton" Content="{c:Tr 'Choose…'}" Width="112" Click="ChoosePicture" Style="{StaticResource PrimaryButton}" />
         </StackPanel>

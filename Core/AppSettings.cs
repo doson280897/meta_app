@@ -29,6 +29,7 @@ public sealed class AppSettings
     public static AppSettings Current { get; private set; } = new();
 
     public AppTheme Theme { get; set; }
+    /// <summary>The name of the color theme.</summary>
     public string Accent { get; set; } = "Jade";
     /// <summary>The language of the texts on screen, "en" or "vi". Null means English.</summary>
     public string? Language { get; set; }
@@ -36,7 +37,7 @@ public sealed class AppSettings
     public bool LiveEffects { get; set; } = true;
     /// <summary>Let the screen refresh in step with videos that fill it.</summary>
     public bool MatchScreen { get; set; } = true;
-    /// <summary>Show no picture on the left side, not even the default one.</summary>
+    /// <summary>Show no picture on the left side, not even the one of the theme.</summary>
     public bool HideSidePicture { get; set; }
     /// <summary>Look for a newer version of the app every few hours.</summary>
     public bool CheckForUpdates { get; set; } = true;
