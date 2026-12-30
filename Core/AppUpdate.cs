@@ -20,7 +20,7 @@ public sealed record NewVersion(Version Version, string Page, Uri File, long Siz
 /// <summary>Finds newer versions on GitHub and replaces the running exe. Installs only when the user asks for it.</summary>
 public static class AppUpdate
 {
-    private const string Repository = "doson280897/meta_app", FileName = "MetaApp.exe", ListName = "MetaApp.pieces";
+    private const string Repository = "doson280897/meta_app", FileName = "MetaApp.exe", ListName = "MetaApp.pieces", SignatureName = "MetaApp.sig";
 #if UPDATE_TEST
     private static readonly string Address = Environment.GetEnvironmentVariable("METAAPP_UPDATE_TEST")!;
 #else
@@ -62,8 +62,10 @@ public static class AppUpdate
             if (file.ValueKind != JsonValueKind.Object) throw new InvalidDataException(T("The new version has no file to download yet."));
             var digest = file.TryGetProperty("digest", out var value) ? value.GetString() ?? "" : "";
             if (!digest.StartsWith("sha256:")) throw new InvalidDataException(T("The new version has no checksum, so it can't be checked."));
+            var size = file.GetProperty("size").GetInt64();
+            if (version > own) await CheckSignatureAsync(release, version, size, digest[7..]);
             var list = release.GetProperty("assets").EnumerateArray().FirstOrDefault(a => a.GetProperty("name").GetString() == ListName);
-            return new(version, release.GetProperty("html_url").GetString()!, new(file.GetProperty("browser_download_url").GetString()!), file.GetProperty("size").GetInt64(), digest[7..],
+            return new(version, release.GetProperty("html_url").GetString()!, new(file.GetProperty("browser_download_url").GetString()!), size, digest[7..],
                 list.ValueKind == JsonValueKind.Object ? new(list.GetProperty("browser_download_url").GetString()!) : null,
                 release.TryGetProperty("body", out var body) ? body.GetString() ?? "" : "",
                 release.TryGetProperty("published_at", out var time) && time.TryGetDateTime(out var published) ? published.ToLocalTime() : null);
@@ -72,6 +74,16 @@ public static class AppUpdate
         {
             throw new InvalidDataException(T("The answer from GitHub can't be read."));
         }
+    }
+
+    /// <exception cref="InvalidDataException">The version isn't signed by the developer, so it isn't offered at all.</exception>
+    private static async Task CheckSignatureAsync(JsonElement release, Version version, long size, string sha256)
+    {
+        var file = release.GetProperty("assets").EnumerateArray().FirstOrDefault(a => a.GetProperty("name").GetString() == SignatureName);
+        // The signature is added by hand, some minutes after the version.
+        if (file.ValueKind != JsonValueKind.Object) throw new InvalidDataException(F($"Version {version} is on GitHub, but it isn't signed yet. Try again later."));
+        var signature = file.GetProperty("size").GetInt64() < 1000 ? await Client.GetStringAsync(new Uri(file.GetProperty("browser_download_url").GetString()!)) : "";
+        if (!UpdateSignature.IsValid(version, size, sha256, signature)) throw new InvalidDataException(F($"Version {version} isn't installed, because its signature is wrong. It may not come from {AppInfo.Author}."));
     }
 
     /// <summary>Finds out which parts of the new version this exe doesn't have.</summary>
@@ -221,10 +233,12 @@ public static class AppUpdate
         try
         {
             File.Move(Part, Exe);
+            OneApp.Release();
             Process.Start(new ProcessStartInfo(Exe) { UseShellExecute = false })?.Dispose();
         }
         catch
         {
+            OneApp.TakeAgain();
             File.Move(Old, Exe, overwrite: true);
             throw;
         }
@@ -236,6 +250,9 @@ public static class AppUpdate
         if (!IsPossible) return;
         Delete(Part);
         for (var i = 0; i < 20 && File.Exists(Old) && !Delete(Old); i++) await Task.Delay(1000);
+        // By then the app has long started.
+        await Task.Delay(TimeSpan.FromSeconds(10));
+        await Task.Run(UnpackedFiles.RemoveOld);
     }
 
     private static bool Delete(string file)

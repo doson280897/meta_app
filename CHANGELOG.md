@@ -2,6 +2,24 @@
 
 The app shows the part of the newest version in its update window.
 
+## 0.2.17
+
+- **Safer updates:** every version is now signed, and the app only installs a version with the right signature. So a wrong file on GitHub can't get onto your PC. This protects all updates after this one
+- **Create Images checks its programs** each time before it starts them. If a file was changed or added, it isn't started and you can download it again
+- **Only one window:** starting Meta App again shows the window that is already open. Two apps with the same data could overwrite each other's settings
+- **The window opens where you left it,** with the same size
+- **The main page shows the whole description** of each tool instead of cutting it off
+- **Less space on the disk:** each version left 8.5 MB in the Temp folder of Windows. The app now removes what older versions left there
+
+### Tiếng Việt
+
+- **Cập nhật an toàn hơn:** mỗi phiên bản nay đều được ký, và ứng dụng chỉ cài phiên bản có chữ ký đúng. Nhờ vậy một file giả trên GitHub không thể vào máy của bạn. Tính năng này bảo vệ mọi lần cập nhật sau bản này
+- **Tạo ảnh kiểm tra các chương trình của nó** mỗi lần trước khi chạy. Nếu có tệp bị sửa hoặc thêm vào, chương trình sẽ không chạy và bạn có thể tải lại
+- **Chỉ một cửa sổ:** mở Meta App lần nữa sẽ hiện cửa sổ đang mở sẵn. Trước đây hai ứng dụng dùng chung dữ liệu có thể ghi đè cài đặt của nhau
+- **Cửa sổ mở lại đúng chỗ cũ,** với kích thước cũ
+- **Trang chính hiện đầy đủ mô tả** của từng công cụ thay vì bị cắt
+- **Tốn ít chỗ trên ổ đĩa hơn:** trước đây mỗi phiên bản để lại 8,5 MB trong thư mục Temp của Windows. Nay ứng dụng tự dọn phần các bản cũ để lại
+
 ## 0.2.16
 
 - **The setup for Pony models from 0.2.15 is gone.** Such files work like any other SDXL model again, without tags, a VAE and a system prompt of their own. Your model files stay where they are

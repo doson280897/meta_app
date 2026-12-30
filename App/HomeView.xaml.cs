@@ -29,6 +29,7 @@ public partial class HomeView : UserControl
         /// <summary>The live line, or what the tool is for.</summary>
         public string Line => Status.Length > 0 ? Status : T(tool.Description);
         public string Title => T(tool.Title);
+        public bool Live => tool.Status is not null;
         public string Status
         {
             get;

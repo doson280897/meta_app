@@ -104,6 +104,8 @@ public sealed class AppSettings
     public bool NhacCuaTuiSignedIn { get; set; }
     /// <summary>The tax code of the user's company, for telling purchases from sales. Empty finds it by itself.</summary>
     public string OwnTaxCode { get; set; } = "";
+    /// <summary>Where the main window was. It belongs to this PC, so a backup doesn't change it.</summary>
+    public WindowPlace? MainWindow { get; set; }
 
     private DispatcherTimer? saveTimer;
 

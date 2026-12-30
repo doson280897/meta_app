@@ -6,6 +6,6 @@ internal static class Vietnamese
     public static readonly Dictionary<string, string> Texts = new()
     {
         ["YouTube"] = "YouTube",
-        ["Watch videos with your account or as a guest"] = "Xem video bằng tài khoản của bạn hoặc với tư cách khách",
+        ["Watch videos with your account"] = "Xem video bằng tài khoản của bạn",
     };
 }

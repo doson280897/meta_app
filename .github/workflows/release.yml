@@ -54,7 +54,8 @@ jobs:
         run: |
           $exe = Get-Item dist/MetaApp.exe -ErrorAction Stop
           $made = $exe.VersionInfo.ProductVersion
-          "MetaApp.exe: version $made, $($exe.Length) bytes" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+          # sign.ps1 looks for this line.
+          "MetaApp.exe: version $made, $($exe.Length) bytes, sha256 $((Get-FileHash $exe -Algorithm SHA256).Hash.ToLower())" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
           if ($made -ne $env:VERSION) { throw "The exe has version $made instead of $env:VERSION" }
           if ($exe.Length -lt 100MB) { throw "The exe is too small to have .NET inside" }
 

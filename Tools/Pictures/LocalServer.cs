@@ -57,6 +57,7 @@ internal sealed class LocalServer : IDisposable
     /// <param name="ready">An address that answers when the program is ready.</param>
     public static async Task<LocalServer> StartAsync(string program, Func<int, string, IEnumerable<string>> options, string ready, CancellationToken stop)
     {
+        await ProgramCheck.VerifyAsync(program, stop);
         var (port, password) = (FreePort(), RandomNumberGenerator.GetHexString(32, lowercase: true));
         var start = new ProcessStartInfo(program)
         {

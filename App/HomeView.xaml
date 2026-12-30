@@ -11,7 +11,15 @@
         </Border>
         <StackPanel Margin="12,0,26,0" VerticalAlignment="Center">
           <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-          <TextBlock Text="{Binding Line}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+          <TextBlock Text="{Binding Line}" FontSize="12" LineHeight="16" LineStackingStrategy="BlockLineHeight" MaxHeight="32" TextTrimming="CharacterEllipsis">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}">
+                <!-- Two lines when needed. A live line has one, so the page doesn't jump when it comes. -->
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Style.Triggers><DataTrigger Binding="{Binding Live}" Value="True"><Setter Property="TextWrapping" Value="NoWrap" /></DataTrigger></Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
         </StackPanel>
       </DockPanel>
     </DataTemplate>
@@ -22,7 +30,7 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Back" CornerRadius="9" Padding="8,0" Height="54" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
+            <Border x:Name="Back" CornerRadius="9" Padding="8,5" MinHeight="54" Background="Transparent" BorderThickness="1" BorderBrush="Transparent">
               <ContentPresenter x:Name="Inside" VerticalAlignment="Center">
                 <ContentPresenter.RenderTransform><TranslateTransform /></ContentPresenter.RenderTransform>
               </ContentPresenter>

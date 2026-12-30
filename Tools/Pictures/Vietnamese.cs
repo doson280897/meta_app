@@ -178,6 +178,7 @@ internal static class Vietnamese
         ["{0} arrived damaged. Please download it again."] = "Tệp {0} tải về bị hỏng. Hãy tải lại.",
         ["{0} is larger than expected."] = "Tệp {0} lớn hơn dự kiến.",
         ["The picture engine doesn't start: {0}"] = "Không khởi động được bộ tạo ảnh: {0}",
+        ["The files of the picture engine were changed, so it wasn't started. Download it again."] = "Các tệp của bộ tạo ảnh đã bị thay đổi nên không được khởi động. Hãy tải lại.",
         ["The picture engine doesn't answer."] = "Bộ tạo ảnh không phản hồi.",
         ["Windows lacks the Visual C++ files that the picture engine needs. They are free from Microsoft."] = "Windows thiếu các tệp Visual C++ mà bộ tạo ảnh cần. Có thể tải miễn phí từ Microsoft.",
         ["The picture engine stopped. Close other programs that use the graphics card, or choose a smaller model."] = "Bộ tạo ảnh đã dừng. Hãy đóng các chương trình khác đang dùng card đồ họa, hoặc chọn mô hình nhỏ hơn.",

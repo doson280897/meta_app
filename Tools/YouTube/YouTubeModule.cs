@@ -14,7 +14,7 @@ public sealed class YouTubeModule : ToolModule
         SignedIn = (() => AppSettings.Current.YouTubeSignedIn, signedIn => AppSettings.Current.YouTubeSignedIn = signedIn),
     };
 
-    public override IReadOnlyList<Tool> Tools { get; } = [Site.ToTool("Watch videos with your account or as a guest", "\uE714", "video music film watch xem phim nhạc nhac")];
+    public override IReadOnlyList<Tool> Tools { get; } = [Site.ToTool("Watch videos with your account", "\uE714", "video music film watch xem phim nhạc nhac")];
 
     public override IEnumerable<int> Processes => Site.Processes;
 

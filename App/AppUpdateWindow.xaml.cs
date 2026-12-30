@@ -213,6 +213,7 @@ public partial class AppUpdateWindow : Window
             {
                 Set(Heading, TextBlock.TextProperty, () => T("Restarting…"));
                 CloseButton.IsEnabled = false;
+                (Owner as MainWindow)?.RememberPlace();
                 AppSettings.Current.FlushSave();
                 ToolModules.Save();
                 AppUpdate.Install();

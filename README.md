@@ -40,6 +40,7 @@ To publish a new version:
 1. Raise `<Version>` in `App/MetaApp.csproj`.
 2. Write what's new in `CHANGELOG.md`, under a heading with the same number. The app shows it in the update window.
 3. Push to `main`. GitHub builds the app and creates the release.
+4. Run `pwsh sign.ps1` when the release is there. It signs the file that GitHub built, with a key that only this PC has. The app doesn't offer a version without a signature. A new PC needs a key of its own: see `sign.ps1`.
 
 - `App`: the window with the main page, Settings, Help and updates. `ToolCatalog.cs` lists the tools.
 - `Core`: settings, languages, backup, updates and other parts that all tools share.

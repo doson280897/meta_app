@@ -41,7 +41,24 @@ public partial class MainWindow : Window
         Status.Measured += Waves.SetActivity;
         PreviewKeyDown += OpenByShortcut;
         FullScreen.Changed += ShowFullScreen;
+        AppSettings.Current.MainWindow?.Restore(this);
+        Closing += (_, _) => RememberPlace();
         OpenTool(ToolCatalog.Home);
+    }
+
+    public void RememberPlace()
+    {
+        // A video in full screen isn't the place that the user chose.
+        if (FullScreen.On || WindowPlace.Of(this) is not { } place || place == AppSettings.Current.MainWindow) return;
+        AppSettings.Current.MainWindow = place;
+        AppSettings.Current.SaveSoon();
+    }
+
+    /// <summary>When the app is started again while it is open.</summary>
+    public void ComeForward()
+    {
+        if (WindowState == WindowState.Minimized) SystemCommands.RestoreWindow(this);
+        Activate();
     }
 
     public void OpenTool(Tool tool)

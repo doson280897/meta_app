@@ -19,7 +19,7 @@ internal static class Vietnamese
 
         // ---- Invoices: products
         ["Invoice Products"] = "Hàng hóa trong hóa đơn",
-        ["All products of your PDF and XML invoices in one list"] = "Mọi mặt hàng trong hóa đơn PDF và XML của bạn, trong một danh sách",
+        ["All products of your PDF and XML invoices in one list"] = "Mọi mặt hàng trong hóa đơn PDF và XML, trong một danh sách",
         ["1 product"] = "1 mặt hàng",
         ["{0:N0} products"] = "{0:N0} mặt hàng",
         ["{0:N0} products in {1:N0} files"] = "{0:N0} mặt hàng trong {1:N0} file",
