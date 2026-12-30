@@ -1,0 +1,14 @@
+<Project>
+  <!-- For this library and every tool that uses it. -->
+  <PropertyGroup>
+    <!-- Gives access to the PDF drawing and text recognition that are part of Windows 10 and 11. -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <!-- Otherwise each PC takes the one that came with its SDK, and people would download these 7 MB again for nothing. -->
+    <WindowsSdkPackageVersion>10.0.19041.87</WindowsSdkPackageVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Only used for scanned invoices. Left out of the compiling, which makes the download smaller. -->
+    <PublishReadyToRunExclude Include="Microsoft.Windows.SDK.NET.dll;WinRT.Runtime.dll" />
+  </ItemGroup>
+</Project>

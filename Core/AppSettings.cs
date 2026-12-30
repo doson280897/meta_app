@@ -63,7 +63,14 @@ public sealed class AppSettings
 
     /// <summary>The options of a tool. Always the same object, and it is saved together with everything else.</summary>
     /// <param name="tool">The name of its package, such as "Albums".</param>
-    public T Of<T>(string tool) where T : class, new() => (T)inUse.GetOrAdd(tool, _ =>
+    public T Of<T>(string tool) where T : class, new()
+    {
+        // The package that replaces an older one has a type of its own for the same options.
+        if (inUse.TryGetValue(tool, out var now) && now is not T) Tools[tool] = JsonSerializer.SerializeToElement(now, now.GetType());
+        return (T)inUse.AddOrUpdate(tool, _ => Read<T>(tool), (_, own) => own is T ? own : Read<T>(tool));
+    }
+
+    private T Read<T>(string tool) where T : class, new()
     {
         try
         {
@@ -72,7 +79,7 @@ public sealed class AppSettings
             return (Rest.TryGetValue(tool, out var group) && group.ValueKind == JsonValueKind.Object ? group : JsonSerializer.SerializeToElement(Rest)).Deserialize<T>() ?? new();
         }
         catch (JsonException) { return new T(); } // Damaged: use the defaults.
-    });
+    }
 
     private DispatcherTimer? saveTimer;
 

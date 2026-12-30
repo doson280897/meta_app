@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Diagnostics;
 using System.IO;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
@@ -11,21 +12,35 @@ namespace Tooliko.Pack;
 /// </summary>
 internal static class Links
 {
-    public static void Check(string app, string tools)
+    public static void Check(string app, IReadOnlyList<string> tools)
     {
         var offered = new[] { "Tooliko.Core", "Tooliko.Web" }.ToDictionary(n => n, n => Offered(Path.Combine(app, n + ".dll")));
         List<string> missing = [];
-        var files = Directory.GetFiles(tools, "Tooliko.*.dll", SearchOption.AllDirectories).Where(f => !offered.ContainsKey(Path.GetFileNameWithoutExtension(f))).ToList();
-        if (files.Count == 0) throw new InvalidOperationException($"There are no tools in {tools}.");
+        var files = tools.SelectMany(t => Directory.GetFiles(t, "Tooliko.*.dll", SearchOption.AllDirectories)).Where(f => !offered.ContainsKey(Path.GetFileNameWithoutExtension(f))).ToList();
+        if (files.Count == 0) throw new InvalidOperationException($"There are no tools in {string.Join(" and ", tools)}.");
+        // The app gives all tools the newest library that one of them brings, so older tools have to work with it too.
+        foreach (var name in files.SelectMany(References).Distinct().Where(n => n.StartsWith("Tooliko.") && !offered.ContainsKey(n)).ToList())
+        {
+            var newest = files.Where(f => Path.GetFileNameWithoutExtension(f) == name).MaxBy(f => Version.Parse(FileVersionInfo.GetVersionInfo(f).FileVersion!)) ?? throw new InvalidOperationException($"{name} is missing.");
+            offered[name] = Offered(newest);
+            Console.WriteLine($"{name}: {FileVersionInfo.GetVersionInfo(newest).FileVersion} is the newest");
+        }
         foreach (var file in files)
         {
             var used = Used(file).Where(u => offered.ContainsKey(u.From)).Distinct().ToList();
             var without = used.Where(u => !offered[u.From].Contains(u.What)).ToList();
-            var name = Path.GetRelativePath(tools, file).Replace('\\', '/');
+            var name = Path.GetRelativePath(".", file).Replace('\\', '/');
             Console.WriteLine($"{name}: uses {used.Count} parts of the app, {without.Count} are missing");
             missing.AddRange(without.Select(u => $"  {name} needs {u.What}"));
         }
-        if (missing.Count > 0) throw new InvalidOperationException("These tools don't work with this version of the app. Keep what they use, or raise the numbers in ToolApi.\n" + string.Join("\n", missing));
+        if (missing.Count > 0) throw new InvalidOperationException("These tools don't work with this version of the app or of a library that they share. Keep what they use, or raise the numbers in ToolApi.\n" + string.Join("\n", missing));
+    }
+
+    private static List<string> References(string file)
+    {
+        using var reader = new PEReader(File.OpenRead(file));
+        var data = reader.GetMetadataReader();
+        return [.. data.AssemblyReferences.Select(r => data.GetString(data.GetAssemblyReference(r).Name))];
     }
 
     /// <summary>All types, methods and fields that others may use.</summary>

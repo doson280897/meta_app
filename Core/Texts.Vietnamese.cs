@@ -263,6 +263,7 @@ public static partial class Texts
         ["{0} updates"] = "{0} bản cập nhật",
         ["development version"] = "bản đang phát triển",
         ["It needs an update for this version of Tooliko."] = "Cần cập nhật công cụ này cho phiên bản Tooliko hiện tại.",
+        ["Now separate tools: {0}"] = "Đã tách thành các công cụ riêng: {0}",
         ["Needs a newer Tooliko"] = "Cần Tooliko mới hơn",
         ["Update Tooliko"] = "Cập nhật Tooliko",
         ["Update"] = "Cập nhật",

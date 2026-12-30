@@ -9,7 +9,7 @@ namespace Tooliko.Core;
 /// </summary>
 public static class ToolApi
 {
-    public const int Newest = 1, Oldest = 1;
+    public const int Newest = 2, Oldest = 1;
 }
 
 /// <summary>A type of tools. The main page shows a section and a filter for each group that has tools.</summary>
@@ -74,6 +74,9 @@ public abstract class ToolModule
     /// <summary>What the package is called when it has several tools.</summary>
     public virtual string Title => Tools[0].Title;
 
+    /// <summary>The name of an older package whose tools this one took over, maybe together with others. The app then exchanges it for all of them.</summary>
+    public virtual string? Replaces => null;
+
     /// <summary>Vietnamese texts by their English text.</summary>
     public virtual IReadOnlyDictionary<string, string> Vietnamese => new Dictionary<string, string>();
 
@@ -83,7 +86,7 @@ public abstract class ToolModule
     /// <summary>The numbers of other processes that this tool runs now. The sidebar counts them as part of the app. Called on the UI thread.</summary>
     public virtual IEnumerable<int> Processes => [];
 
-    /// <summary>A card for the settings page, or null.</summary>
+    /// <summary>A card for the settings page, or null. When several tools bring the same one, it is shown once.</summary>
     public virtual UserControl? CreateSettings() => null;
 
     /// <summary>Writes what isn't saved yet, because the app closes.</summary>

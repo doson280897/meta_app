@@ -11,15 +11,20 @@ namespace Tooliko.Core;
 public sealed record ListedTool(string Title, string Description, string Icon, string Group);
 
 /// <param name="Load">Where it is on GitHub, compressed. The name contains the checksum, so a file that stays the same isn't downloaded again.</param>
-public sealed record ListedFile(string Name, long Size, string Sha256, string Load, long LoadSize);
+/// <param name="Version">Several tools can bring the same library, and then the newest one is used for all of them. Until 0.4.0 no tools shared one, so it isn't there.</param>
+public sealed record ListedFile(string Name, long Size, string Sha256, string Load, long LoadSize, string? Version = null)
+{
+    [JsonIgnore] public Version Number { get; } = System.Version.TryParse(Version, out var number) ? number : new();
+}
 
 /// <summary>One version of a package with one or more tools.</summary>
 /// <param name="Id">Its name in file names, such as "Albums".</param>
 /// <param name="Api">What it needs from the app, see <see cref="ToolApi"/>.</param>
 /// <param name="Vietnamese">The texts of this entry by their English text.</param>
 /// <param name="Notes">What's new, with a second part in Vietnamese.</param>
+/// <param name="Replaces">The older package whose tools it took over, see <see cref="ToolModule.Replaces"/>.</param>
 public sealed record ToolPackage(string Id, string Version, int Api, string Title, IReadOnlyList<ListedTool> Tools, IReadOnlyDictionary<string, string> Vietnamese,
-    IReadOnlyList<ListedFile> Files, string Notes, DateTime Published)
+    IReadOnlyList<ListedFile> Files, string Notes, DateTime Published, string? Replaces = null)
 {
     [JsonIgnore] public Version Number { get; } = System.Version.TryParse(Version, out var number) ? number : new();
     /// <summary>The DLL with the tools.</summary>
@@ -32,7 +37,8 @@ public sealed record ToolPackage(string Id, string Version, int Api, string Titl
 
     /// <summary>The names become parts of paths and addresses, so nothing else is allowed in them.</summary>
     [JsonIgnore] internal bool IsUsable => Id is not null && IdPattern().IsMatch(Id) && VersionPattern().IsMatch(Version ?? "") && Tools is { Count: > 0 } && Files is { Count: > 0 }
-        && Files.All(f => FilePattern().IsMatch(f.Name ?? "") && FilePattern().IsMatch(f.Load ?? "") && f.Sha256 is { Length: 64 } && f.Size is > 0 and < 1L << 30) && Files.Any(f => f.Name == MainFile);
+        && Files.All(f => FilePattern().IsMatch(f.Name ?? "") && FilePattern().IsMatch(f.Load ?? "") && f.Sha256 is { Length: 64 } && f.Size is > 0 and < 1L << 30) && Files.Any(f => f.Name == MainFile)
+        && (Replaces is null || Replaces != Id && IdPattern().IsMatch(Replaces));
 
     private static Regex IdPattern() => new(@"^[A-Za-z][A-Za-z0-9]{0,39}\z");
     private static Regex VersionPattern() => new(@"^\d{1,5}\.\d{1,5}\.\d{1,5}\z");
@@ -73,5 +79,5 @@ public sealed record ToolList(DateTime Made, IReadOnlyList<ToolPackage> Packages
 
     /// <summary>The list as it gets signed.</summary>
     public byte[] ToBytes() => JsonSerializer.SerializeToUtf8Bytes(this, Readable);
-    private static readonly JsonSerializerOptions Readable = new() { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+    private static readonly JsonSerializerOptions Readable = new() { WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 }

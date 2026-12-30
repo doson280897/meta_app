@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Reflection.PortableExecutable;
@@ -11,7 +13,8 @@ using Tooliko.Pack;
 // Used by build-tools.bat and by GitHub:
 //   make  BUILD OUT [LIST]   makes OUT\tools.json with every version of every tool, and a folder with the files and notes of each version that is new.
 //                            LIST is the published list, whose versions stay as they are.
-//   check APP TOOLS          tells whether the tool DLLs in the folder TOOLS find everything they use in the app DLLs in the folder APP.
+//   check APP TOOLS...       tells whether the tool DLLs in the folders TOOLS find everything they use in the app DLLs in the folder APP,
+//                            and in the newest of the libraries that they share.
 //   fetch LIST TO            downloads the tool DLLs of all versions in a published list, for checking them.
 try
 {
@@ -19,7 +22,7 @@ try
     {
         case ["make", var build, var to]: Make(build, to, null); break;
         case ["make", var build, var to, var old]: Make(build, to, old); break;
-        case ["check", var app, var tools]: Links.Check(app, tools); break;
+        case ["check", var app, .. { Length: > 0 } tools]: Links.Check(app, tools); break;
         case ["fetch", var list, var to]: await FetchAsync(list, to); break;
         default: throw new InvalidOperationException("Use it with make, check or fetch. See Pack/Program.cs.");
     }
@@ -39,7 +42,6 @@ static void Make(string build, string to, string? oldList)
     static bool IsPartOfApp(string name) => name is "Tooliko.Core" or "Tooliko.Web" || name.StartsWith("Microsoft.Web.WebView2");
     var projects = Path.GetFullPath("Tools");
     var before = oldList is null ? [] : ToolList.Read(File.ReadAllBytes(oldList)).Packages;
-    var known = before.SelectMany(p => p.Files.Select(f => (p.Tag, File: f))).DistinctBy(f => (f.File.Name, f.File.Sha256)).ToDictionary(f => (f.File.Name, f.File.Sha256));
     using var client = NewClient();
     Directory.CreateDirectory(to);
     AssemblyLoadContext.Default.Resolving += (context, name) =>
@@ -47,6 +49,45 @@ static void Make(string build, string to, string? oldList)
 
     // The smallest size takes a minute for a new library. For trying something out, that isn't needed.
     var level = Environment.GetEnvironmentVariable("TOOLIKO_QUICK_PACK") is null ? CompressionLevel.SmallestSize : CompressionLevel.Fastest;
+
+    Packed Compress(string file)
+    {
+        var bytes = File.ReadAllBytes(file);
+        var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+        using var packed = new MemoryStream();
+        using (var stream = new BrotliStream(packed, level, leaveOpen: true)) stream.Write(bytes);
+        return new(new(Path.GetFileName(file), bytes.Length, hash, $"{Path.GetFileNameWithoutExtension(file)}.{hash[..16]}.br", packed.Length, VersionOf(file).ToString()), packed.ToArray());
+    }
+
+    // The app loads a library once for all tools. So one that is published stays the same file until it has really changed, also when it is built differently now.
+    // That also saves time: packing the largest one takes a minute.
+    Packed Library(string file)
+    {
+        var name = Path.GetFileName(file);
+        var temp = Directory.CreateTempSubdirectory("tooliko-pack").FullName;
+        try
+        {
+            foreach (var (tag, listed) in before.OrderByDescending(p => p.Published).SelectMany(p => p.Files.Where(f => f.Name == name && f.Name != p.MainFile).Select(f => (p.Tag, f))).DistinctBy(f => f.f.Sha256))
+            {
+                if (Fetch(client, tag, listed) is not { } found) continue;
+                var place = Path.Combine(temp, name);
+                File.WriteAllBytes(place, found.Content);
+                var (here, there) = (VersionOf(file), VersionOf(place));
+                var same = IdentityOf(file) == IdentityOf(place);
+                if (IsOwn(name))
+                {
+                    if (here < there) throw new InvalidOperationException($"{name} {there} is already published, so {here} is too low.");
+                    if (here > there) break;
+                    if (!same) Console.WriteLine($"::notice::{name} {here} is published and is built differently now. If its code has changed, raise its version.");
+                }
+                else if (!same) continue;
+                return new(listed with { Version = there.ToString() }, found.Packed);
+            }
+        }
+        finally { Directory.Delete(temp, recursive: true); }
+        return Compress(file);
+    }
+    ConcurrentDictionary<string, Lazy<Packed>> libraries = [];
 
     List<ToolPackage> packages = [];
     var added = 0;
@@ -65,6 +106,8 @@ static void Make(string build, string to, string? oldList)
             packages.AddRange(all);
             var same = HashOf(main) == published.Files.First(f => f.Name == published.MainFile).Sha256;
             Console.WriteLine($"{id} {version}: published before{(same ? "" : ". ::notice::It is built differently now. If its code has changed, raise its version.")}");
+            foreach (var file in published.Files.Where(f => f.Name != published.MainFile && IsOwn(f.Name)))
+                if (VersionOf(Path.Combine(folder, file.Name)) is var now && now > file.Number) Console.WriteLine($"::notice::{id} {version} was published with {file.Name} {file.Number}, and there is {now} now. Raise its version to bring that one.");
             continue;
         }
 
@@ -85,12 +128,9 @@ static void Make(string build, string to, string? oldList)
         var files = Directory.CreateDirectory(Path.Combine(to, $"{id}-v{version}")).FullName;
         var entries = needed.AsParallel().AsOrdered().Select(file =>
         {
-            var (name, hash, bytes) = (Path.GetFileName(file), HashOf(file), File.ReadAllBytes(file));
-            if (known.TryGetValue((name, hash), out var here) && Copy(client, here.Tag, here.File, files)) return here.File;
-            var load = $"{Path.GetFileNameWithoutExtension(name)}.{hash[..16]}.br";
-            var target = Path.Combine(files, load);
-            using (var packed = new BrotliStream(File.Create(target), level)) packed.Write(bytes);
-            return new ListedFile(name, bytes.Length, hash, load, new FileInfo(target).Length);
+            var ready = file == main ? Compress(file) : libraries.GetOrAdd(Path.GetFileName(file), _ => new(() => Library(file))).Value;
+            File.WriteAllBytes(Path.Combine(files, ready.File.Load), ready.Content);
+            return ready.File;
         }).ToList();
 
         var log = Path.Combine(Path.GetDirectoryName(project)!, "CHANGELOG.md");
@@ -106,9 +146,9 @@ static void Make(string build, string to, string? oldList)
         Console.WriteLine($"{id} {version}: new, {entries.Count} files, {Format.Bytes(package.Size)}, download {Format.Bytes(entries.Sum(f => f.LoadSize))}");
     }
 
-    // .NET loads a DLL only once, so two tools can't bring different ones with the same name.
-    foreach (var file in packages.DistinctBy(p => p.Id).SelectMany(p => p.Files.Select(f => (p.Id, File: f))).GroupBy(f => f.File.Name).Where(g => g.Select(f => f.File.Sha256).Distinct().Count() > 1))
-        throw new InvalidOperationException($"{string.Join(" and ", file.Select(f => f.Id))} have different versions of {file.Key}. Update them together.");
+    // When tools bring different versions of a library, the app takes the newest. It has to be able to tell which one that is.
+    foreach (var file in packages.SelectMany(p => p.Files.Select(f => (p.Tag, File: f))).GroupBy(f => (f.File.Name, f.File.Number)).Where(g => g.Key.Number > new Version() && g.Select(f => f.File.Sha256).Distinct().Count() > 1))
+        throw new InvalidOperationException($"{string.Join(" and ", file.Select(f => f.Tag))} have different files as {file.Key.Name} {file.Key.Number}.");
     var list = new ToolList(DateTime.UtcNow, packages).ToBytes();
     if (ToolList.Parse(list).Packages.Count != packages.Count) throw new InvalidOperationException("The app wouldn't accept every package in this list.");
     File.WriteAllBytes(Path.Combine(to, "tools.json"), list);
@@ -122,18 +162,30 @@ static System.Net.Http.HttpClient NewClient()
     return client;
 }
 
-// A library that an earlier version already has is taken from there. Packing the largest one again takes a minute.
-static bool Copy(System.Net.Http.HttpClient client, string tag, ListedFile file, string to)
+// Made here, and not by others.
+static bool IsOwn(string name) => name.StartsWith("Tooliko.");
+
+static Version VersionOf(string file) => FileVersionInfo.GetVersionInfo(file) is var v ? new(v.FileMajorPart, v.FileMinorPart, v.FileBuildPart, v.FilePrivatePart) : new();
+
+// The compiler gives each different code its own number. It stays the same when the code is prepared for a faster start, which depends on the version of .NET.
+static Guid IdentityOf(string file)
+{
+    using var reader = new PEReader(File.OpenRead(file));
+    var data = reader.GetMetadataReader();
+    return data.GetGuid(data.GetModuleDefinition().Mvid);
+}
+
+static (byte[] Packed, byte[] Content)? Fetch(System.Net.Http.HttpClient client, string tag, ListedFile file)
 {
     try
     {
         var packed = client.GetByteArrayAsync($"{AppInfo.SourcePage}/releases/download/{tag}/{file.Load}").GetAwaiter().GetResult();
-        using var content = new BrotliStream(new MemoryStream(packed), CompressionMode.Decompress);
-        if (packed.Length != file.LoadSize || Convert.ToHexStringLower(SHA256.HashData(content)) != file.Sha256) return false;
-        File.WriteAllBytes(Path.Combine(to, file.Load), packed);
-        return true;
+        using var stream = new BrotliStream(new MemoryStream(packed), CompressionMode.Decompress);
+        using var content = new MemoryStream();
+        stream.CopyTo(content);
+        return packed.Length == file.LoadSize && Convert.ToHexStringLower(SHA256.HashData(content.ToArray())) == file.Sha256 ? (packed, content.ToArray()) : null;
     }
-    catch (Exception e) when (e is System.Net.Http.HttpRequestException or TaskCanceledException or InvalidOperationException or InvalidDataException) { return false; }
+    catch (Exception e) when (e is System.Net.Http.HttpRequestException or TaskCanceledException or InvalidOperationException or InvalidDataException) { return null; }
 }
 
 static async Task FetchAsync(string listFile, string to)
@@ -141,11 +193,17 @@ static async Task FetchAsync(string listFile, string to)
     using var client = NewClient();
     foreach (var package in ToolList.Read(File.ReadAllBytes(listFile)).Packages.Where(p => p.Api >= ToolApi.Oldest))
     {
-        var file = package.Files.First(f => f.Name == package.MainFile);
-        var place = Path.Combine(Directory.CreateDirectory(Path.Combine(to, package.Tag)).FullName, file.Name);
-        await using var packed = new BrotliStream(await client.GetStreamAsync($"{AppInfo.SourcePage}/releases/download/{package.Tag}/{file.Load}"), CompressionMode.Decompress);
-        await using (var target = File.Create(place)) await packed.CopyToAsync(target);
-        if (HashOf(place) != file.Sha256) throw new InvalidDataException($"{file.Load} isn't the file in the list.");
+        var folder = Directory.CreateDirectory(Path.Combine(to, package.Tag)).FullName;
+        foreach (var file in package.Files.Where(f => IsOwn(f.Name)))
+        {
+            var place = Path.Combine(folder, file.Name);
+            await using var packed = new BrotliStream(await client.GetStreamAsync($"{AppInfo.SourcePage}/releases/download/{package.Tag}/{file.Load}"), CompressionMode.Decompress);
+            await using (var target = File.Create(place)) await packed.CopyToAsync(target);
+            if (HashOf(place) != file.Sha256) throw new InvalidDataException($"{file.Load} isn't the file in the list.");
+        }
         Console.WriteLine($"{package.Id} {package.Version}");
     }
 }
+
+/// <summary>A file of a tool, ready to be published.</summary>
+internal sealed record Packed(ListedFile File, byte[] Content);

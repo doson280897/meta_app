@@ -42,7 +42,7 @@ public partial class LibraryCard : UserControl
         VersionButton.IsHitTestVisible = VersionButton.Focusable = item.Versions.Count > 0 && !item.IsDevelopment && item.Progress is null;
         NumberArrow.Visibility = VersionButton.IsHitTestVisible ? Visibility.Visible : Visibility.Collapsed;
         AutomationProperties.SetName(VersionButton, F($"Version of {T(about.Title)}: {Number.Text}"));
-        Line.Text = about.Tools.Count == 1 ? T(about.Tools[0].Description) : string.Join("  ·  ", about.Tools.Select(t => T(t.Title)));
+        Line.Text = item.CanReplace ? F($"Now separate tools: {string.Join("  ·  ", item.Successors.Select(i => T(i.About.Title)))}") : about.Tools.Count == 1 ? T(about.Tools[0].Description) : string.Join("  ·  ", about.Tools.Select(t => T(t.Title)));
         var problem = item.Problem?.Invoke() ?? (item.IsTooOld ? T("It needs an update for this version of Tooliko.") : null);
         Problem.Text = problem ?? "";
         Problem.Visibility = problem is null ? Visibility.Collapsed : Visibility.Visible;
@@ -53,6 +53,7 @@ public partial class LibraryCard : UserControl
         if (item.Progress is { } part) Offer($"{Math.Floor(part * 100):N0}%", "Cancel", "\uE711", item.Cancel);
         else if (item.IsDevelopment) Offer("", null, "", null);
         else if (item.NeedsNewApp && (item.Installed is null || item.Offered!.Number > item.Installed.Number)) Offer(T("Needs a newer Tooliko"), "Update Tooliko", "\uE895", () => AppUpdateWindow.Open(Window.GetWindow(this)!));
+        else if (item.CanReplace) Offer(Format.Bytes(ToolStore.Main.DownloadSize(item.Successors.Where(i => i.Installed is null).Select(i => i.Offered!))), "Update", "\uE896", Download, strong: true);
         else if (item.CanSwitch) Offer(Size(), "Switch version", "\uE8AB", Download, strong: true);
         else if (item.CanUpdate) Offer(Size(), "Update", "\uE896", Download, strong: true);
         else if (item.Installed is null) Offer(Size(), "Download", "\uE896", Download);

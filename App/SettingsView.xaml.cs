@@ -69,7 +69,8 @@ public partial class SettingsView : UserControl
                 catch (Exception e) { ErrorLog.Write(e, $"{module.Title} has no settings now"); } // The other options still have to work.
                 toolCards[module] = card;
             }
-            if (card is not null) ToolCards.Children.Add(card);
+            // Tools that share their data also share the card for it.
+            if (card is not null && ToolCards.Children.OfType<UserControl>().All(c => c.GetType() != card.GetType())) ToolCards.Children.Add(card);
         }
     }
 
@@ -173,7 +174,7 @@ public partial class SettingsView : UserControl
                 T("Restore backup"), MessageBoxButton.OKCancel, MessageBoxImage.Question);
             if (answer != MessageBoxResult.OK) return () => T("Nothing was changed.");
             await backup.RestoreAsync();
-            var missing = backup.Info.Tools is { } tools ? ToolStore.Main.Items.Where(i => i.Module is null && tools.Contains(i.Id)).ToList() : [];
+            var missing = backup.Info.Tools is { } tools ? ToolStore.Main.Missing(tools) : [];
             return () => F($"Restored the backup from {backup.Info.Created:g}, with {pages()}.") + (missing.Count == 0 ? ""
                 : " " + F($"Download these tools to get what the backup has for them: {string.Join(", ", missing.Select(i => T(i.About.Title)))}"));
         });

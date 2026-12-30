@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Opens and reads invoices for the invoice tools. It comes with each of them. The app loads the newest one on the PC for all of them. -->
+  <Import Project="Tool.props" />
+  <PropertyGroup>
+    <!-- Raise this when something here changes, together with the versions of the invoice tools. What a published tool uses has to stay, which Pack/check.ps1 checks. -->
+    <Version>1.0.0</Version>
+    <GenerateRuntimeConfigurationFiles>false</GenerateRuntimeConfigurationFiles>
+    <TieredPGO>false</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Core/Tooliko.Core.csproj" Private="false" ExcludeAssets="runtime" />
+    <!-- Reads the text of PDF invoices. Pure .NET. -->
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+    <InternalsVisibleTo Include="Tooliko.Tests" />
+  </ItemGroup>
+</Project>

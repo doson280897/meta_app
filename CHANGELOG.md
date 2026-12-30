@@ -2,6 +2,18 @@
 
 The app shows the part of the newest version in its update window.
 
+## 0.4.1
+
+- **The invoice tools are now three downloads:** Rename Invoices, Invoices to Excel and Invoice Products each have versions of their own, and you can take only the one you need. If you have the old package, press "Update" on it in the Tool library: it is exchanged for the three, and your settings and remembered invoices stay
+- **What tools share is downloaded once:** the second and third invoice tool only need a small download
+- **Fixed:** the size for several tools counted the same files more than once
+
+### Tiếng Việt
+
+- **Ba công cụ hóa đơn giờ tải riêng:** Đổi tên hóa đơn, Hóa đơn ra Excel và Hàng hóa trong hóa đơn có phiên bản riêng, bạn cần cái nào thì tải cái đó. Nếu đang có gói cũ, bấm "Cập nhật" ở gói đó trong Kho công cụ: gói được đổi thành ba công cụ, cài đặt và hóa đơn đã ghi nhớ vẫn giữ nguyên
+- **Phần dùng chung chỉ tải một lần:** công cụ hóa đơn thứ hai và thứ ba chỉ cần tải thêm rất ít
+- **Đã sửa:** dung lượng của nhiều công cụ từng bị tính trùng các file giống nhau
+
 ## 0.4.0
 
 - **Choose the version of each tool:** click the number beside its name in the Tool library. Take "Always the latest", or a version that you want to keep. It then stays until you choose another one, and you can go back to an older version at any time

@@ -60,7 +60,7 @@ The app and each tool have a version of their own. To publish something new:
 
 1. Raise `<Version>` in `App/Tooliko.csproj` for the app, or in the project of a tool, such as `Tools/Albums/Tooliko.Albums.csproj`.
 2. Write what's new in the `CHANGELOG.md` beside it (for the app, the one in the main folder), under a heading with the same number.
-3. Push to `main`. GitHub builds what has a new version. Each version of the app and of a tool gets a release of its own, such as `v0.4.0` or `Albums-v1.0.0`.
+3. Push to `main`. GitHub builds what has a new version. Each version of the app and of a tool gets a release of its own, such as `v0.4.1` or `Albums-v1.0.0`.
 4. Run `pwsh sign.ps1` when GitHub has finished. It signs the files that GitHub built, with a key that only this PC has. The app doesn't offer anything without a signature. The signed list of all tools and their versions is `tools.list` in the newest release of the app. A new PC needs a key of its own: see `sign.ps1`.
 
 People update the app and the tools at different times. GitHub checks with `Pack/check.ps1` that the new ones work with those that people already have, and stops if they don't. Then keep what was removed, or raise the numbers in `ToolApi` in `Core/ToolModule.cs`.
@@ -69,6 +69,7 @@ People update the app and the tools at different times. GitHub checks with `Pack
 - `Core`: settings, languages, backup, updates and other parts that all tools share. `ToolStore.cs` downloads, checks and loads the tools.
 - `Web`: shows websites, for the tools that need it.
 - `Tools`: one project for each package with one or more tools.
+- `Shared`: libraries for several tools. `InvoiceFiles` opens and reads invoices for the three invoice tools, and comes with each of them. The app loads the newest one on the PC for all of them. When you change it, raise its version and those of the tools that need the change.
 - `Pack`: makes the packages and their list.
 
 To add a tool, copy the project of a small one, such as `Tools/YouTube`, to `Tools/<Name>/Tooliko.<Name>.csproj`, with a class `<Name>Module` that extends `ToolModule` and a `CHANGELOG.md`. It then appears in the Tool library by itself. Its Vietnamese texts are in its own `Vietnamese.cs`.

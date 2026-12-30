@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../Shared/InvoiceFiles/Tool.props" />
+  <PropertyGroup>
+    <!-- Raise this, describe the change in CHANGELOG.md beside it, and push to publish a new version of the tool. -->
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Core/Tooliko.Core.csproj" Private="false" ExcludeAssets="runtime" />
+    <ProjectReference Include="../../Shared/InvoiceFiles/Tooliko.InvoiceFiles.csproj" />
+    <InternalsVisibleTo Include="Tooliko.Tests" />
+  </ItemGroup>
+</Project>

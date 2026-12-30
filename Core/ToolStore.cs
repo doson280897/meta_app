@@ -46,8 +46,13 @@ public sealed class ToolItem : INotifyPropertyChanged
     public bool CanUpdate => Installed is not null && Offered is not null && Offered.Works && (Kept is null && Offered.Number > Installed.Number || IsDamaged);
     /// <summary>The user wants to keep another version than the one on this PC.</summary>
     public bool CanSwitch => Installed is not null && Kept is not null && Offered!.Works && Offered.Version != Installed.Version;
-    /// <summary>Another version is ready, but the one from before is still in use.</summary>
-    public bool NeedsRestart => Installed is not null && Loaded is not null && Installed.Version != Loaded.Version;
+    /// <summary>The packages that took over its tools.</summary>
+    public IReadOnlyList<ToolItem> Successors { get; internal set; } = [];
+    /// <summary>Its tools are now offered as other packages, which are downloaded instead of an update.</summary>
+    public bool CanReplace => Installed is not null && Successors.Count > 0;
+    /// <summary>Another version is ready, but the one from before or an older library is still in use.</summary>
+    public bool NeedsRestart => Installed is not null && (Loaded is null ? HasNewerLibrary : Installed.Version != Loaded.Version);
+    internal bool HasNewerLibrary;
     /// <summary>It is on this PC, but can't be used.</summary>
     public bool IsDamaged { get; internal set; }
     /// <summary>What went wrong last, or null.</summary>
@@ -82,6 +87,9 @@ public sealed class ToolStore
     private readonly IReadOnlyList<string> keys;
     private readonly HttpClient client = new() { Timeout = TimeSpan.FromSeconds(30), MaxResponseContentBufferSize = 8 << 20 };
     private readonly Dictionary<string, ToolItem> items = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>What this run of the app has loaded besides the DLLs of the tools themselves, by file name.</summary>
+    private readonly Dictionary<string, ListedFile> libraries = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<ToolPackage, TaskCompletionSource> fetching = [];
     private (ToolList List, byte[] File)? known;
 
     internal ToolStore(string folder, Uri address, IReadOnlyList<string> keys)
@@ -100,7 +108,7 @@ public sealed class ToolStore
 
     public bool IsDownloading => items.Values.Any(i => i.Loading is not null);
     public bool NeedsRestart => items.Values.Any(i => i.NeedsRestart);
-    public IReadOnlyList<ToolItem> Updates => [.. Items.Where(i => i.CanUpdate)];
+    public IReadOnlyList<ToolItem> Updates => [.. Items.Where(i => i.CanUpdate || i.CanReplace)];
 
     private string FolderOf(string id) => Path.Combine(folder, id);
     private string FolderOf(ToolPackage package) => Path.Combine(folder, package.Id, package.Version);
@@ -115,9 +123,13 @@ public sealed class ToolStore
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { } // It comes with the next check.
         try
         {
-            foreach (var place in Directory.Exists(folder) ? Directory.GetDirectories(folder) : []) Open(Path.GetFileName(place));
+            foreach (var place in Directory.Exists(folder) ? Directory.GetDirectories(folder) : []) Find(Path.GetFileName(place));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { ErrorLog.Write(e, "the folder with the tools can't be read"); }
+        // The app was closed while it exchanged a package for newer ones. The old one still has all of its tools, so it goes on with that.
+        foreach (var item in items.Values.Where(i => i.Installed?.Replaces is { } old && items.GetValueOrDefault(old) is { Installed: not null, IsDamaged: false }).ToList()) item.Installed = null;
+        // Only now, because a tool uses the newest library that any of them has.
+        foreach (var item in items.Values.Where(i => i is { Installed: not null, IsDamaged: false }).ToList()) Start(item);
         Sort();
     }
 
@@ -140,13 +152,13 @@ public sealed class ToolStore
     {
         List<ListedTool> tools = [.. module.Tools.Select(t => new ListedTool(t.Title, t.Description, t.Icon, t.Group?.Title ?? ""))];
         var texts = tools.SelectMany(t => new[] { t.Title, t.Description, t.Group }).Append(module.Title).Distinct().Where(module.Vietnamese.ContainsKey).ToDictionary(t => t, t => module.Vietnamese[t]);
-        return new(id, version, ToolApi.Newest, module.Title, tools, texts, files, notes, published);
+        return new(id, version, ToolApi.Newest, module.Title, tools, texts, files, notes, published, module.Replaces);
     }
 
     private ToolItem Item(string id) => items.TryGetValue(id, out var item) ? item : items[id] = new(id);
 
-    /// <summary>Loads the version of a package that was downloaded last. If that one isn't complete, another one that is.</summary>
-    private void Open(string id)
+    /// <summary>Finds the version of a package that was downloaded last. If that one isn't complete, another one that is.</summary>
+    private void Find(string id)
     {
         var used = "";
         try { used = File.ReadAllText(Path.Combine(FolderOf(id), UsedName)).Trim(); }
@@ -161,8 +173,7 @@ public sealed class ToolStore
                     ?? throw new InvalidDataException("The list doesn't have this version.");
                 item.Installed ??= package;
                 if (package.Files.FirstOrDefault(f => new FileInfo(Path.Combine(place, f.Name)) is var file && (!file.Exists || file.Length != f.Size)) is { } missing) throw new InvalidDataException($"{missing.Name} is missing or was changed.");
-                item.Installed = package;
-                Start(item);
+                (item.Installed, item.IsDamaged, item.Problem) = (package, false, null);
                 return;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
@@ -177,7 +188,7 @@ public sealed class ToolStore
     private void Start(ToolItem item)
     {
         var package = item.Installed!;
-        (item.IsDamaged, item.Problem) = (false, null);
+        (item.IsDamaged, item.Problem, item.HasNewerLibrary) = (false, null, false);
         if (item.IsTooOld || package.Api > ToolApi.Newest) return;
         if (item.Loaded is not null)
         {
@@ -187,6 +198,8 @@ public sealed class ToolStore
         }
         else
         {
+            // .NET can't exchange a library that another tool uses now.
+            if (item.HasNewerLibrary = package.Files.Any(f => libraries.TryGetValue(f.Name, out var own) && own.Number < f.Number && own.Sha256 != f.Sha256)) return;
             try
             {
                 var main = LoadChecked(package, package.Files.First(f => f.Name == package.MainFile));
@@ -204,12 +217,18 @@ public sealed class ToolStore
         if (item.Module is not null) ToolModules.Add(item.Module);
     }
 
-    /// <summary>.NET asks here for the DLLs that a tool needs besides its own.</summary>
+    /// <summary>
+    /// .NET asks here for the DLLs that a tool needs besides its own. It has each only once, so when several tools bring the same one, all of them get the newest.
+    /// The program in Pack checks that every version of a tool works with it.
+    /// </summary>
     private Assembly? Resolve(AssemblyLoadContext context, AssemblyName name)
     {
-        foreach (var package in items.Values.Select(i => i.Loaded ?? i.Installed).OfType<ToolPackage>())
-            if (package.Files.FirstOrDefault(f => f.Name.Equals(name.Name + ".dll", StringComparison.OrdinalIgnoreCase)) is { } file) return LoadChecked(package, file);
-        return null;
+        var (package, file) = items.Values.Select(i => i.Loaded ?? i.Installed).OfType<ToolPackage>().Where(p => p.Works)
+            .SelectMany(p => p.Files.Where(f => f.Name.Equals(name.Name + ".dll", StringComparison.OrdinalIgnoreCase)).Select(f => (p, f))).OrderByDescending(f => f.f.Number).FirstOrDefault();
+        if (file is null) return null;
+        var library = LoadChecked(package, file);
+        libraries[file.Name] = file;
+        return library;
     }
 
     /// <summary>Loads a DLL when it is exactly the one from the signed list.</summary>
@@ -263,7 +282,9 @@ public sealed class ToolStore
             if (item.Installed is { } own) Texts.Add(own.Vietnamese);
             if (!item.IsDevelopment && !order.Contains(item.Id)) item.Versions = [];
         }
-        Items = [.. items.Values.Where(i => i.Installed is not null || i.Offered is not null).OrderBy(i => order.IndexOf(i.Id) is >= 0 and var at ? at : int.MaxValue).ThenBy(i => i.Id)];
+        foreach (var item in items.Values) item.Successors = [.. items.Values.Where(i => i.Offered is { Works: true } next && next.Replaces == item.Id)];
+        // What replaces a package on this PC comes with the update of that one.
+        Items = [.. items.Values.Where(i => i.Installed is not null || i.Offered is { } offer && (offer.Replaces is not { } old || items.GetValueOrDefault(old)?.Installed is null)).OrderBy(i => order.IndexOf(i.Id) is >= 0 and var at ? at : int.MaxValue).ThenBy(i => i.Id)];
         Tell();
     }
 
@@ -288,7 +309,11 @@ public sealed class ToolStore
     // ---- Downloading
 
     /// <summary>How much a download needs. Files that are already here don't count.</summary>
-    public long DownloadSize(ToolPackage package) => package.Files.Where(f => Same(f) is null).Sum(f => f.LoadSize);
+    public long DownloadSize(params IEnumerable<ToolPackage> packages) => packages.SelectMany(p => p.Files).DistinctBy(f => (f.Name, f.Sha256)).Where(f => Same(f) is null).Sum(f => f.LoadSize);
+
+    /// <summary>The tools that a backup has something for, but that aren't on this PC.</summary>
+    /// <param name="ids">The packages it was made with. Some of them may have been replaced since.</param>
+    public IReadOnlyList<ToolItem> Missing(IReadOnlyList<string> ids) => [.. Items.Where(i => i.Module is null && (ids.Contains(i.Id) || i.Offered?.Replaces is { } old && ids.Contains(old)))];
 
     /// <summary>A file with the same contents, from the version before or another tool.</summary>
     private string? Same(ListedFile file) => items.Values.SelectMany(i => new[] { i.Installed, i.Loaded }).OfType<ToolPackage>()
@@ -297,21 +322,18 @@ public sealed class ToolStore
     /// <summary>Gets the version that the user wants. It is used at once, or after a restart when another version is in use. A problem is told by the item.</summary>
     public async Task DownloadAsync(ToolItem item)
     {
+        if (item.CanReplace)
+        {
+            await ReplaceAsync(item);
+            return;
+        }
         if (item.Offered is not { } package || known is not { } from || item.Loading is not null || !package.Works || item.IsDevelopment) return;
         using var stop = item.Loading = new();
         (item.Progress, item.Problem) = (0, null);
         Tell();
         try
         {
-            var same = package.Files.ToDictionary(f => f.Name, Same);
-            var progress = new Progress<double>(part =>
-            {
-                if (item.Loading is null) return;
-                item.Progress = part;
-                item.Tell();
-            });
-            await Task.Run(() => FetchAsync(package, same, from.File, progress, stop.Token));
-            item.Installed = package;
+            await FetchAsync(item, package, from.File, ProgressOf(item), stop.Token);
             Start(item);
             if (item.Module is { } module) await Backup.RestoreWaitingAsync(item.Id, module);
         }
@@ -323,6 +345,78 @@ public sealed class ToolStore
         }
         (item.Loading, item.Progress) = (null, null);
         Sort();
+    }
+
+    private static Progress<double> ProgressOf(ToolItem item, Func<double, double>? whole = null) => new(part =>
+    {
+        if (item.Loading is null) return;
+        item.Progress = whole is null ? part : whole(part);
+        item.Tell();
+    });
+
+    /// <summary>
+    /// Exchanges an older package for the ones that took over its tools. It stays in use until they are complete, and when something goes wrong.
+    /// </summary>
+    private async Task ReplaceAsync(ToolItem old)
+    {
+        if (known is not { } from || old.Loading is not null || old.Successors.Any(i => i.Loading is not null)) return;
+        using var stop = old.Loading = new();
+        (old.Progress, old.Problem) = (0, null);
+        Tell();
+        List<ToolItem> added = [];
+        var done = false;
+        try
+        {
+            var missing = old.Successors.Where(i => i.Installed is null).ToList();
+            foreach (var item in missing)
+            {
+                await FetchAsync(item, item.Offered!, from.File, ProgressOf(old, part => (added.Count + part) / missing.Count), stop.Token);
+                added.Add(item);
+            }
+            var next = old.Successors;
+            await TakeAwayAsync(old);
+            done = true;
+            foreach (var item in next.Where(i => i.Module is null))
+            {
+                Start(item);
+                if (item.Module is { } module) await Backup.RestoreWaitingAsync(item.Id, module);
+            }
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+        catch (Exception e) when (UpdateWatch.IsExpected(e))
+        {
+            ErrorLog.Write(e, $"{old.Id} wasn't exchanged for {string.Join(", ", old.Successors.Select(i => i.Id))}");
+            old.Problem = () => F($"Not downloaded: {UpdateWatch.Describe(e)}");
+        }
+        if (!done)
+        {
+            // Otherwise the same tools would be there twice after the next start.
+            foreach (var item in added)
+            {
+                Delete(FolderOf(item.Id));
+                item.Installed = null;
+            }
+        }
+        (old.Loading, old.Progress) = (null, null);
+        Sort();
+    }
+
+    private async Task FetchAsync(ToolItem item, ToolPackage package, byte[] list, IProgress<double> progress, CancellationToken stop)
+    {
+        // Another tool gets a library now that this one needs too, so it only has to come once.
+        while (fetching.FirstOrDefault(f => f.Key.Files.Any(o => Same(o) is null && package.Files.Any(own => own.Name == o.Name && own.Sha256 == o.Sha256))).Value is { } other) await other.Task.WaitAsync(stop);
+        var same = package.Files.ToDictionary(f => f.Name, Same);
+        var done = fetching[package] = new();
+        try
+        {
+            await Task.Run(() => FetchAsync(package, same, list, progress, stop), CancellationToken.None);
+            item.Installed = package;
+        }
+        finally
+        {
+            fetching.Remove(package);
+            done.SetResult();
+        }
     }
 
     private async Task FetchAsync(ToolPackage package, Dictionary<string, string?> same, byte[] list, IProgress<double> progress, CancellationToken stop)
@@ -454,16 +548,14 @@ public sealed class ToolStore
     public async Task RemoveAsync(ToolItem item)
     {
         if (item.Installed is null || item.Loading is not null) return;
-        try
-        {
-            foreach (var place in Directory.Exists(FolderOf(item.Id)) ? Directory.GetDirectories(FolderOf(item.Id)).Where(p => Version.TryParse(Path.GetFileName(p), out _)).ToList() : []) MoveAway(place);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            item.Problem = () => F($"Not removed: {e.Message}");
-            item.Tell();
-            return;
-        }
+        try { await TakeAwayAsync(item); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { item.Problem = () => F($"Not removed: {e.Message}"); }
+        Sort();
+    }
+
+    private async Task TakeAwayAsync(ToolItem item)
+    {
+        foreach (var place in Directory.Exists(FolderOf(item.Id)) ? Directory.GetDirectories(FolderOf(item.Id)).Where(p => Version.TryParse(Path.GetFileName(p), out _)).ToList() : []) MoveAway(place);
         if (item.Module is { } module)
         {
             try
@@ -476,9 +568,9 @@ public sealed class ToolStore
             item.Module = null;
             ToolModules.Remove(module);
         }
-        (item.Installed, item.IsDamaged, item.Problem) = (null, false, null);
-        Choose(item, null);
-        Sort();
+        (item.Installed, item.IsDamaged, item.Problem, item.HasNewerLibrary) = (null, false, null, false);
+        AppSettings.Current.KeptVersions.Remove(item.Id);
+        AppSettings.Current.SaveSoon();
     }
 
     /// <summary>Windows doesn't delete a DLL that is in use, but it can be renamed. The rest is done at the next start.</summary>

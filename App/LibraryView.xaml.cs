@@ -46,7 +46,7 @@ public partial class LibraryView : UserControl
         var items = Store.Items;
         List<(string Title, List<ToolItem> Items)> sections =
         [
-            ("Updates", [.. items.Where(i => i.CanUpdate || i.IsDamaged || i.IsTooOld)]),
+            ("Updates", [.. items.Where(i => i.CanUpdate || i.CanReplace || i.IsDamaged || i.IsTooOld)]),
             ("On this PC", [.. items.Where(i => i.IsHere)]),
             (items.Any(i => i.IsHere) ? "More tools" : "Available tools", [.. items]),
         ];

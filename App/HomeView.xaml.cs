@@ -383,7 +383,7 @@ public partial class HomeView : UserControl
         EmptyText.Text = !before ? T("Tooliko comes without tools, so you only download the ones you need.")
             : T("The app is smaller and each tool is updated by itself. Your settings and files are still here.") + (used.Count == 0 ? "" : "\n" + F($"You used: {string.Join(", ", used.Select(i => T(i.About.Title)))}"));
         UsedButton.Visibility = used.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        UsedButton.Content = F($"Download these · {Format.Bytes(used.Sum(i => ToolStore.Main.DownloadSize(i.Offered!)))}");
+        UsedButton.Content = F($"Download these · {Format.Bytes(ToolStore.Main.DownloadSize(used.Select(i => i.Offered!)))}");
         ChooseButton.Style = (Style)FindResource(used.Count > 0 ? "SecondaryButton" : "PrimaryButton");
         // Without the list, nothing can be offered here.
         if (before && used.Count == 0 && !asked) _ = Ask();
