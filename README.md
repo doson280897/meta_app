@@ -11,6 +11,8 @@ A portable Windows app for several tools in one window, in English and Vietnames
 - **NhacCuaTui**: listen to music from nhaccuatui.com with your account
 - **Invoices to Excel**: checks invoices, adds them up and saves them to Excel
 - **Invoice Products**: lists the products of all your PDF and XML invoices, with the columns you choose
+- **Compare Coupa and Fast**: shows which invoices are missing or different between Coupa and the accounting program Fast
+- **Calculate PIT**: the income tax that is withheld from freelancers, from the payment requests in Fast, checked against invoices, bank payments and the ledger
 - **System Monitor**: CPU, memory, graphics card, video memory, disks and network, also as a small window on top
 
 ## Use it

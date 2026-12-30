@@ -1,4 +1,5 @@
 using Tooliko.InvoiceFiles;
+using Tooliko.Tables;
 
 namespace Tooliko.Tools.InvoicesToExcel;
 

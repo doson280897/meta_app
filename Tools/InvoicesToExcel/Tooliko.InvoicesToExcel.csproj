@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../Core/Tooliko.Core.csproj" Private="false" ExcludeAssets="runtime" />
+    <ProjectReference Include="../../Shared/Tables/Tooliko.Tables.csproj" />
     <ProjectReference Include="../../Shared/InvoiceFiles/Tooliko.InvoiceFiles.csproj" />
     <InternalsVisibleTo Include="Tooliko.Tests" />
   </ItemGroup>

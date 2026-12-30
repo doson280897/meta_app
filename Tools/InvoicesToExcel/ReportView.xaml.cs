@@ -7,6 +7,7 @@ using System.Windows.Media;
 using Tooliko.Core;
 using Microsoft.Win32;
 using Tooliko.InvoiceFiles;
+using Tooliko.Tables;
 using static Tooliko.Core.Texts;
 
 namespace Tooliko.Tools.InvoicesToExcel;

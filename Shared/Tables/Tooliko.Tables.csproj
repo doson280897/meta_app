@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Reads and writes tables and shows them in Excel, for the tools that work with lists. It comes with each of them. The app loads the newest one on the PC for all of them. -->
+  <PropertyGroup>
+    <!-- Raise this when something here changes, together with the versions of the tools that use it. What a published tool uses has to stay, which Pack/check.ps1 checks. -->
+    <Version>1.0.0</Version>
+    <GenerateRuntimeConfigurationFiles>false</GenerateRuntimeConfigurationFiles>
+    <TieredPGO>false</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Core/Tooliko.Core.csproj" Private="false" ExcludeAssets="runtime" />
+    <InternalsVisibleTo Include="Tooliko.Tests" />
+  </ItemGroup>
+</Project>

@@ -4,9 +4,8 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml;
-using Tooliko.InvoiceFiles;
 
-namespace Tooliko.Tools.InvoicesToExcel;
+namespace Tooliko.Tables;
 
 public enum CellStyle { Normal, Header, Bold, Title, Error, Warning }
 
