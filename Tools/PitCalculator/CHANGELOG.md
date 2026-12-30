@@ -1,3 +1,15 @@
+## 1.0.1
+
+- After saving, a message below the button opens the Excel file or its folder at once
+- The button for the saved file stays at the bottom, also after you click a row or a filter
+- The column titles are no longer cut off in English
+
+### Tiếng Việt
+
+- Lưu xong có ngay nút mở file Excel hoặc mở thư mục, nằm dưới nút Lưu
+- Nút "Mở file vừa lưu" ở dòng cuối không còn biến mất khi bạn nhấn vào một dòng hay nút lọc
+- Tiêu đề cột không còn bị cắt chữ khi dùng tiếng Anh
+
 ## 1.0.0
 
 - New tool: calculates the personal income tax that is withheld from freelancers and interns, from the payment requests of Fast

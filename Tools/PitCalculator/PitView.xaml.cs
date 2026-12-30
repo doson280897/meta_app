@@ -1,3 +1,5 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -65,6 +67,8 @@ public partial class PitView : UserControl
             FitHeading();
             SearchBar.Width = Math.Clamp(ActualWidth - 480, 150, 380);
         };
+        // Below the button, with the same right edge. "Bottom" would depend on a setting of Windows for people who write with the left hand.
+        SavedPopup.CustomPopupPlacementCallback = RulePopup.CustomPopupPlacementCallback = (popup, button, _) => [new(new(button.Width - popup.Width - 8 * VisualTreeHelper.GetDpi(this).DpiScaleX, button.Height), PopupPrimaryAxis.Horizontal)];
         // A click on the button while the popup is open closes it, instead of opening it again.
         RuleButton.Checked += (_, _) => OpenRule();
         RulePopup.Closed += (_, _) => Dispatcher.BeginInvoke(() => RuleButton.IsChecked = false, DispatcherPriority.Input);
@@ -218,7 +222,7 @@ public partial class PitView : UserControl
             ? PitResult.Run(requests, lists.GetValueOrDefault(PitKind.Invoices), lists.GetValueOrDefault(PitKind.Payments), lists.GetValueOrDefault(PitKind.Ledger), settings) : null;
         ShowFiles();
         ShowProblem();
-        (NumberColumn.Header, PersonColumn.Header, AmountColumn.Header, TaxColumn.Header, PayColumn.Header, NotesColumn.Header) = (T("Request"), T("Person"), T("Requested amount"), T("Tax withheld"), T("To pay"), T("Remarks"));
+        (NumberColumn.Header, PersonColumn.Header, AmountColumn.Header, TaxColumn.Header, PayColumn.Header, NotesColumn.Header) = (T("Request"), T("Person"), T("Requested"), T("Tax"), T("To pay"), T("Remarks"));
         Summary.Visibility = result is null ? Visibility.Collapsed : Visibility.Visible;
         RuleButton.Content = settings.ByMonth ? F($"{settings.Rate:0.##}% from {settings.Limit:#,##0} a month") : F($"{settings.Rate:0.##}% from {settings.Limit:#,##0} each time");
         FillMonths();
@@ -396,7 +400,6 @@ public partial class PitView : UserControl
 
     private void SelectionMoved(object? sender = null, SelectionChangedEventArgs? e = null)
     {
-        ShowSaved.Visibility = Visibility.Collapsed;
         var (chosen, isPart) = (Chosen, List.SelectedItems.Count > 1);
         var counted = chosen.Where(r => r.Counts).ToList();
         Message.Text = chosen.Count == 0 ? "" : $"{(isPart ? F($"{chosen.Count:N0} selected") : F($"{chosen.Count:N0} payments"))}  ·  {T("Income before tax")} {Values.Money(counted.Sum(r => r.Tax.Income))}  ·  {T("Tax withheld")} {Values.Money(counted.Sum(r => r.Tax.Tax))}  ·  {T("To pay")} {Values.Money(counted.Sum(r => r.Tax.Pay))}";
@@ -562,8 +565,10 @@ public partial class PitView : UserControl
                 var sheets = PitSheets.Create(inMonth, settings, month);
                 await Task.Run(() => ExcelFile.Save(dialog.FileName, sheets));
                 saved = dialog.FileName;
-                Message.Text = F($"Saved {saved}");
+                (SavedName.Text, SavedName.ToolTip, ShowSaved.ToolTip) = (F($"Saved {Path.GetFileName(saved)}"), saved, saved);
                 ShowSaved.Visibility = Visibility.Visible;
+                SavedPopup.IsOpen = true;
+                _ = Dispatcher.BeginInvoke(() => OpenSavedButton.Focus(), DispatcherPriority.Input);
             }
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
@@ -574,8 +579,30 @@ public partial class PitView : UserControl
         ShowProblem();
     }
 
-    private void OpenSaved(object sender, RoutedEventArgs e)
+    private void SavedKey(object sender, KeyEventArgs e)
     {
-        if (saved is not null && File.Exists(saved)) AppInfo.Open(saved);
+        if (e.Key != Key.Escape) return;
+        SavedPopup.IsOpen = false;
+        e.Handled = true;
+    }
+
+    private void OpenSaved(object sender, RoutedEventArgs e) => UseSaved(AppInfo.Open);
+    private void OpenSavedFolder(object sender, RoutedEventArgs e) => UseSaved(path => Process.Start("explorer.exe", $"/select,\"{path}\"")?.Dispose());
+
+    private void UseSaved(Action<string> use)
+    {
+        SavedPopup.IsOpen = false;
+        problem = () => "";
+        if (!File.Exists(saved))
+        {
+            var name = Path.GetFileName(saved);
+            problem = () => F($"{name} isn't there any more.");
+        }
+        else
+        {
+            try { use(saved); }
+            catch (Win32Exception error) { problem = () => F($"The file can't be opened. {error.Message}"); }
+        }
+        ShowProblem();
     }
 }

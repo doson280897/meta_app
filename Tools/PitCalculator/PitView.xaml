@@ -172,7 +172,8 @@
       </DockPanel>
     </Border>
     <DockPanel DockPanel.Dock="Bottom" MinHeight="22" Margin="2,10,0,0">
-      <Button x:Name="ShowSaved" DockPanel.Dock="Right" Content="{c:Tr 'Open the file'}" Style="{StaticResource QuietButton}" Margin="8,-6,0,-6" Click="OpenSaved" Visibility="Collapsed" />
+      <!-- Stays, so the file can still be opened after the message below the button is gone. -->
+      <Button x:Name="ShowSaved" DockPanel.Dock="Right" Content="{c:Tr 'Open the saved file'}" Tag="&#xE8E5;" Style="{StaticResource QuietButton}" Foreground="{DynamicResource AccentBrush}" Margin="8,-6,0,-6" Click="OpenSaved" Visibility="Collapsed" />
       <Button x:Name="NewPeopleButton" DockPanel.Dock="Right" Style="{StaticResource QuietButton}" Margin="8,-6,0,-6" Click="TakeNewAsGross" ToolTip="{c:Tr 'Remembers all new people as Gross'}" Visibility="Collapsed" />
       <TextBlock x:Name="Message" Style="{StaticResource Muted}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" />
     </DockPanel>
@@ -182,6 +183,20 @@
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
           <ComboBox x:Name="Month" Width="128" Height="36" VerticalContentAlignment="Center" SelectionChanged="MonthChanged" ToolTip="{c:Tr 'The month of the payment, or of the request until it is paid'}" AutomationProperties.Name="{c:Tr 'Month'}" />
           <Button x:Name="SaveButton" Content="{c:Tr 'Save as Excel…'}" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" Click="SaveExcel" />
+          <Popup x:Name="SavedPopup" PlacementTarget="{Binding ElementName=SaveButton}" Placement="Custom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+            <Border Style="{StaticResource Card}" Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}" Padding="16,14" Margin="8" Width="300" KeyDown="SavedKey">
+              <StackPanel>
+                <DockPanel>
+                  <TextBlock Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,1,10,0" />
+                  <TextBlock x:Name="SavedName" Style="{StaticResource Body}" FontSize="13" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" AutomationProperties.LiveSetting="Assertive" />
+                </DockPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                  <Button x:Name="OpenSavedButton" Content="{c:Tr 'Open the file'}" Style="{StaticResource PrimaryButton}" Click="OpenSaved" />
+                  <Button Content="{c:Tr 'Open folder'}" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="OpenSavedFolder" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </Popup>
         </StackPanel>
         <!-- With room for longer sums, so they don't push each other when they change. -->
         <StackPanel Orientation="Horizontal">
@@ -196,7 +211,7 @@
       <DockPanel Margin="0,0,0,12">
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
           <ToggleButton x:Name="RuleButton" Style="{StaticResource Chip}" Tag="&#xE713;" Margin="8,1,0,0" ToolTip="{c:Tr 'Tax rate and limit'}" />
-          <Popup x:Name="RulePopup" PlacementTarget="{Binding ElementName=RuleButton}" Placement="Bottom" HorizontalOffset="-120" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" Closed="RuleClosed">
+          <Popup x:Name="RulePopup" PlacementTarget="{Binding ElementName=RuleButton}" Placement="Custom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade" Closed="RuleClosed">
             <Border Style="{StaticResource Card}" Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}" Padding="18,14" Margin="8" Width="280">
               <StackPanel>
                 <TextBlock Text="{c:Tr 'Tax rate in percent'}" Style="{StaticResource Muted}" FontSize="12" />
