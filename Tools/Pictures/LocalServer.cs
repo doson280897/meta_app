@@ -7,9 +7,9 @@ using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp.Tools.Pictures;
+namespace Tooliko.Tools.Pictures;
 
 /// <summary>Something went wrong that the user can be told in these words.</summary>
 internal sealed class EngineException(string message, bool needsRuntime = false) : Exception(message)

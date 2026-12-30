@@ -1,9 +1,9 @@
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp.Tools.Pictures;
+namespace Tooliko.Tools.Pictures;
 
 /// <summary>
 /// The engines are programs in the data folder, where other programs can write. So their files are compared with the ones that were downloaded

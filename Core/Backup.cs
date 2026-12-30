@@ -1,9 +1,9 @@
 using System.IO;
 using System.IO.Compression;
 using System.Text.Json;
-using static MetaApp.Core.Texts;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>What a backup file says about itself.</summary>
 public sealed record BackupInfo(string App, string Version, string Pc, DateTime Created, int Pages);
@@ -12,6 +12,7 @@ public sealed record BackupInfo(string App, string Version, string Pc, DateTime 
 /// Pictures and downloads are not included. Use from the UI thread.</summary>
 public sealed class Backup
 {
+    // "MetaApp" is what the app was called until 0.2.18. Backups still say it, so they can be used by versions before and after.
     private const string AppId = "MetaApp", InfoName = "backup.json", SettingsName = "settings.json";
     private const long MostBytes = 1L << 30;
     private readonly Dictionary<string, byte[]> files;
@@ -70,13 +71,13 @@ public sealed class Backup
                 && JsonSerializer.Deserialize<BackupInfo>(bytes) is { App: AppId } info) return new Backup(info, files);
         }
         catch (JsonException) { }
-        throw new InvalidDataException(T("It isn't a Meta App backup."));
+        throw new InvalidDataException(T("It isn't a Tooliko backup."));
     });
 
     private static ZipArchive OpenZip(string path)
     {
         try { return ZipFile.OpenRead(path); }
-        catch (InvalidDataException) { throw new InvalidDataException(T("It isn't a Meta App backup, or it's damaged.")); }
+        catch (InvalidDataException) { throw new InvalidDataException(T("It isn't a Tooliko backup, or it's damaged.")); }
     }
 
     /// <summary>Takes the settings, and adds the saved pages to those already here.</summary>

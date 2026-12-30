@@ -6,7 +6,7 @@ using System.Xml;
 using System.Xml.Linq;
 using UglyToad.PdfPig.Exceptions;
 
-namespace MetaApp.Tools.Invoices;
+namespace Tooliko.Tools.Invoices;
 
 /// <summary>Reads Vietnamese electronic invoices from XML, HTML and PDF.</summary>
 public static partial class InvoiceReader

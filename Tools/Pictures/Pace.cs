@@ -1,4 +1,4 @@
-namespace MetaApp.Tools.Pictures;
+namespace Tooliko.Tools.Pictures;
 
 /// <summary>Tells how long the rest of a picture takes. The first step also loads the model, so it doesn't count as soon as there is another one.</summary>
 /// <param name="known">Seconds for a step from an earlier picture, or 0.</param>

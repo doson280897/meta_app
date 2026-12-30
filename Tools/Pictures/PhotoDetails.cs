@@ -1,6 +1,6 @@
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp.Tools.Pictures;
+namespace Tooliko.Tools.Pictures;
 
 /// <summary>Light and look of a photo that the user chooses once, and that go into every prompt.</summary>
 internal static class PhotoDetails

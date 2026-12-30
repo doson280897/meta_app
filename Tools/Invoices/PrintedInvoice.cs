@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace MetaApp.Tools.Invoices;
+namespace Tooliko.Tools.Invoices;
 
 /// <summary>
 /// Reads the printed form of an invoice. Every program lays it out differently, so nothing depends on one layout:

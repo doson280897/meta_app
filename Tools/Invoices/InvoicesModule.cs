@@ -1,6 +1,6 @@
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp.Tools.Invoices;
+namespace Tooliko.Tools.Invoices;
 
 /// <summary>Three tools that read the same files, so they share one DLL.</summary>
 public sealed class InvoicesModule : ToolModule

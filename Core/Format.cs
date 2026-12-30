@@ -1,7 +1,7 @@
 using System.Globalization;
-using static MetaApp.Core.Texts;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 public static class Format
 {

@@ -3,6 +3,6 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="MetaApp.Tests" />
+    <InternalsVisibleTo Include="Tooliko.Tests" />
   </ItemGroup>
 </Project>

@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 
-namespace MetaApp.Tools.Albums;
+namespace Tooliko.Tools.Albums;
 
 /// <summary>A tag, or a piece of text when <see cref="Tag"/> is empty.</summary>
 internal sealed record HtmlPart(string Tag, bool Closing, string Text, Dictionary<string, string> Attributes)

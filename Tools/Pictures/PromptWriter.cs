@@ -3,9 +3,9 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp.Tools.Pictures;
+namespace Tooliko.Tools.Pictures;
 
 /// <summary>Turns a short idea in any language into a detailed English prompt. It uses the language model that the picture model needs anyway, on this PC.</summary>
 internal static partial class PromptWriter

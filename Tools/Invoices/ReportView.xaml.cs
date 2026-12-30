@@ -4,11 +4,11 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using MetaApp.Core;
+using Tooliko.Core;
 using Microsoft.Win32;
-using static MetaApp.Core.Texts;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Tools.Invoices;
+namespace Tooliko.Tools.Invoices;
 
 /// <summary>Checks invoices and saves them to Excel.</summary>
 public partial class ReportView : UserControl

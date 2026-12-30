@@ -1,7 +1,7 @@
-using MetaApp.Core;
-using MetaApp.Web;
+using Tooliko.Core;
+using Tooliko.Web;
 
-namespace MetaApp.Tools.YouTube;
+namespace Tooliko.Tools.YouTube;
 
 public sealed class YouTubeModule : ToolModule
 {

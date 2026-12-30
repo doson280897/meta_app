@@ -1,4 +1,4 @@
-namespace MetaApp.Tools.Albums;
+namespace Tooliko.Tools.Albums;
 
 public sealed record AlbumLink(string Title, Uri Address, Uri? Cover);
 

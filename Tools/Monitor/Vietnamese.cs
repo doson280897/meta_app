@@ -1,4 +1,4 @@
-namespace MetaApp.Tools.Monitor;
+namespace Tooliko.Tools.Monitor;
 
 /// <summary>The Vietnamese texts of this tool. The key is the English text exactly as the code or page has it.</summary>
 internal static class Vietnamese
@@ -9,7 +9,7 @@ internal static class Vietnamese
         ["Memory"] = "Bộ nhớ",
         ["Network"] = "Mạng",
         ["Floating monitor"] = "Cửa sổ nổi",
-        ["Meta App monitor"] = "Meta App – theo dõi",
+        ["Tooliko monitor"] = "Tooliko – theo dõi",
         ["Always on top"] = "Luôn ở trên cùng",
         ["Background opacity"] = "Độ đậm của nền",
         ["Update speed"] = "Tốc độ cập nhật",

@@ -1,6 +1,6 @@
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp.Tools.Monitor;
+namespace Tooliko.Tools.Monitor;
 
 public sealed class MonitorModule : ToolModule
 {

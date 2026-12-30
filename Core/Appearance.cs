@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>A theme: its colors, and the picture on the left side, which is App/themes/name.jpg.</summary>
 /// <param name="Name">Also kept in the settings, so it stays the same.</param>

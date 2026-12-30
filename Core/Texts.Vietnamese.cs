@@ -1,4 +1,4 @@
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 public static partial class Texts
 {
@@ -136,7 +136,7 @@ public static partial class Texts
         ["Settings, saved pages and remembered invoices in one file"] = "Cài đặt, trang đã lưu và hóa đơn đã ghi nhớ trong một file",
         ["Keep it safe or use it on another PC. Pictures and downloads aren't included."] = "Cất giữ hoặc dùng trên máy khác. Không gồm hình ảnh và các file đã tải.",
         ["Save backup"] = "Lưu bản sao lưu",
-        ["Meta App backup|*.zip"] = "Bản sao lưu Meta App|*.zip",
+        ["Tooliko backup|*.zip"] = "Bản sao lưu Tooliko|*.zip",
         ["Saving the backup…"] = "Đang lưu bản sao lưu…",
         ["The backup wasn't saved"] = "Chưa lưu được bản sao lưu",
         ["Saved {0}"] = "Đã lưu {0}",
@@ -151,8 +151,8 @@ public static partial class Texts
         ["Nothing was changed."] = "Không có gì thay đổi.",
         ["Restored the backup from {0:g}, with {1}."] = "Đã khôi phục bản sao lưu ngày {0:g}, gồm {1}.",
         ["The file is too large."] = "File quá lớn.",
-        ["It isn't a Meta App backup."] = "Đây không phải bản sao lưu của Meta App.",
-        ["It isn't a Meta App backup, or it's damaged."] = "Đây không phải bản sao lưu của Meta App, hoặc file đã bị hỏng.",
+        ["It isn't a Tooliko backup."] = "Đây không phải bản sao lưu của Tooliko.",
+        ["It isn't a Tooliko backup, or it's damaged."] = "Đây không phải bản sao lưu của Tooliko, hoặc file đã bị hỏng.",
         ["Its settings can't be read."] = "Không đọc được cài đặt trong đó.",
         ["Data folder"] = "Thư mục dữ liệu",
         ["Open folder"] = "Mở thư mục",
@@ -181,7 +181,7 @@ public static partial class Texts
 
         // Errors
         ["Something went wrong. You can keep working, but the last action may not be complete."] = "Đã có lỗi xảy ra. Bạn vẫn có thể làm việc tiếp, nhưng thao tác vừa rồi có thể chưa hoàn tất.",
-        ["The same problem keeps coming back, so Meta App has to close. Your settings are saved."] = "Lỗi cứ lặp lại nên Meta App phải đóng. Cài đặt của bạn đã được lưu.",
+        ["The same problem keeps coming back, so Tooliko has to close. Your settings are saved."] = "Lỗi cứ lặp lại nên Tooliko phải đóng. Cài đặt của bạn đã được lưu.",
         ["Details are in {0}"] = "Chi tiết có trong {0}",
 
         // Updates of the app
@@ -202,7 +202,7 @@ public static partial class Texts
         ["The new version has no file to download yet."] = "Phiên bản mới chưa có file để tải.",
         ["Version {0} is on GitHub, but it isn't signed yet. Try again later."] = "Phiên bản {0} đã có trên GitHub nhưng chưa được ký. Hãy thử lại sau.",
         ["Version {0} isn't installed, because its signature is wrong. It may not come from {1}."] = "Không cài phiên bản {0} vì chữ ký không đúng. Có thể nó không phải của {1}.",
-        ["Meta App is already open, but it doesn't answer. Wait a moment, or end it in the Task Manager and start it again."] = "Meta App đang mở nhưng không phản hồi. Hãy chờ một lát, hoặc kết thúc nó trong Task Manager rồi mở lại.",
+        ["Tooliko is already open, but it doesn't answer. Wait a moment, or end it in the Task Manager and start it again."] = "Tooliko đang mở nhưng không phản hồi. Hãy chờ một lát, hoặc kết thúc nó trong Task Manager rồi mở lại.",
         ["The new version has no checksum, so it can't be checked."] = "Phiên bản mới không có mã kiểm tra nên không xác minh được.",
         ["The answer from GitHub can't be read."] = "Không đọc được phản hồi từ GitHub.",
         ["The connection stopped."] = "Kết nối bị ngắt.",
@@ -218,7 +218,7 @@ public static partial class Texts
         ["Download size: {0}"] = "Dung lượng tải: {0}",
         ["Download size: {0} instead of {1}, because only the changed parts are needed"] = "Dung lượng tải: {0} thay vì {1}, vì chỉ cần tải phần đã thay đổi",
         ["Working out the download size…"] = "Đang tính dung lượng tải…",
-        ["Your settings and files stay. Meta App restarts by itself."] = "Cài đặt và file của bạn được giữ nguyên. Meta App sẽ tự khởi động lại.",
+        ["Your settings and files stay. Tooliko restarts by itself."] = "Cài đặt và file của bạn được giữ nguyên. Tooliko sẽ tự khởi động lại.",
         ["Later"] = "Để sau",
         ["Check again"] = "Kiểm tra lại",
         ["Open on GitHub"] = "Mở trên GitHub",

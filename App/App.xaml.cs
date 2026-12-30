@@ -1,14 +1,14 @@
 using System.Windows;
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp;
+namespace Tooliko;
 
 public partial class App : Application
 {
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        // Used when a version is published: MetaApp.exe --pieces MetaApp.exe MetaApp.pieces
+        // Used when a version is published: Tooliko.exe --pieces Tooliko.exe Tooliko.pieces
         if (e.Args is ["--pieces", var exe, var list])
         {
             Pieces.SaveList(exe, list);
@@ -35,7 +35,7 @@ public partial class App : Application
     {
         AppSettings.Load();
         Texts.Use(AppSettings.Current.Language);
-        MessageBox.Show(Texts.T("Meta App is already open, but it doesn't answer. Wait a moment, or end it in the Task Manager and start it again."), "Meta App", MessageBoxButton.OK, MessageBoxImage.Information);
+        MessageBox.Show(Texts.T("Tooliko is already open, but it doesn't answer. Wait a moment, or end it in the Task Manager and start it again."), "Tooliko", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     protected override void OnExit(ExitEventArgs e)

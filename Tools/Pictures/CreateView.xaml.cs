@@ -13,11 +13,11 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using MetaApp.Core;
+using Tooliko.Core;
 using Microsoft.Win32;
-using static MetaApp.Core.Texts;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Tools.Pictures;
+namespace Tooliko.Tools.Pictures;
 
 public partial class CreateView : UserControl
 {

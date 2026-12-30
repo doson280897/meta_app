@@ -1,4 +1,4 @@
-<Application x:Class="MetaApp.App"
+<Application x:Class="Tooliko.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ShutdownMode="OnMainWindowClose" ThemeMode="System">

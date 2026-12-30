@@ -4,12 +4,12 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
-using MetaApp.Core;
-using MetaApp.Tools.Invoices;
+using Tooliko.Core;
+using Tooliko.Tools.Invoices;
 using Microsoft.Win32;
-using static MetaApp.Core.Texts;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp;
+namespace Tooliko;
 
 public partial class SettingsView : UserControl
 {
@@ -145,7 +145,7 @@ public partial class SettingsView : UserControl
     {
         var dialog = new SaveFileDialog
         {
-            Title = T("Save backup"), Filter = T("Meta App backup|*.zip"), FileName = $"MetaApp backup {DateTime.Now:yyyy-MM-dd}.zip",
+            Title = T("Save backup"), Filter = T("Tooliko backup|*.zip"), FileName = $"Tooliko backup {DateTime.Now:yyyy-MM-dd}.zip",
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
         };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
@@ -158,7 +158,7 @@ public partial class SettingsView : UserControl
 
     private async void RestoreBackup(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Title = T("Choose a backup"), Filter = T("Meta App backup|*.zip") };
+        var dialog = new OpenFileDialog { Title = T("Choose a backup"), Filter = T("Tooliko backup|*.zip") };
         if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
         await RunBackup(() => T("Reading the backup…"), () => T("Nothing was restored"), async () =>
         {

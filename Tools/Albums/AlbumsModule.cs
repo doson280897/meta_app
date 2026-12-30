@@ -1,6 +1,6 @@
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp.Tools.Albums;
+namespace Tooliko.Tools.Albums;
 
 public sealed class AlbumsModule : ToolModule
 {

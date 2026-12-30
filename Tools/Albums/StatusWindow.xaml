@@ -1,7 +1,7 @@
-<Window x:Class="MetaApp.Tools.Albums.StatusWindow"
+<Window x:Class="Tooliko.Tools.Albums.StatusWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:c="clr-namespace:MetaApp.Core;assembly=MetaApp.Core"
+        xmlns:c="clr-namespace:Tooliko.Core;assembly=Tooliko.Core"
         Title="{c:Tr 'Saved page'}" Icon="pack://application:,,,/app.ico" Width="540" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
   <StackPanel Margin="28,24">

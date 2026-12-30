@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace MetaApp.Tools.Pictures;
+namespace Tooliko.Tools.Pictures;
 
 /// <summary>How a model makes a picture. Every model remembers its own, because what is good for one spoils the pictures of another.</summary>
 /// <param name="Guidance">How strictly the picture follows the prompt. 1 is for models that were made to work without it.</param>

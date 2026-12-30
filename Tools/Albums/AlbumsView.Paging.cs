@@ -3,10 +3,10 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
-using MetaApp.Core;
-using static MetaApp.Core.Texts;
+using Tooliko.Core;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Tools.Albums;
+namespace Tooliko.Tools.Albums;
 
 // Pages of albums, rows and loading more of a list.
 public partial class AlbumsView

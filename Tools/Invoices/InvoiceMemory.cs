@@ -1,9 +1,9 @@
 using System.Collections.Concurrent;
 using System.IO;
 using System.Text.Json;
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp.Tools.Invoices;
+namespace Tooliko.Tools.Invoices;
 
 /// <param name="Name">The Excel file, or the name the invoice file got.</param>
 public sealed record EarlierUse(DateTime Time, string Name);

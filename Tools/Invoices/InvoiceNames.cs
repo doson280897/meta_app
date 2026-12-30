@@ -2,9 +2,9 @@ using System.Buffers;
 using System.Globalization;
 using System.IO;
 using System.Text.RegularExpressions;
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp.Tools.Invoices;
+namespace Tooliko.Tools.Invoices;
 
 /// <summary>Makes file names from a pattern such as {date}_{number}.</summary>
 public static partial class InvoiceNames

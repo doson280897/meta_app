@@ -1,8 +1,8 @@
-<UserControl x:Class="MetaApp.SettingsView"
+<UserControl x:Class="Tooliko.SettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:c="clr-namespace:MetaApp.Core;assembly=MetaApp.Core"
-             xmlns:core="clr-namespace:MetaApp.Core;assembly=MetaApp.Core">
+        xmlns:c="clr-namespace:Tooliko.Core;assembly=Tooliko.Core"
+             xmlns:core="clr-namespace:Tooliko.Core;assembly=Tooliko.Core">
   <UserControl.Resources>
     <!-- Background: window. BorderBrush: page. Foreground: lines of text. -->
     <ControlTemplate x:Key="MiniWindow" TargetType="Control">

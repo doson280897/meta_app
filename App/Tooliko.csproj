@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <!-- Raise this and push to publish a new version. -->
-    <Version>0.2.18</Version>
+    <Version>0.2.19</Version>
     <OutputType>WinExe</OutputType>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -11,14 +11,14 @@
     <PublishReadyToRunComposite>false</PublishReadyToRunComposite>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../Core/MetaApp.Core.csproj" />
+    <ProjectReference Include="../Core/Tooliko.Core.csproj" />
     <!-- One DLL for each tool. They are listed in ToolCatalog.cs. -->
-    <ProjectReference Include="../Tools/Monitor/MetaApp.Monitor.csproj" />
-    <ProjectReference Include="../Tools/Albums/MetaApp.Albums.csproj" />
-    <ProjectReference Include="../Tools/Invoices/MetaApp.Invoices.csproj" />
-    <ProjectReference Include="../Tools/Pictures/MetaApp.Pictures.csproj" />
-    <ProjectReference Include="../Tools/YouTube/MetaApp.YouTube.csproj" />
-    <ProjectReference Include="../Tools/NhacCuaTui/MetaApp.NhacCuaTui.csproj" />
+    <ProjectReference Include="../Tools/Monitor/Tooliko.Monitor.csproj" />
+    <ProjectReference Include="../Tools/Albums/Tooliko.Albums.csproj" />
+    <ProjectReference Include="../Tools/Invoices/Tooliko.Invoices.csproj" />
+    <ProjectReference Include="../Tools/Pictures/Tooliko.Pictures.csproj" />
+    <ProjectReference Include="../Tools/YouTube/Tooliko.YouTube.csproj" />
+    <ProjectReference Include="../Tools/NhacCuaTui/Tooliko.NhacCuaTui.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Only used for scanned invoices. Left out of the compiling, which makes the exe smaller. -->

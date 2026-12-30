@@ -1,8 +1,8 @@
 using System.IO;
-using MetaApp.Core;
+using Tooliko.Core;
 using Microsoft.Web.WebView2.Core;
 
-namespace MetaApp.Web;
+namespace Tooliko.Web;
 
 /// <summary>The browser that all web tools share, so an account such as Google's is signed in once for all of them. Use from the UI thread.</summary>
 public static class WebStorage

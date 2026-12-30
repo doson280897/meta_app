@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace MetaApp.Tools.Pictures;
+namespace Tooliko.Tools.Pictures;
 
 /// <summary>
 /// Never sexual pictures of anyone under 18, whatever the settings are, and none at all until the user says to be an adult.

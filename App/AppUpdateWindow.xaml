@@ -1,7 +1,7 @@
-<Window x:Class="MetaApp.AppUpdateWindow"
+<Window x:Class="Tooliko.AppUpdateWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:c="clr-namespace:MetaApp.Core;assembly=MetaApp.Core"
+        xmlns:c="clr-namespace:Tooliko.Core;assembly=Tooliko.Core"
         Title="{c:Tr 'Software update'}" Icon="/app.ico" Width="580" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
   <DockPanel>
@@ -50,7 +50,7 @@
         </Border>
         <StackPanel x:Name="InstallNotes">
           <TextBlock x:Name="Size" Style="{StaticResource Muted}" Margin="2,14,0,0" />
-          <TextBlock Text="{c:Tr 'Your settings and files stay. Meta App restarts by itself.'}" Style="{StaticResource Muted}" Margin="2,2,0,0" />
+          <TextBlock Text="{c:Tr 'Your settings and files stay. Tooliko restarts by itself.'}" Style="{StaticResource Muted}" Margin="2,2,0,0" />
         </StackPanel>
       </StackPanel>
     </StackPanel>

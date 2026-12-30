@@ -2,7 +2,7 @@ using System.Windows;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
-namespace MetaApp.Web;
+namespace Tooliko.Web;
 
 /// <summary>A window that a page opened, such as "Sign in with Google". It can answer the page and close itself.</summary>
 internal sealed class SmallWindow : Window

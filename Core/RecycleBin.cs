@@ -1,7 +1,7 @@
 using System.IO;
 using System.Runtime.InteropServices;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>Moves a folder to the Recycle Bin as a whole: about a second for 5,000 files, where one file after the other
 /// takes a minute, and it can be restored as a whole too.</summary>

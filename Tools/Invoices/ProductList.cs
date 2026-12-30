@@ -1,9 +1,9 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Text.RegularExpressions;
-using static MetaApp.Core.Texts;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Tools.Invoices;
+namespace Tooliko.Tools.Invoices;
 
 /// <summary>One invoice above its products. The texts are made for the screen, so they change with the language.</summary>
 public sealed class ProductGroup(InvoiceFile file, IReadOnlyList<Item> items)

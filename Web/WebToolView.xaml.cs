@@ -4,12 +4,12 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
-using MetaApp.Core;
+using Tooliko.Core;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
-using static MetaApp.Core.Texts;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Web;
+namespace Tooliko.Web;
 
 /// <summary>
 /// The page of a web site, after asking who wants to use it. The account and the guest have separate storage:

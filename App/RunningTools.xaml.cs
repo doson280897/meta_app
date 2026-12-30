@@ -5,10 +5,10 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Threading;
-using MetaApp.Core;
-using static MetaApp.Core.Texts;
+using Tooliko.Core;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp;
+namespace Tooliko;
 
 /// <summary>
 /// The tools that go on in the background, each as a bubble at the bottom of the main page. A bubble opens

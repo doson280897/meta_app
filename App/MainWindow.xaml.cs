@@ -4,9 +4,9 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp;
+namespace Tooliko;
 
 public partial class MainWindow : Window
 {
@@ -29,7 +29,7 @@ public partial class MainWindow : Window
         EnglishButton.Checked += (_, _) => UseLanguage(Texts.English);
         VietnameseButton.Checked += (_, _) => UseLanguage(Texts.Vietnamese);
         Texts.Changed += ShowLanguage; // A backup can change it as well.
-        VersionText.Text = $"Meta App {AppInfo.Version}";
+        VersionText.Text = $"Tooliko {AppInfo.Version}";
         UpdateWatch.Changed += ShowUpdate;
         ShowUpdate();
         Effects.Follow(this);

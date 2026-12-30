@@ -5,9 +5,9 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.Json;
-using static MetaApp.Core.Texts;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <param name="Pieces">The list for downloading only what changed. Null when the version has none.</param>
 /// <param name="Notes">What's new, as written on GitHub.</param>
@@ -20,9 +20,9 @@ public sealed record NewVersion(Version Version, string Page, Uri File, long Siz
 /// <summary>Finds newer versions on GitHub and replaces the running exe. Installs only when the user asks for it.</summary>
 public static class AppUpdate
 {
-    private const string FileName = "MetaApp.exe", ListName = "MetaApp.pieces", SignatureName = "MetaApp.sig";
+    private const string FileName = "Tooliko.exe", ListName = "Tooliko.pieces", SignatureName = "Tooliko.sig";
 #if UPDATE_TEST
-    private static readonly string Address = Environment.GetEnvironmentVariable("METAAPP_UPDATE_TEST")!;
+    private static readonly string Address = Environment.GetEnvironmentVariable("TOOLIKO_UPDATE_TEST")!;
 #else
     private const string Address = $"https://api.github.com/repos/{AppInfo.Repository}/releases/latest";
 #endif
@@ -31,7 +31,7 @@ public static class AppUpdate
 
     static AppUpdate()
     {
-        Client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("MetaApp", AppInfo.Version));
+        Client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("Tooliko", AppInfo.Version));
         Client.DefaultRequestHeaders.Accept.Add(new("application/vnd.github+json"));
     }
 

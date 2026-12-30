@@ -1,9 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
-using static MetaApp.Core.Texts;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Tools.Invoices;
+namespace Tooliko.Tools.Invoices;
 
 /// <summary>The part of all invoice tools where files are opened.</summary>
 public partial class InvoiceSource : UserControl

@@ -2,10 +2,10 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media.Animation;
-using MetaApp.Core;
-using static MetaApp.Core.Texts;
+using Tooliko.Core;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Tools.Albums;
+namespace Tooliko.Tools.Albums;
 
 /// <summary>Deletes and shows how far it is. It is shown as a dialog and stays until the end, so nothing else changes the albums meanwhile.</summary>
 public partial class RemoveWindow : Window

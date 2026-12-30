@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>Reads Windows performance counters by their English names, on any Windows language.</summary>
 public sealed class PdhQuery : IDisposable

@@ -1,9 +1,9 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
-using static MetaApp.Core.Texts;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Tools.Albums;
+namespace Tooliko.Tools.Albums;
 
 /// <summary>Shows images full screen. Drag to move and use the wheel to zoom.</summary>
 public partial class ViewerWindow : Window

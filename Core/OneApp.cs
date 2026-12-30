@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Windows.Threading;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>
 /// Two apps with the same data folder would overwrite each other's settings. So a second start only shows the window that is already open.
@@ -11,6 +11,7 @@ namespace MetaApp.Core;
 /// </summary>
 public static class OneApp
 {
+    /// <summary>Still with the name that the app had until 0.2.18, so that an older version isn't open at the same time.</summary>
     private static readonly string Name = $"Local\\MetaApp-{Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(AppInfo.DataFolder.ToUpperInvariant())))[..20]}";
     private static Mutex? mine;
 

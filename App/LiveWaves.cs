@@ -2,9 +2,9 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Shapes;
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp;
+namespace Tooliko;
 
 /// <summary>Soft waves behind the sidebar. They are higher while the app is busy, and rest when nobody can see them.</summary>
 public sealed class LiveWaves : Canvas

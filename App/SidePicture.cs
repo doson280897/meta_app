@@ -6,10 +6,10 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
-using MetaApp.Core;
+using Tooliko.Core;
 using Path = System.IO.Path;
 
-namespace MetaApp;
+namespace Tooliko;
 
 /// <summary>The picture behind the sidebar: the one of the theme or one that the user chose. It fades into the app's colors and moves closer and back very slowly.</summary>
 public sealed class SidePicture : Grid

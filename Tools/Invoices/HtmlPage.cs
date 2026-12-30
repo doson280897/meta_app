@@ -2,7 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace MetaApp.Tools.Invoices;
+namespace Tooliko.Tools.Invoices;
 
 /// <summary>Gives the text of an HTML page places as in a browser, as far as tables and lines decide them.</summary>
 public static partial class HtmlPage

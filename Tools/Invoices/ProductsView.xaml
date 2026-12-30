@@ -1,8 +1,8 @@
-<UserControl x:Class="MetaApp.Tools.Invoices.ProductsView"
+<UserControl x:Class="Tooliko.Tools.Invoices.ProductsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:c="clr-namespace:MetaApp.Core;assembly=MetaApp.Core"
-             xmlns:i="clr-namespace:MetaApp.Tools.Invoices">
+             xmlns:c="clr-namespace:Tooliko.Core;assembly=Tooliko.Core"
+             xmlns:i="clr-namespace:Tooliko.Tools.Invoices">
   <UserControl.Resources>
     <Style x:Key="Chip" TargetType="ToggleButton">
       <Setter Property="Margin" Value="8,0,0,0" />

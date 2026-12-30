@@ -8,10 +8,10 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
-using MetaApp.Core;
-using static MetaApp.Core.Texts;
+using Tooliko.Core;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp;
+namespace Tooliko;
 
 /// <summary>The main page: every tool, by group, with a search and a filter.</summary>
 public partial class HomeView : UserControl

@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp.Web;
+namespace Tooliko.Web;
 
 /// <summary>A web site that a tool shows, and what it needs to know about it.</summary>
 public sealed class WebSite

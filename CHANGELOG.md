@@ -2,6 +2,16 @@
 
 The app shows the part of the newest version in its update window.
 
+## 0.2.19
+
+- **A new name:** Meta App is now called Tooliko. Your settings, sign-ins, downloads and backups stay as they are
+- **The file keeps its old name** when you update, so shortcuts still work. If you like, close the app and rename `MetaApp.exe` to `Tooliko.exe`
+
+### Tiếng Việt
+
+- **Tên mới:** Meta App nay có tên là Tooliko. Cài đặt, đăng nhập, file đã tải và bản sao lưu của bạn vẫn giữ nguyên
+- **File vẫn giữ tên cũ** sau khi cập nhật để các lối tắt còn dùng được. Nếu muốn, bạn hãy đóng ứng dụng rồi đổi tên `MetaApp.exe` thành `Tooliko.exe`
+
 ## 0.2.18
 
 - **Four themes** in Settings: Jade, Cobalt, Plum and Ember. Each has its own colors and a picture on the left side that goes with them, light or dark. A picture of your own still stays with every theme

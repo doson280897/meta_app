@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>
 /// Keeps a window in the middle of its owner while its content grows. Windows only centers it once, when it opens,

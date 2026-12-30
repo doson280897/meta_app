@@ -3,9 +3,9 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp;
+namespace Tooliko;
 
 /// <summary>The time and what this app uses. A fixed part of the sidebar.</summary>
 public partial class AppStatus : UserControl

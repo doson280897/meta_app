@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Threading;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>
 /// One slow clock for everything that moves all the time. Each redraw then serves all of it, which costs far

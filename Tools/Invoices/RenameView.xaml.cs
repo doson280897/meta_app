@@ -4,10 +4,10 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
-using MetaApp.Core;
-using static MetaApp.Core.Texts;
+using Tooliko.Core;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Tools.Invoices;
+namespace Tooliko.Tools.Invoices;
 
 /// <summary>Gives invoice files names that say what is in them.</summary>
 public partial class RenameView : UserControl

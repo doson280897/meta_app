@@ -1,8 +1,8 @@
 using System.IO;
 using System.Windows;
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp;
+namespace Tooliko;
 
 /// <summary>The license of the app and those of the parts that others made. They are inside the exe, because it is often passed on alone.</summary>
 public partial class LicensesWindow : Window

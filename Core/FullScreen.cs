@@ -1,4 +1,4 @@
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>Lets a tool fill the whole screen, such as for a video. The main window does the work.</summary>
 public static class FullScreen

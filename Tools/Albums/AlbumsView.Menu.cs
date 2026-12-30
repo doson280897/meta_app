@@ -2,11 +2,11 @@ using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls.Primitives;
-using MetaApp.Core;
+using Tooliko.Core;
 using Microsoft.Win32;
-using static MetaApp.Core.Texts;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Tools.Albums;
+namespace Tooliko.Tools.Albums;
 
 // The menu with options, and removing pages.
 public partial class AlbumsView

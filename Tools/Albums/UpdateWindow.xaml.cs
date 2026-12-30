@@ -1,10 +1,10 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using MetaApp.Core;
-using static MetaApp.Core.Texts;
+using Tooliko.Core;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Tools.Albums;
+namespace Tooliko.Tools.Albums;
 
 /// <summary>Shows how far an update of the saved pages is. Closing it only hides it while the update runs.</summary>
 public partial class UpdateWindow : Window

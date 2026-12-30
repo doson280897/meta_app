@@ -1,10 +1,10 @@
 using System.IO;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
-using MetaApp.Core;
-using static MetaApp.Core.Texts;
+using Tooliko.Core;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Tools.Albums;
+namespace Tooliko.Tools.Albums;
 
 /// <summary>Limits how many images load at once from one site. Slows down when the site is busy. Use from the UI thread.</summary>
 internal sealed class SiteLane(int limit)

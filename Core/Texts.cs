@@ -6,7 +6,7 @@ using System.Windows;
 using System.Windows.Data;
 using System.Windows.Markup;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>
 /// The language of the texts on screen. The English text is the key, so a text without a translation is shown in English.

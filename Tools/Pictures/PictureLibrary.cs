@@ -1,8 +1,8 @@
 using System.IO;
 using System.Text.Json;
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp.Tools.Pictures;
+namespace Tooliko.Tools.Pictures;
 
 /// <summary>A picture that was made, and what it was made from.</summary>
 /// <param name="Sampling">Null for pictures from before the app remembered it.</param>

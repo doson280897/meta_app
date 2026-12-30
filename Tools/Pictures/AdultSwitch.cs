@@ -1,9 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
-using MetaApp.Core;
-using static MetaApp.Core.Texts;
+using Tooliko.Core;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Tools.Pictures;
+namespace Tooliko.Tools.Pictures;
 
 /// <summary>
 /// The switch for sexual content with adults. It is in the setup of the tool and above the Create button, and both do the same.

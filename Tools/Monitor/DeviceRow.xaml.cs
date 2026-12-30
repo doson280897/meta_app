@@ -1,9 +1,9 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using static MetaApp.Core.Texts;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Tools.Monitor;
+namespace Tooliko.Tools.Monitor;
 
 public partial class DeviceRow : UserControl
 {

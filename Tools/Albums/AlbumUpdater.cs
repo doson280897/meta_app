@@ -1,4 +1,4 @@
-namespace MetaApp.Tools.Albums;
+namespace Tooliko.Tools.Albums;
 
 /// <summary>Reads pages from their site into the database.</summary>
 public static class AlbumUpdater

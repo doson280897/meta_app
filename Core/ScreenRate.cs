@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>
 /// Lets the screen refresh in step with a video that fills it. At 75 Hz, a video with 60 pictures per second shows

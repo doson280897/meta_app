@@ -4,10 +4,10 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
-using MetaApp.Core;
-using static MetaApp.Core.Texts;
+using Tooliko.Core;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp;
+namespace Tooliko;
 
 /// <summary>Looks for a newer version, says what is new in it and installs it. The app can be used meanwhile.</summary>
 public partial class AppUpdateWindow : Window
@@ -191,7 +191,7 @@ public partial class AppUpdateWindow : Window
             return;
         }
         loading = new();
-        Show(Sync, () => F($"Downloading version {found.Version}"), () => T("Your settings and files stay. Meta App restarts by itself."), () => T("Cancel"));
+        Show(Sync, () => F($"Downloading version {found.Version}"), () => T("Your settings and files stay. Tooliko restarts by itself."), () => T("Cancel"));
         ProgressPanel.Visibility = Visibility.Visible;
         (Bar.Value, Percent.Text) = (0, "");
         Set(Amount, TextBlock.TextProperty, () => T("Preparing the update…"));

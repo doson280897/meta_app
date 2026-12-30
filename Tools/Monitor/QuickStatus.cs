@@ -1,6 +1,6 @@
-using MetaApp.Core;
-using static MetaApp.Core.Texts;
-namespace MetaApp.Tools.Monitor;
+using Tooliko.Core;
+using static Tooliko.Core.Texts;
+namespace Tooliko.Tools.Monitor;
 
 /// <summary>Processor and memory in one line for the main page, without starting the full monitor.</summary>
 public static class QuickStatus

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace MetaApp.Tools.Invoices;
+namespace Tooliko.Tools.Invoices;
 
 /// <summary>
 /// Finds the list of goods and services on a printed invoice, in Vietnamese or English. The titles of the columns say

@@ -4,7 +4,7 @@ using UglyToad.PdfPig;
 using UglyToad.PdfPig.Content;
 using UglyToad.PdfPig.Exceptions;
 
-namespace MetaApp.Tools.Invoices;
+namespace Tooliko.Tools.Invoices;
 
 /// <summary>A piece of text with its place on the page. Top grows downwards.</summary>
 public sealed class Piece(string text, double left, double right, double top, double bottom)

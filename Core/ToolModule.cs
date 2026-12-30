@@ -1,6 +1,6 @@
 using System.Windows.Controls;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>A type of tools. The main page shows a section and a filter for each group that has tools.</summary>
 public sealed record ToolGroup(string Title, string Icon)

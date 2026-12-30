@@ -6,9 +6,9 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using static MetaApp.Core.Texts;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Tools.Albums;
+namespace Tooliko.Tools.Albums;
 
 /// <summary>A problem to show to the user as it is.</summary>
 /// <param name="temporary">Trying again later may work.</param>
@@ -47,7 +47,7 @@ public static partial class WebGallery
             MaxConnectionsPerServer = 24, // Downloads and viewing each have their own, lower limit.
             ConnectTimeout = TimeSpan.FromSeconds(15),
         }) { Timeout = TimeSpan.FromSeconds(60) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd($"Mozilla/5.0 (Windows NT 10.0; Win64; x64) MetaApp/{Core.AppInfo.Version}");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd($"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Tooliko/{Core.AppInfo.Version}");
         client.DefaultRequestHeaders.AcceptLanguage.ParseAdd("en,*;q=0.5");
         return client;
     }

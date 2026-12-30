@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>A small line chart. The newest reading is at the right edge.</summary>
 public sealed class Sparkline : FrameworkElement

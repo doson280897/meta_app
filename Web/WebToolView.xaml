@@ -1,7 +1,7 @@
-<UserControl x:Class="MetaApp.Web.WebToolView"
+<UserControl x:Class="Tooliko.Web.WebToolView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:c="clr-namespace:MetaApp.Core;assembly=MetaApp.Core">
+             xmlns:c="clr-namespace:Tooliko.Core;assembly=Tooliko.Core">
   <Grid>
     <!-- The choice before it starts -->
     <ScrollViewer x:Name="StartPage" VerticalScrollBarVisibility="Auto" Focusable="False">

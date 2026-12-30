@@ -1,9 +1,9 @@
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp.Tools.Pictures;
+namespace Tooliko.Tools.Pictures;
 
 /// <summary>A file on the internet with its known content.</summary>
 internal sealed record WebFile(string Name, Uri Address, long Size, string Sha256);

@@ -1,4 +1,4 @@
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>What programs use of the graphics card, from the counters that Task Manager uses too.</summary>
 public static class GpuUsage

@@ -1,9 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
-using MetaApp.Core;
-using static MetaApp.Core.Texts;
+using Tooliko.Core;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Tools.Albums;
+namespace Tooliko.Tools.Albums;
 
 public enum StatusChoice { None, Check, Remove, RemoveWithDownloads }
 

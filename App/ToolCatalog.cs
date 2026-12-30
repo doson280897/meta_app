@@ -1,16 +1,16 @@
-using MetaApp.Core;
-using MetaApp.Tools.Albums;
-using MetaApp.Tools.Invoices;
-using MetaApp.Tools.Monitor;
-using MetaApp.Tools.NhacCuaTui;
-using MetaApp.Tools.Pictures;
-using MetaApp.Tools.YouTube;
+using Tooliko.Core;
+using Tooliko.Tools.Albums;
+using Tooliko.Tools.Invoices;
+using Tooliko.Tools.Monitor;
+using Tooliko.Tools.NhacCuaTui;
+using Tooliko.Tools.Pictures;
+using Tooliko.Tools.YouTube;
 
-namespace MetaApp;
+namespace Tooliko;
 
 public static class ToolCatalog
 {
-    // To add a tool: make a project in Tools with a ToolModule, add it to MetaApp.csproj and here. For a new type, add a group in ToolModule.cs.
+    // To add a tool: make a project in Tools with a ToolModule, add it to Tooliko.csproj and here. For a new type, add a group in ToolModule.cs.
     private static readonly ToolModule[] Modules = [new MonitorModule(), new AlbumsModule(), new PicturesModule(), new YouTubeModule(), new NhacCuaTuiModule(), new InvoicesModule()];
 
     public static void Load() => ToolModules.Use(Modules);

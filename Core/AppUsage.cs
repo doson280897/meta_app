@@ -3,7 +3,7 @@ using System.Diagnostics.Tracing;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>Measures what this app uses, together with the other processes that its tools run.</summary>
 public sealed class AppUsage : IDisposable

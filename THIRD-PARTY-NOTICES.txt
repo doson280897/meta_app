@@ -1,9 +1,9 @@
-Meta App is under the MIT license, see LICENSE. MetaApp.exe also contains parts
+Tooliko is under the MIT license, see LICENSE. Tooliko.exe also contains parts
 that others made. These are their licenses.
 
 1. .NET and WPF (Microsoft and contributors): MIT license.
    Some files that Microsoft adds on Windows have other terms:
-   - The .NET runtime in MetaApp.exe, PresentationNative_cor3.dll,
+   - The .NET runtime in Tooliko.exe, PresentationNative_cor3.dll,
      vcruntime140_cor3.dll and wpfgfx_cor3.dll: .NET Library License,
      https://dotnet.microsoft.com/dotnet_library_license.htm
    - D3DCompiler_47_cor3.dll, Microsoft.Windows.SDK.NET.dll and WinRT.Runtime.dll:
@@ -14,7 +14,7 @@ that others made. These are their licenses.
 4. Parts of .NET that come from others: see the end of this file.
 
 Create Images downloads the following only when you ask for it. They aren't in
-MetaApp.exe, and each has a license of its own, shown on its page:
+Tooliko.exe, and each has a license of its own, shown on its page:
 stable-diffusion.cpp (MIT), llama.cpp (MIT) and the models you choose.
 
 The pictures in App/themes were made with Create Images and the model Z-Image

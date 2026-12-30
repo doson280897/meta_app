@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>
 /// Versions are signed on a PC of the developer with sign.ps1. The key never leaves that PC, so somebody who gets into the GitHub account
@@ -16,7 +16,7 @@ public static class UpdateSignature
     ];
 
     /// <summary>The signature covers the number too. Otherwise an old version with a known problem could be offered as a new one.</summary>
-    private static string TextOf(Version version, long size, string sha256) => $"Meta App {version}\nMetaApp.exe {size} bytes\nsha256 {sha256.ToLowerInvariant()}\n";
+    private static string TextOf(Version version, long size, string sha256) => $"Tooliko {version}\nTooliko.exe {size} bytes\nsha256 {sha256.ToLowerInvariant()}\n";
 
     public static bool IsValid(Version version, long size, string sha256, string signature) => IsValid(version, size, sha256, signature, Keys);
 

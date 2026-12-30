@@ -1,7 +1,7 @@
 using System.Globalization;
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp.Tools.Invoices;
+namespace Tooliko.Tools.Invoices;
 
 public enum Level { Note, Warning, Error }
 

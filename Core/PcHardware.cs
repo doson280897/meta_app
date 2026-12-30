@@ -2,7 +2,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>A graphics card. Memory is 0 when Windows doesn't tell it.</summary>
 public sealed record GraphicsCard(string Name, long Memory, string Driver);

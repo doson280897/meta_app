@@ -2,7 +2,7 @@ using System.IO;
 using System.Net.Http;
 using System.Windows.Threading;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>Looks for a newer version by itself and remembers what was found. Use from the UI thread.</summary>
 public static class UpdateWatch

@@ -1,6 +1,6 @@
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp.Tools.Pictures;
+namespace Tooliko.Tools.Pictures;
 
 /// <summary>How a version would run on this PC.</summary>
 /// <param name="Slower">About how many times longer a picture takes than with a model that fits. 1 when it fits.</param>

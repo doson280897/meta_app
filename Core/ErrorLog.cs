@@ -1,8 +1,8 @@
 using System.IO;
 using System.Windows;
-using static MetaApp.Core.Texts;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>Writes unexpected errors to a file and keeps the app open where that is possible.</summary>
 public static class ErrorLog
@@ -48,8 +48,8 @@ public static class ErrorLog
                 }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
             }
-            var text = closing ? T("The same problem keeps coming back, so Meta App has to close. Your settings are saved.") : T("Something went wrong. You can keep working, but the last action may not be complete.");
-            MessageBox.Show($"{text}\n\n{error.Message}\n\n{F($"Details are in {FilePath}")}", "Meta App", MessageBoxButton.OK, closing ? MessageBoxImage.Error : MessageBoxImage.Warning);
+            var text = closing ? T("The same problem keeps coming back, so Tooliko has to close. Your settings are saved.") : T("Something went wrong. You can keep working, but the last action may not be complete.");
+            MessageBox.Show($"{text}\n\n{error.Message}\n\n{F($"Details are in {FilePath}")}", "Tooliko", MessageBoxButton.OK, closing ? MessageBoxImage.Error : MessageBoxImage.Warning);
         }
         finally { asking = false; }
         return !closing;
@@ -62,7 +62,7 @@ public static class ErrorLog
             lock (writing)
             {
                 if (new FileInfo(FilePath) is { Exists: true, Length: > MostBytes }) File.Move(FilePath, FilePath + ".old", overwrite: true);
-                File.AppendAllText(FilePath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  Meta App {AppInfo.Version}, {Environment.OSVersion.VersionString}, {where}\r\n{error}\r\n\r\n");
+                File.AppendAllText(FilePath, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  Tooliko {AppInfo.Version}, {Environment.OSVersion.VersionString}, {where}\r\n{error}\r\n\r\n");
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // Nothing more can be done.

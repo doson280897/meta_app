@@ -1,9 +1,9 @@
 using System.IO;
-using MetaApp.Core;
+using Tooliko.Core;
 using System.IO.Compression;
 using System.Text.RegularExpressions;
 
-namespace MetaApp.Tools.Invoices;
+namespace Tooliko.Tools.Invoices;
 
 /// <summary>The files all invoice tools work with, so they only have to be opened once. Use from the UI thread.</summary>
 public static partial class InvoiceSession
@@ -188,7 +188,7 @@ public static partial class InvoiceSession
     /// <summary>Puts a file from a ZIP file where other programs can open it, and returns its path.</summary>
     public static string Unpack(InvoiceFile file)
     {
-        var folder = Path.Combine(Path.GetTempPath(), "MetaApp invoices", file.Hash.Length > 16 ? file.Hash[..16] : Guid.NewGuid().ToString("N"));
+        var folder = Path.Combine(Path.GetTempPath(), "Tooliko invoices", file.Hash.Length > 16 ? file.Hash[..16] : Guid.NewGuid().ToString("N"));
         var path = Path.Combine(folder, string.Join('_', file.Name.Split(Path.GetInvalidFileNameChars())));
         if (File.Exists(path)) return path;
         Directory.CreateDirectory(folder);

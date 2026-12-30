@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>Where a window was, in pixels. Large is the whole screen, and the rest is where it goes when it gets smaller again.</summary>
 public sealed record WindowPlace(int Left, int Top, int Right, int Bottom, bool Large)

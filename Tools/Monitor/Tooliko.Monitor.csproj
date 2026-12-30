@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../Core/Tooliko.Core.csproj" />
+    <InternalsVisibleTo Include="Tooliko.Tests" />
+  </ItemGroup>
+</Project>

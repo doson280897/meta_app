@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Windows.Threading;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 [JsonConverter(typeof(JsonStringEnumConverter<AppTheme>))]
 public enum AppTheme { System, Light, Dark }

@@ -1,4 +1,4 @@
-namespace MetaApp.Tools.Invoices;
+namespace Tooliko.Tools.Invoices;
 
 /// <summary>Turns a report into the sheets of an Excel file.</summary>
 public static class InvoiceSheets

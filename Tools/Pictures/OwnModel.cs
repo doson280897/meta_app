@@ -4,9 +4,9 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp.Tools.Pictures;
+namespace Tooliko.Tools.Pictures;
 
 [JsonConverter(typeof(JsonStringEnumConverter<ModelKind>))]
 internal enum ModelKind { StableDiffusion, StableDiffusionXL, ZImage, QwenImage, Flux }

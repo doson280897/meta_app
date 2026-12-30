@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace MetaApp.Core;
+namespace Tooliko.Core;
 
 /// <summary>
 /// .NET unpacks some DLLs of a single exe into the Temp folder, into a new folder for each version, and never removes the old ones.
@@ -16,17 +16,24 @@ internal static class UnpackedFiles
 
     public static void RemoveOld()
     {
-        if (Own is { } own) RemoveOld(own, DateTime.UtcNow.AddHours(-1));
+        if (Own is not { } own) return;
+        var hourAgo = DateTime.UtcNow.AddHours(-1);
+        var folder = Path.GetDirectoryName(own)!;
+        RemoveOld(own, hourAgo);
+        // The folder has the name of the exe, which was MetaApp.exe until 0.2.18.
+        var before = Path.Combine(Path.GetDirectoryName(folder)!, "MetaApp");
+        if (!before.Equals(folder, StringComparison.OrdinalIgnoreCase) && Directory.Exists(before)) RemoveOld(own, hourAgo, before);
     }
 
     /// <param name="before">Newer folders stay, as another version may be starting just now.</param>
+    /// <param name="place">Where to look. Null means beside the folder of this version.</param>
     /// <returns>How many were removed.</returns>
-    internal static int RemoveOld(string own, DateTime before)
+    internal static int RemoveOld(string own, DateTime before, string? place = null)
     {
         var count = 0;
         try
         {
-            foreach (var folder in Directory.GetDirectories(Path.GetDirectoryName(own)!))
+            foreach (var folder in Directory.GetDirectories(place ?? Path.GetDirectoryName(own)!))
             {
                 if (folder.Equals(own, StringComparison.OrdinalIgnoreCase) || Directory.GetLastWriteTimeUtc(folder) > before || !File.Exists(Path.Combine(folder, Known))) continue;
                 try

@@ -1,10 +1,10 @@
 using System.Windows;
 using System.Windows.Controls;
-using MetaApp.Core;
+using Tooliko.Core;
 using Microsoft.Win32;
-using static MetaApp.Core.Texts;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Tools.Monitor;
+namespace Tooliko.Tools.Monitor;
 
 public partial class MonitorView : UserControl
 {

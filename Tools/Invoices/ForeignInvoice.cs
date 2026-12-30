@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace MetaApp.Tools.Invoices;
+namespace Tooliko.Tools.Invoices;
 
 /// <summary>Invoices from other countries: numbers with letters, months as words, and no Vietnamese symbol.</summary>
 public static partial class ForeignInvoice

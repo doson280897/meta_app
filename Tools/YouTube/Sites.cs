@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
-using MetaApp.Web;
+using Tooliko.Web;
 
-namespace MetaApp.Tools.YouTube;
+namespace Tooliko.Tools.YouTube;
 
 /// <summary>Decides which pages open here. Everything else belongs in the user's own browser.</summary>
 internal static partial class Sites

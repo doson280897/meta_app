@@ -1,6 +1,6 @@
-using MetaApp.Web;
+using Tooliko.Web;
 
-namespace MetaApp.Tools.NhacCuaTui;
+namespace Tooliko.Tools.NhacCuaTui;
 
 /// <summary>Decides which pages open here. Everything else belongs in the user's own browser.</summary>
 internal static class Sites

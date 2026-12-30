@@ -1,10 +1,10 @@
 # Privacy
 
-Meta App has no account, no advertising and no usage statistics. It doesn't send anything about you or your files to its author.
+Tooliko has no account, no advertising and no usage statistics. It doesn't send anything about you or your files to its author.
 
 ## What stays on your PC
 
-Settings, saved album pages, pictures, prompts, the list of invoices you already handled, sign-ins to websites and the error log are in the `data` folder beside `MetaApp.exe` (or in `%LOCALAPPDATA%\MetaApp` when that folder can't be written to). Invoices are read on your PC only. A backup is a file that you save yourself. It holds your settings, saved album pages, the list of handled invoices and the name of the PC.
+Settings, saved album pages, pictures, prompts, the list of invoices you already handled, sign-ins to websites and the error log are in the `data` folder beside `Tooliko.exe` (or in `%LOCALAPPDATA%\Tooliko` when that folder can't be written to). Invoices are read on your PC only. A backup is a file that you save yourself. It holds your settings, saved album pages, the list of handled invoices and the name of the PC.
 
 ## When the app uses the internet
 
@@ -22,17 +22,17 @@ The websites have privacy policies of their own: [YouTube and Google](https://po
 
 ## Removing everything
 
-Delete `MetaApp.exe` and the `data` folder beside it. Nothing was installed. If they exist, you can also delete `%LOCALAPPDATA%\MetaApp` and `%TEMP%\.net\MetaApp`.
+Delete `Tooliko.exe` and the `data` folder beside it. Nothing was installed. If they exist, you can also delete `%LOCALAPPDATA%\Tooliko` and `%TEMP%\.net\Tooliko`, and the folders called `MetaApp` in the same places, from versions before 0.2.19.
 
 Questions: doson280897@gmail.com
 
 # Quyền riêng tư
 
-Meta App không có tài khoản, không quảng cáo và không thống kê việc sử dụng. Ứng dụng không gửi bất cứ thông tin nào về bạn hay các tệp của bạn cho tác giả.
+Tooliko không có tài khoản, không quảng cáo và không thống kê việc sử dụng. Ứng dụng không gửi bất cứ thông tin nào về bạn hay các tệp của bạn cho tác giả.
 
 ## Những gì chỉ ở trên máy của bạn
 
-Cài đặt, trang album đã lưu, ảnh, prompt, danh sách hóa đơn đã xử lý, thông tin đăng nhập các trang web và nhật ký lỗi nằm trong thư mục `data` cạnh `MetaApp.exe` (hoặc trong `%LOCALAPPDATA%\MetaApp` nếu không ghi được vào thư mục đó). Hóa đơn chỉ được đọc trên máy của bạn. Bản sao lưu là một file do bạn tự lưu, gồm cài đặt, trang album đã lưu, danh sách hóa đơn đã xử lý và tên máy.
+Cài đặt, trang album đã lưu, ảnh, prompt, danh sách hóa đơn đã xử lý, thông tin đăng nhập các trang web và nhật ký lỗi nằm trong thư mục `data` cạnh `Tooliko.exe` (hoặc trong `%LOCALAPPDATA%\Tooliko` nếu không ghi được vào thư mục đó). Hóa đơn chỉ được đọc trên máy của bạn. Bản sao lưu là một file do bạn tự lưu, gồm cài đặt, trang album đã lưu, danh sách hóa đơn đã xử lý và tên máy.
 
 ## Khi nào ứng dụng dùng mạng
 
@@ -50,6 +50,6 @@ Các trang web có chính sách riêng: [YouTube và Google](https://policies.go
 
 ## Xóa toàn bộ
 
-Xóa `MetaApp.exe` và thư mục `data` bên cạnh. Không có gì được cài vào máy. Nếu có, bạn cũng có thể xóa `%LOCALAPPDATA%\MetaApp` và `%TEMP%\.net\MetaApp`.
+Xóa `Tooliko.exe` và thư mục `data` bên cạnh. Không có gì được cài vào máy. Nếu có, bạn cũng có thể xóa `%LOCALAPPDATA%\Tooliko` và `%TEMP%\.net\Tooliko`, cùng các thư mục tên `MetaApp` ở cùng chỗ, từ những bản trước 0.2.19.
 
 Câu hỏi: doson280897@gmail.com

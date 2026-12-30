@@ -1,10 +1,10 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using MetaApp.Core;
-using static MetaApp.Core.Texts;
+using Tooliko.Core;
+using static Tooliko.Core.Texts;
 
-namespace MetaApp.Tools.Monitor;
+namespace Tooliko.Tools.Monitor;
 
 /// <summary>The small draggable window. At most one is open.</summary>
 public partial class FloatingMonitor : Window

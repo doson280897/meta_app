@@ -1,8 +1,8 @@
 using System.IO;
 using System.Text.Json;
-using MetaApp.Core;
+using Tooliko.Core;
 
-namespace MetaApp.Tools.Pictures;
+namespace Tooliko.Tools.Pictures;
 
 /// <summary>The one folder that this tool has, made to be looked at and changed in the Explorer too: a model that is put into it appears in the app.</summary>
 internal static class StudioFolders

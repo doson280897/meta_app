@@ -1,8 +1,8 @@
-<UserControl x:Class="MetaApp.HelpView"
+<UserControl x:Class="Tooliko.HelpView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:c="clr-namespace:MetaApp.Core;assembly=MetaApp.Core"
-             xmlns:core="clr-namespace:MetaApp.Core;assembly=MetaApp.Core">
+        xmlns:c="clr-namespace:Tooliko.Core;assembly=Tooliko.Core"
+             xmlns:core="clr-namespace:Tooliko.Core;assembly=Tooliko.Core">
   <UserControl.Resources>
     <Style x:Key="Key" TargetType="Border">
       <Setter Property="CornerRadius" Value="6" />
@@ -19,7 +19,7 @@
         <StackPanel Orientation="Horizontal">
           <Control Template="{StaticResource Logo}" Width="72" Height="72" Focusable="False" />
           <StackPanel Margin="20,0,0,0" VerticalAlignment="Center">
-            <TextBlock Text="Meta App" FontSize="24" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" />
+            <TextBlock Text="Tooliko" FontSize="24" FontWeight="SemiBold" FontFamily="{StaticResource DisplayFont}" />
             <TextBlock Style="{StaticResource Muted}" FontSize="14"
                        x:Name="VersionText" />
           </StackPanel>

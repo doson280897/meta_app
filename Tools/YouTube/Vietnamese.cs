@@ -1,4 +1,4 @@
-namespace MetaApp.Tools.YouTube;
+namespace Tooliko.Tools.YouTube;
 
 /// <summary>The Vietnamese texts of this tool. The key is the English text exactly as the code or page has it.</summary>
 internal static class Vietnamese

@@ -1,7 +1,7 @@
-using MetaApp.Core;
-using MetaApp.Web;
+using Tooliko.Core;
+using Tooliko.Web;
 
-namespace MetaApp.Tools.NhacCuaTui;
+namespace Tooliko.Tools.NhacCuaTui;
 
 public sealed class NhacCuaTuiModule : ToolModule
 {

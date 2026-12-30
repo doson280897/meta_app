@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace MetaApp.Tools.Pictures;
+namespace Tooliko.Tools.Pictures;
 
 /// <summary>What the engine says about a picture it is making.</summary>
 /// <param name="StageSeconds">Since the current stage began.</param>
